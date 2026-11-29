@@ -9,6 +9,15 @@ export interface KakaoLatLngBounds {
   getNorthEast(): KakaoLatLng;
 }
 
+export interface KakaoPoint {
+  x: number;
+  y: number;
+}
+
+export interface KakaoMapProjection {
+  containerPointFromCoords(latlng: KakaoLatLng): KakaoPoint;
+}
+
 export interface KakaoMap {
   getLevel(): number;
   setCenter(latlng: KakaoLatLng): void;
@@ -16,6 +25,7 @@ export interface KakaoMap {
   setLevel(level: number, options?: { anchor?: KakaoLatLng }): void;
   getCenter(): KakaoLatLng;
   getBounds(): KakaoLatLngBounds;
+  getProjection(): KakaoMapProjection;
   relayout(): void;
 }
 

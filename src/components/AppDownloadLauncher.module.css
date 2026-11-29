@@ -38,6 +38,7 @@
   outline-offset: 3px;
 }
 
+.mobileChatSlot,
 .mobileLink {
   display: none;
 }
@@ -120,8 +121,13 @@
 
 @media (max-width: 767px) {
   .launcher {
-    right: max(16px, env(safe-area-inset-right, 0px));
-    bottom: calc(var(--itplace-mobile-chat-launcher-bottom, calc(var(--itplace-mobile-tab-bar-offset, 64px) + 14px)) + 64px);
+    position: static;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px));
+    background: var(--itplace-color-surface);
   }
 
   .desktopButton,
@@ -129,8 +135,20 @@
     display: none;
   }
 
+  .mobileChatSlot,
   .mobileLink {
     display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mobileChatSlot {
+    min-height: 44px;
+  }
+
+  .mobileLink {
+    width: 48px;
+    height: 48px;
   }
 }
 
