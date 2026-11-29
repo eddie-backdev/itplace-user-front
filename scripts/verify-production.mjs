@@ -115,6 +115,25 @@ const mockRenamedPartnerDetail = {
   ...mockPartnerDetail,
   partnerId: 5,
   partnerName: '굽네치킨 리뉴얼',
+  carrierGroups: [{
+    carrier: 'LGU',
+    benefits: [{
+      ...mockPartnerDetail.carrierGroups[0].benefits[1],
+      benefitId: 657,
+      sourceBenefitName: '굽네치킨 멤버십',
+      tierBenefits: [
+        { carrier: 'LGU', grade: 'VIP', context: 'VIP 쿠폰 1매', isAll: false },
+        { carrier: 'LGU', grade: 'BASIC', context: '일반 전용 쿠폰', isAll: false },
+      ],
+      conditions: {
+        offerResolution: 'SCOPED',
+        offers: [
+          { key: 'vip', title: 'VIP 쿠폰', gradeCodes: ['VIP'], allGrades: false },
+          { key: 'basic', title: '일반 쿠폰', gradeCodes: ['BASIC'], allGrades: false },
+        ],
+      },
+    }],
+  }],
 };
 
 const json = (response, status, body) => {
@@ -844,7 +863,19 @@ const runChecks = async (origin, mockApi) => {
   });
   assert.equal(renamedPartnerResponse.status, 200, '현재 API slug가 catalog보다 우선해야 합니다');
   assert.equal(renamedPartnerResponse.headers.get('location'), null);
-  await renamedPartnerResponse.arrayBuffer();
+  const canonicalBody = mainContent(await renamedPartnerResponse.text());
+  assert.match(canonicalBody, /<h1[^>]*>굽네치킨 리뉴얼<\/h1>/);
+  const hero = canonicalBody.match(/<h1\b[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert.match(plainText(hero), /굽네치킨 멤버십/);
+  assert.doesNotMatch(plainText(hero), /VIP 쿠폰 1매|일반 전용 쿠폰/);
+  assert.match(plainText(canonicalBody), /VIP 쿠폰 1매/);
+  assert.match(plainText(canonicalBody), /일반 전용 쿠폰/);
+  assert.doesNotMatch(canonicalBody, /선택한 등급의 혜택을 찾지 못했어요/);
+  const vipResponse = await fetch(`${origin}${renamedPartnerPath}?carrier=LGU&grade=VIP`);
+  assert.equal(vipResponse.status, 200);
+  const vipBody = plainText(mainContent(await vipResponse.text()));
+  assert.match(vipBody, /VIP 쿠폰 1매/);
+  assert.doesNotMatch(vipBody, /일반 전용 쿠폰/);
   await assertRedirect(
     origin,
     `/benefits/partners/5/${encodeURIComponent('굽네치킨')}`,

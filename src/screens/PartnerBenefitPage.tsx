@@ -24,7 +24,6 @@ import {
 import {
   getApplicableTierBenefits,
   hasEligibleStructuredOffer,
-  hasStructuredOffers,
   mergePartnerBenefitDetails,
 } from '../features/allBenefitsPage/apis/partnerBenefitModel';
 import {
@@ -235,14 +234,13 @@ const PartnerBenefitPage = ({
     () =>
       selectedGroup?.benefits.filter(
         (benefit) => {
-          if (hasStructuredOffers(benefit.conditions)) {
-            return (
-              benefit.conditions?.offerResolution === 'UNRESOLVED' ||
-              hasEligibleStructuredOffer(benefit.conditions, selectedGroup.carrier, selectedGrade, referenceData)
-            );
+          if (!selectedGrade) return true;
+          if (benefit.conditions?.offerResolution === 'UNRESOLVED') return true;
+          if (benefit.conditions?.offers?.length) {
+            return hasEligibleStructuredOffer(benefit.conditions, selectedGroup.carrier, selectedGrade, referenceData);
           }
           return (
-            benefit.tierBenefits.length === 0 ||
+            (benefit.tierBenefits.length === 0 && !benefit.conditions?.offerResolution) ||
             getApplicableTierBenefits(benefit.tierBenefits, selectedGroup.carrier, selectedGrade).length > 0
           );
         }
@@ -356,13 +354,10 @@ const PartnerBenefitPage = ({
       )
     : [];
   const selectedOffers = selectedBenefit?.conditions?.offerResolution !== 'UNRESOLVED'
-    ? selectedBenefit?.conditions?.offers?.filter(
-    (offer) =>
-      (offer.allGrades === true && offer.gradeCodes.length === 0) ||
-      Boolean(
-        selectedGroup &&
-          selectedGrade &&
-          offer.gradeCodes.some((benefitGrade) =>
+    ? selectedBenefit?.conditions?.offers?.filter((offer) => {
+        if (!selectedGrade) return false;
+        return (offer.allGrades === true && offer.gradeCodes.length === 0) || Boolean(
+          selectedGroup && offer.gradeCodes.some((benefitGrade) =>
             isGradeApplicableToProfile({
               benefitCarrier: selectedGroup.carrier,
               benefitGrade,
@@ -371,14 +366,22 @@ const PartnerBenefitPage = ({
               referenceData,
             })
           )
-      )
-      ) ?? []
+        );
+      }) ?? []
     : [];
-  const selectedBenefitHeadline = selectedConditions[0]?.context.trim() ||
-    (selectedOffers.length === 1 && selectedOffers[0].gradeCodes.length <= 1
-      ? selectedOffers[0].sourceText?.trim()
-      : '') ||
-    (selectedBenefit ? getCarrierBenefitDisplayName(selectedBenefit) : '혜택 조건 확인');
+  const allGradeContexts = selectedConditions.filter(({ gradeLabels }) =>
+    gradeLabels.length === 1 && gradeLabels[0] === '전체 등급'
+  );
+  const noGradeHeadline = selectedBenefit?.sourceBenefitName?.trim() ||
+    selectedBenefit?.sourceOptionLabel?.trim() ||
+    (allGradeContexts.length === 1 ? allGradeContexts[0].context : '등급별 혜택 보기');
+  const selectedBenefitHeadline = selectedGrade
+    ? selectedConditions[0]?.context.trim() ||
+      (selectedOffers.length === 1 && selectedOffers[0].gradeCodes.length <= 1
+        ? selectedOffers[0].sourceText?.trim()
+        : '') ||
+      (selectedBenefit ? getCarrierBenefitDisplayName(selectedBenefit) : '혜택 조건 확인')
+    : noGradeHeadline;
   const manualText = selectedBenefit?.manual ?? '';
   const sourceHref =
     selectedBenefit?.sourceUrl ||
@@ -535,14 +538,11 @@ const PartnerBenefitPage = ({
                   usageType={effectiveUsageType}
                   carrier={selectedGroup.carrier}
                   grade={selectedGrade}
-                  tierConditions={
-                    selectedConditions.length > 0
-                      ? selectedConditions.map((condition) => ({
-                          grades: condition.gradeLabels,
-                          context: condition.context,
-                        }))
-                      : []
-                  }
+                  showAllOffers={!selectedGrade && !selectedConditions.length && selectedBenefit.conditions?.offerResolution !== 'UNRESOLVED'}
+                  tierConditions={selectedConditions.map(({ gradeLabels, context }) => ({
+                    grades: gradeLabels,
+                    context,
+                  }))}
                   className={styles.conditionList}
                 />
               </section>
