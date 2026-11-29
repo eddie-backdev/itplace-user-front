@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { TbX } from 'react-icons/tb';
+import styles from './Modal.module.css';
 import { entranceAnimation } from '../utils/Animation';
 import { disableScroll, enableScroll } from '../utils/scrollLock';
 
@@ -28,6 +29,7 @@ interface ModalProps {
   widthClass?: string;
   animateOnOpen?: boolean;
   shadowStyle?: React.CSSProperties;
+  mobilePresentation?: 'bottom-sheet';
 }
 
 const Modal: React.FC<ModalProps> = ({
@@ -48,6 +50,7 @@ const Modal: React.FC<ModalProps> = ({
   widthClass,
   animateOnOpen,
   shadowStyle,
+  mobilePresentation,
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -78,7 +81,9 @@ const Modal: React.FC<ModalProps> = ({
     }
 
     previousFocusRef.current = document.activeElement as HTMLElement | null;
-    if (closeButtonRef.current && !closeButtonRef.current.disabled) {
+    if (mobilePresentation === 'bottom-sheet') {
+      modalRef.current?.focus();
+    } else if (closeButtonRef.current && !closeButtonRef.current.disabled) {
       closeButtonRef.current.focus();
     } else {
       modalRef.current?.focus();
@@ -120,7 +125,11 @@ const Modal: React.FC<ModalProps> = ({
         const last = focusable[focusable.length - 1];
         if (!first || !last) {
           event.preventDefault();
-        } else if (event.shiftKey && document.activeElement === first) {
+        } else if (
+          event.shiftKey &&
+          (document.activeElement === first ||
+            (mobilePresentation === 'bottom-sheet' && document.activeElement === modalRef.current))
+        ) {
           event.preventDefault();
           last.focus();
         } else if (!event.shiftKey && document.activeElement === last) {
@@ -142,7 +151,7 @@ const Modal: React.FC<ModalProps> = ({
       });
       previousFocusRef.current?.focus?.();
     };
-  }, [isOpen]);
+  }, [isOpen, mobilePresentation]);
 
   const handleOverlayPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     pointerDownOnOverlayRef.current = event.target === event.currentTarget;
@@ -162,7 +171,7 @@ const Modal: React.FC<ModalProps> = ({
     <div
       data-itplace-modal-root
       data-itplace-transient-layer="open"
-      className="fixed inset-0 z-[var(--itplace-layer-transient-backdrop)] flex min-h-[100dvh] items-center justify-center overflow-y-auto overscroll-contain bg-black/40 px-3 py-2 sm:py-4"
+      className={`fixed inset-0 z-[var(--itplace-layer-transient-backdrop)] flex min-h-[100dvh] items-center justify-center overflow-y-auto overscroll-contain bg-black/40 px-3 py-2 sm:py-4 ${mobilePresentation === 'bottom-sheet' ? styles.bottomSheetLayer : ''}`}
       onPointerDown={handleOverlayPointerDown}
       onClick={handleOverlayClick}
     >
