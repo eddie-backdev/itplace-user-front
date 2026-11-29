@@ -7,6 +7,32 @@
   background: var(--itplace-color-canvas);
 }
 
+.techBlogPage {
+  min-height: calc(100dvh - 74px);
+  padding-block: 48px;
+  background: #fff;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+:global(html[data-theme='dark']) :global(.itplace-site-shell):has([data-tech-blog-auth]) {
+  color-scheme: light;
+}
+
+:global(.itplace-site-shell):has(.techBlogPage) > header,
+:global(.itplace-site-shell):has(.techBlogPage) > button,
+:global(body):has(.techBlogPage) [aria-label^='AI 혜택 도우미'] {
+  display: none;
+}
+
+.techBlogPage .formCard {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 .surface {
   width: min(100%, 460px);
   margin: 0 auto;
@@ -78,6 +104,10 @@
   align-items: flex-start;
   padding-top: 48px;
   background: var(--itplace-color-surface);
+}
+
+.techBlogPage.signupPage {
+  min-height: calc(100dvh - 74px);
 }
 
 .signupSurface {
@@ -289,6 +319,16 @@
 }
 
 @media (max-width: 639px) {
+  .page.techBlogPage {
+    min-height: calc(100dvh - 62px);
+    padding: 32px 16px calc(32px + env(safe-area-inset-bottom, 0px));
+    background: #fff;
+  }
+
+  .techBlogPage.signupPage {
+    min-height: calc(100dvh - 62px);
+  }
+
   .page {
     min-height: calc(100dvh - 64px);
     padding: 24px 16px 40px;

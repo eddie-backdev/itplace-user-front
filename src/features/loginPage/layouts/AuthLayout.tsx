@@ -30,8 +30,10 @@ import {
 import AuthBenefitsPreview, {
   type AuthPreviewPartner,
 } from '../components/common/AuthBenefitsPreview';
+import { TechBlogHeader } from '../components/common/TechBlogHeader';
 import SignupFlowHeader from './SignupFlowHeader';
 import styles from './AuthPageLayout.module.css';
+import { isTechBlogReturn } from '../utils/techBlogReturn.mjs';
 
 const emptyLocalSignupData = {
   emailVerified: false,
@@ -77,7 +79,17 @@ const showLoginRequiredToast = () =>
     position: 'top-right',
   });
 
-const AuthLayout = ({ previewPartners }: { previewPartners: AuthPreviewPartner[] }) => {
+const clearTechBlogOAuthContext = () => {
+  document.cookie = 'itplace.techBlogOAuth=; Max-Age=0; Path=/login; SameSite=Lax';
+};
+
+const AuthLayout = ({
+  previewPartners,
+  blogOrigin,
+}: {
+  previewPartners: AuthPreviewPartner[];
+  blogOrigin: string | null;
+}) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const {
@@ -103,6 +115,11 @@ const AuthLayout = ({ previewPartners }: { previewPartners: AuthPreviewPartner[]
   const [returnTo, setReturnTo] = useState(() =>
     getSafeReturnTo(searchParams.get('returnTo') ?? readOAuthReturnTo(readLoginReturnTo()))
   );
+  const isTechBlogLogin =
+    Boolean(blogOrigin) &&
+    (isTechBlogReturn(searchParams.get('returnTo') ?? returnTo) ||
+      Boolean(searchParams.get('oauth')) ||
+      searchParams.get('step') === 'oauthIntegration');
   const isSignupFlow =
     formStep === 'signUpAccount' ||
     formStep === 'signUpFinal' ||
@@ -133,25 +150,33 @@ const AuthLayout = ({ previewPartners }: { previewPartners: AuthPreviewPartner[]
         }
 
         showToast('로그인에 성공하셨습니다!', 'success');
+        if (isTechBlogLogin) clearTechBlogOAuthContext();
         navigate(consumeOAuthReturnTo(returnTo), { replace: true });
       } else if (code === 'PRE_AUTHENTICATION_SUCCESS') {
         const params = new URLSearchParams({
           step: 'oauthIntegration',
           verifiedType: 'oauth',
         });
+        if (isTechBlogLogin) params.set('returnTo', returnTo);
         navigate(`/login?${params.toString()}`, { replace: true });
         setFormStep('oauthIntegration');
       } else {
         showToast('로그인에 실패했습니다.', 'error');
-        navigate('/login', { replace: true, preserveLoginIntent: true });
+        navigate(isTechBlogLogin ? '/login?oauth=resume' : '/login', {
+          replace: true,
+          preserveLoginIntent: true,
+        });
       }
     } catch {
       showToast('로그인에 실패했습니다.', 'error');
-      navigate('/login', { replace: true, preserveLoginIntent: true });
+      navigate(isTechBlogLogin ? '/login?oauth=resume' : '/login', {
+        replace: true,
+        preserveLoginIntent: true,
+      });
     } finally {
       setIsOAuthProcessing(false);
     }
-  }, [dispatch, navigate, returnTo, setFormStep]);
+  }, [dispatch, isTechBlogLogin, navigate, returnTo, setFormStep]);
 
   useEffect(() => {
     const step = searchParams.get('step');
@@ -204,7 +229,7 @@ const AuthLayout = ({ previewPartners }: { previewPartners: AuthPreviewPartner[]
     }
 
     if (legacyReturnTo !== null || legacyReset || legacyNotice) {
-      params.delete('returnTo');
+      if (!isTechBlogReturn(legacyReturnTo ?? '')) params.delete('returnTo');
       params.delete('reset');
       params.delete('notice');
       const query = params.toString();
@@ -261,7 +286,7 @@ const AuthLayout = ({ previewPartners }: { previewPartners: AuthPreviewPartner[]
       }
 
       setOAuthUserData(emptyOAuthUserData);
-      clearLoginNavigation();
+      if (!isTechBlogLogin) clearLoginNavigation();
       setSignupCompletionMethod('oauth');
       setFormStep('signUpComplete');
     } catch (error) {
@@ -305,6 +330,7 @@ const AuthLayout = ({ previewPartners }: { previewPartners: AuthPreviewPartner[]
       }
 
       showToast('카카오 계정이 기존 계정에 연동되었습니다.', 'success');
+      if (isTechBlogLogin) clearTechBlogOAuthContext();
       clearLoginNavigation();
       navigate(returnTo, { replace: true });
     } catch (error) {
@@ -377,6 +403,7 @@ const AuthLayout = ({ previewPartners }: { previewPartners: AuthPreviewPartner[]
       {formStep === 'login' && (
         <LoginForm
           returnTo={returnTo}
+          techBlogMode={isTechBlogLogin}
           onGoToFindId={goToFindId}
           onGoToSignUp={() => {
             setSignUpData(emptyLocalSignupData);
@@ -432,6 +459,10 @@ const AuthLayout = ({ previewPartners }: { previewPartners: AuthPreviewPartner[]
           continuationLabel="계속하기"
           onContinue={() => {
             if (signupCompletionMethod === 'oauth') {
+              if (isTechBlogLogin) {
+                clearTechBlogOAuthContext();
+                clearLoginNavigation();
+              }
               navigate(returnTo, { replace: true });
               return;
             }
@@ -498,34 +529,52 @@ const AuthLayout = ({ previewPartners }: { previewPartners: AuthPreviewPartner[]
 
   if (isOAuthProcessing) {
     return (
-      <div className={styles.page}>
-        <div className={styles.processing}>
-          <LoadingSpinner />
-          <h1 className="mt-5 text-title-6 font-bold text-grey07">카카오 로그인 처리 중입니다</h1>
-          <p className="mt-2 text-body-3 leading-6 text-grey05">
-            계정 정보를 확인하고 있어요. 잠시만 기다려 주세요.
-          </p>
+      <>
+        {isTechBlogLogin && blogOrigin && <TechBlogHeader blogOrigin={blogOrigin} />}
+        <div
+          className={`${styles.page} ${isTechBlogLogin ? styles.techBlogPage : ''}`}
+          data-tech-blog-auth={isTechBlogLogin ? '' : undefined}
+        >
+          <div className={styles.processing}>
+            <LoadingSpinner />
+            <h1 className="mt-5 text-title-6 font-bold text-grey07">
+              {isTechBlogLogin ? '블로그 계정을 확인하고 있습니다' : '카카오 로그인 처리 중입니다'}
+            </h1>
+            <p className="mt-2 text-body-3 leading-6 text-grey05">
+              계정 정보를 확인하고 있어요. 잠시만 기다려 주세요.
+            </p>
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
   return (
-    <div className={`${styles.page} ${isSignupFlow ? styles.signupPage : ''}`}>
-      <div className={`${styles.surface} ${isSignupFlow ? styles.signupSurface : ''}`}>
-        <div className={styles.preview}>
-          <AuthBenefitsPreview partners={previewPartners} />
-        </div>
-        <div className={styles.formSide}>
-          <section className={`${styles.formCard} ${isSignupFlow ? styles.signupCard : ''}`}>
-            {renderFormContent()}
-          </section>
-          <Link to="/benefits" className={styles.desktopBenefitsLink}>
-            혜택 먼저 둘러보기
-          </Link>
+    <>
+      {isTechBlogLogin && blogOrigin && <TechBlogHeader blogOrigin={blogOrigin} />}
+      <div
+        className={`${styles.page} ${isSignupFlow ? styles.signupPage : ''} ${isTechBlogLogin ? styles.techBlogPage : ''}`}
+        data-tech-blog-auth={isTechBlogLogin ? '' : undefined}
+      >
+        <div className={`${styles.surface} ${isSignupFlow ? styles.signupSurface : ''}`}>
+          {!isTechBlogLogin && (
+            <div className={styles.preview}>
+              <AuthBenefitsPreview partners={previewPartners} />
+            </div>
+          )}
+          <div className={styles.formSide}>
+            <section className={`${styles.formCard} ${isSignupFlow ? styles.signupCard : ''}`}>
+              {renderFormContent()}
+            </section>
+            {!isTechBlogLogin && (
+              <Link to="/benefits" className={styles.desktopBenefitsLink}>
+                혜택 먼저 둘러보기
+              </Link>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 };
 

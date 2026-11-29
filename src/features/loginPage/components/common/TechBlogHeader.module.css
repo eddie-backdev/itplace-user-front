@@ -1,0 +1,159 @@
+:global(html):has(.header) {
+  scrollbar-gutter: stable;
+}
+
+.header {
+  border-bottom: 1px solid #dce1ec;
+  background: #fff;
+  font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.7;
+  font-kerning: normal;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.shell {
+  width: min(1024px, calc(100% - 64px));
+  min-height: 74px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 10px;
+  color: #202940;
+  font-size: 1.23em;
+  font-weight: 780;
+  letter-spacing: -0.035em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand img {
+  width: 32px;
+  height: 32px;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.nav a {
+  position: relative;
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #465268;
+  font-size: 0.88em;
+  font-weight: 560;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav a:hover {
+  color: #4940ae;
+}
+
+.brand:focus-visible,
+.nav a:focus-visible {
+  outline: 2px solid #6154d9;
+  outline-offset: 3px;
+}
+
+.utility svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.saved {
+  margin-left: 9px;
+}
+
+.saved::before {
+  position: absolute;
+  left: -15px;
+  height: 15px;
+  border-left: 1px solid #dce1ec;
+  content: '';
+}
+
+@media (max-width: 760px) {
+  .shell {
+    width: calc(100% - 40px);
+    min-height: 62px;
+    gap: 4px;
+  }
+
+  .header {
+    font-size: 16px;
+  }
+
+  .brand {
+    gap: 6px;
+    font-size: 1.04em;
+  }
+
+  .brand img {
+    width: 26px;
+    height: 26px;
+  }
+
+  .nav {
+    gap: 4px;
+  }
+
+  .nav a {
+    font-size: 0.85em;
+  }
+
+  .utility span {
+    display: none;
+  }
+
+  .saved {
+    margin-left: 3px;
+  }
+
+  .saved::before {
+    left: -2px;
+  }
+}
+
+@media (max-width: 390px) {
+  .shell {
+    width: calc(100% - 32px);
+  }
+
+  .nav {
+    gap: 0;
+  }
+
+  .brand {
+    font-size: 0.99em;
+  }
+}
+
+@media (max-width: 359px) {
+  .nav > a:not(.utility) {
+    min-width: 34px;
+  }
+}

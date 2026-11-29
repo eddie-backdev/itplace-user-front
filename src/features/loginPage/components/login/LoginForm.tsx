@@ -15,9 +15,20 @@ type Props = {
   onGoToFindPassword: () => void;
   onGoToFindId: () => void;
   returnTo: string;
+  techBlogMode?: boolean;
 };
 
-const LoginForm = ({ onGoToSignUp, onGoToFindPassword, onGoToFindId, returnTo }: Props) => {
+const clearTechBlogOAuthContext = () => {
+  document.cookie = 'itplace.techBlogOAuth=; Max-Age=0; Path=/login; SameSite=Lax';
+};
+
+const LoginForm = ({
+  onGoToSignUp,
+  onGoToFindPassword,
+  onGoToFindId,
+  returnTo,
+  techBlogMode = false,
+}: Props) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
@@ -40,6 +51,7 @@ const LoginForm = ({ onGoToSignUp, onGoToFindPassword, onGoToFindId, returnTo }:
       if (code === 'LOGIN_SUCCESS') {
         dispatch(setLoginSuccess(data));
         showToast('로그인에 성공하셨습니다!', 'success');
+        if (techBlogMode) clearTechBlogOAuthContext();
         clearLoginNavigation();
         navigate(getSafeReturnTo(returnTo), { replace: true });
       } else {
@@ -71,17 +83,22 @@ const LoginForm = ({ onGoToSignUp, onGoToFindPassword, onGoToFindId, returnTo }:
       showToast('로그인 정보를 저장할 수 없어 카카오 로그인을 시작하지 못했습니다.', 'error');
       return;
     }
+    if (techBlogMode) {
+      document.cookie = `itplace.techBlogOAuth=1; Max-Age=600; Path=/login; SameSite=Lax${
+        window.location.protocol === 'https:' ? '; Secure' : ''
+      }`;
+    }
     window.location.href = kakaoLoginUrl;
   };
 
   return (
-    <div className="mx-auto w-full max-w-[400px]">
+    <div className={`mx-auto w-full ${techBlogMode ? 'max-w-[440px]' : 'max-w-[400px]'}`}>
       <div className="mb-7 text-left">
         <h1 className="text-[30px] font-bold leading-9 tracking-[-0.04em] text-ink max-sm:text-[28px]">
           로그인
         </h1>
-        <p className="mt-2 max-w-[34ch] text-body-3 leading-6 text-grey05">
-          관심 혜택과 사용 기록을 이어서 확인하세요.
+        <p className={`mt-2 text-body-3 leading-6 text-grey05 ${techBlogMode ? 'max-w-none' : 'max-w-[34ch]'}`}>
+          {techBlogMode ? '잇플레이스 계정으로 댓글을 남기고 글을 저장하세요.' : '관심 혜택과 사용 기록을 이어서 확인하세요.'}
         </p>
       </div>
 
@@ -186,7 +203,7 @@ const LoginForm = ({ onGoToSignUp, onGoToFindPassword, onGoToFindId, returnTo }:
         <button
           type="submit"
           disabled={isSubmitting}
-          className="h-12 w-full rounded-xl bg-brand text-body-2-bold text-white transition-colors hover:bg-brandStrong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
+          className={`${techBlogMode ? 'h-[52px]' : 'h-12'} w-full rounded-xl bg-brand text-body-2-bold text-white transition-colors hover:bg-brandStrong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70`}
         >
           {isSubmitting ? '로그인 중…' : '로그인'}
         </button>
