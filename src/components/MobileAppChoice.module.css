@@ -1,0 +1,48 @@
+.actions {
+  display: grid;
+  width: 100%;
+  gap: 10px;
+}
+
+.webAction,
+.appAction {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.webAction {
+  border: 0;
+  background: var(--itplace-color-brand);
+  color: var(--itplace-color-on-brand);
+}
+
+.webAction:hover {
+  background: var(--itplace-color-brand-hover);
+}
+
+.appAction {
+  border: 1px solid var(--itplace-color-border);
+  background: var(--itplace-color-surface);
+  color: var(--itplace-color-text);
+}
+
+.appAction:hover {
+  border-color: var(--itplace-color-accent);
+  color: var(--itplace-color-accent);
+}
+
+.webAction:focus-visible,
+.appAction:focus-visible {
+  outline: 2px solid var(--itplace-color-accent);
+  outline-offset: 3px;
+}

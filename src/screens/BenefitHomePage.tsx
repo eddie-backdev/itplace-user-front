@@ -15,6 +15,7 @@ import {
   PiTicketDuotone,
 } from 'react-icons/pi';
 import MembershipSelectionDialog from '@/components/membership/MembershipSelectionDialog';
+import MobileAppEntryLink from '@/components/MobileAppEntryLink';
 import SafeImage from '@/components/SafeImage';
 import { addFavorite, removeFavorite } from '@/features/mainPage/api/favoriteApi';
 import { getFavoritesList } from '@/features/mainPage/api/favoritesListApi';
@@ -231,7 +232,10 @@ export default function BenefitHomePage({
       <div className={styles.content}>
         <section className={styles.intro} aria-labelledby="home-title">
           <div className={styles.introCopy}>
-            <h1 id="home-title">통신사 멤버십 혜택, 어디에서 쓰고 싶으세요?</h1>
+            <div className={styles.titleLine}>
+              <h1 id="home-title">통신사 멤버십 혜택, 어디에서 쓰고 싶으세요?</h1>
+              <MobileAppEntryLink />
+            </div>
             <p>잇플레이스(ITPLACE)에서 SKT·KT·LG U+ 멤버십 할인과 내 주변 제휴 매장을 찾아보세요.</p>
           </div>
           <form action="/benefits" method="get" role="search" className={styles.searchForm}>

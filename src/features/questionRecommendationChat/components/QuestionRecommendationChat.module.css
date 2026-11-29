@@ -26,9 +26,6 @@
   cursor: pointer;
 }
 .launcher:hover { background: var(--itplace-color-brand-hover); }
-.launcherLabel { display: none; }
-.launcherCompactLabel { display: inline; }
-.launcher svg { display: none; }
 .loading { display: grid; min-height: 0; flex: 1; place-items: center; color: var(--itplace-color-text-secondary); font-size: 14px; }
 .loginPrompt { width: min(360px, calc(100vw - 24px)) !important; max-width: 360px !important; padding: 56px 28px 28px !important; }
 .loginPrompt h2 { padding-inline: 8px; font-size: 18px !important; line-height: 1.4; }
@@ -135,23 +132,6 @@
     right: max(16px, env(safe-area-inset-right, 0px));
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   }
-}
-
-@media (min-width: 1680px) {
-  .launcher {
-    width: auto;
-    height: 52px;
-    min-height: 52px;
-    gap: 9px;
-    border: 0;
-    border-radius: 999px;
-    padding: 0 19px;
-    font-size: 14px;
-  }
-
-  .launcherLabel { display: inline; }
-  .launcherCompactLabel { display: none; }
-  .launcher svg { display: block; }
 }
 
 @media (max-width: 767px) {

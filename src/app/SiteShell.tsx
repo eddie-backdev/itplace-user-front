@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import Header from '@/components/Header';
 import AppDownloadLauncher from '@/components/AppDownloadLauncher';
+import MobileAppChoice from '@/components/MobileAppChoice';
 import MobileAppTabBar from '@/components/MobileAppTabBar';
 import PageScrollbarLayout from '@/components/PageScrollbarLayout';
 import ScrollToTop from '@/components/ScrollToTop';
@@ -34,6 +35,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       <ScrollToTop />
       <Header />
       <ThemeToggle />
+      <MobileAppChoice pathname={pathname} />
       {(pathname === '/' || pathname === '/benefits') && <AppDownloadLauncher />}
       <main
         id="site-content"

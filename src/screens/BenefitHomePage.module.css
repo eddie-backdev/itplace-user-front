@@ -19,6 +19,9 @@
   display: grid;
   gap: 7px;
 }
+.titleLine {
+  min-width: 0;
+}
 .intro h1 {
   max-width: none;
   margin: 0;
@@ -494,8 +497,14 @@
   }
   .intro h1 {
     max-width: none;
-    font-size: 27px;
+    font-size: clamp(26px, 8vw, 27px);
     letter-spacing: -0.045em;
+  }
+  .titleLine {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: start;
+    gap: 4px;
   }
   .searchForm {
     height: 52px;
