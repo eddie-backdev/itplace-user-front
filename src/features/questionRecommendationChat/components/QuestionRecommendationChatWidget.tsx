@@ -107,8 +107,6 @@ const QuestionRecommendationChatWidget = () => {
       title="AI 혜택 도우미"
     >
       <TbMessageCircle size={20} aria-hidden="true" />
-      <span className={styles.launcherLabel}>AI 혜택 도우미</span>
-      <span className={styles.launcherCompactLabel} aria-hidden="true">AI</span>
     </button>
   );
 

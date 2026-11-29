@@ -9,6 +9,7 @@ import type { RootState } from '@/store';
 import { useClientReady } from '@/hooks/useClientReady';
 import SafeImage from '@/components/SafeImage';
 import MobileHeader from '@/components/MobileHeader';
+import MobileAppEntryLink from '@/components/MobileAppEntryLink';
 import MembershipSelectionDialog from '@/components/membership/MembershipSelectionDialog';
 import BenefitExplorerCard from './components/BenefitExplorerCard';
 import BenefitExplorerDetail from './components/BenefitExplorerDetail';
@@ -477,7 +478,10 @@ export default function AllBenefitsLayout({
       <div className={styles.content}>
         <header className={styles.header}>
           <div className={styles.titleGroup}>
-            <h1 className={styles.title}>혜택찾기</h1>
+            <div className={styles.titleLine}>
+              <h1 className={styles.title}>혜택찾기</h1>
+              <MobileAppEntryLink />
+            </div>
             <p className={styles.pageDescription}>
               통신사와 등급, 필요한 조건으로 혜택을 찾아보세요.
             </p>

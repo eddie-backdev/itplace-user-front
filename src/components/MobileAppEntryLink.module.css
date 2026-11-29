@@ -1,0 +1,23 @@
+.link {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .link {
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--itplace-color-border, #e8e9ee);
+    border-radius: 12px;
+    color: var(--itplace-color-accent, #6154d9);
+    text-decoration: none;
+  }
+
+  .link:focus-visible {
+    outline: 2px solid var(--itplace-color-accent, #6154d9);
+    outline-offset: 2px;
+  }
+}

@@ -51,6 +51,9 @@
   align-items: flex-start;
   gap: 6px;
 }
+.titleLine {
+  min-width: 0;
+}
 .title {
   margin: 0;
   font-size: 32px;
@@ -599,6 +602,16 @@
   }
   .title {
     font-size: 24px;
+  }
+  .titleGroup {
+    width: 100%;
+  }
+  .titleLine {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: start;
+    gap: 4px;
   }
   .pageDescription {
     font-size: 13px;
