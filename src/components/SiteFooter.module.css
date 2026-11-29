@@ -25,8 +25,9 @@
 
 .layout nav {
   display: flex;
-  flex: none;
-  flex-wrap: nowrap;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
   gap: 4px 18px;
   white-space: nowrap;
 }
