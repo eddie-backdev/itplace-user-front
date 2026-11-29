@@ -50,7 +50,6 @@ export default function AppDownloadLauncher() {
       >
         <Image src={APP_DOWNLOAD.iconImage} alt="" width={48} height={48} />
       </button>
-      <div id="mobile-benefit-chat-launcher" className={styles.mobileChatSlot} />
       <Link className={styles.mobileLink} href="/download" aria-label="Android 앱 다운로드 안내" title="Android 앱 다운로드 안내">
         <Image src={APP_DOWNLOAD.iconImage} alt="" width={48} height={48} />
       </Link>

@@ -38,7 +38,6 @@
   outline-offset: 3px;
 }
 
-.mobileChatSlot,
 .mobileLink {
   display: none;
 }
@@ -135,15 +134,10 @@
     display: none;
   }
 
-  .mobileChatSlot,
   .mobileLink {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-  }
-
-  .mobileChatSlot {
-    min-height: 44px;
   }
 
   .mobileLink {

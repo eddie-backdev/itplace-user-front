@@ -1,6 +1,5 @@
 import dynamic from 'next/dynamic';
-import { createPortal } from 'react-dom';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { TbMessageCircle } from 'react-icons/tb';
 import Modal from '../../../components/Modal';
@@ -24,8 +23,6 @@ const QuestionRecommendationChatRoom = dynamic(() => import('./QuestionRecommend
 const QuestionRecommendationChatWidget = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoginPromptOpen, setIsLoginPromptOpen] = useState(false);
-  const [launcherHost, setLauncherHost] = useState<HTMLElement | null>(null);
-  const [launcherPlacementReady, setLauncherPlacementReady] = useState(false);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const { isLoggedIn, user } = useSelector((state: RootState) => state.auth);
   const accountKey = JSON.stringify(user ?? {});
@@ -34,13 +31,6 @@ const QuestionRecommendationChatWidget = () => {
   const { isMobile } = useResponsive();
   const navigate = useNavigate();
   const location = useLocation();
-
-  useLayoutEffect(() => {
-    const isMobileHomeOrBenefits = isMobile && (location.pathname === '/' || location.pathname === '/benefits');
-    const hostId = isMobileHomeOrBenefits ? 'mobile-benefit-chat-launcher' : 'site-chat-launcher';
-    setLauncherHost(document.getElementById(hostId));
-    setLauncherPlacementReady(true);
-  }, [isMobile, location.pathname]);
 
   const closeChat = () => setIsOpen(false);
   const closeLoginPrompt = () => {
@@ -114,8 +104,11 @@ const QuestionRecommendationChatWidget = () => {
       ref={launcherRef}
       className={styles.launcher}
       aria-label="AI 혜택 도우미 열기"
+      title="AI 혜택 도우미"
     >
-      <TbMessageCircle size={20} aria-hidden="true" /><span>AI 혜택 도우미</span>
+      <TbMessageCircle size={20} aria-hidden="true" />
+      <span className={styles.launcherLabel}>AI 혜택 도우미</span>
+      <span className={styles.launcherCompactLabel} aria-hidden="true">AI</span>
     </button>
   );
 
@@ -127,9 +120,7 @@ const QuestionRecommendationChatWidget = () => {
           <QuestionRecommendationChatRoom key={accountKey} accountKey={accountKey} onClose={closeChat} presentation="floating" />
         </section>
       </div>}
-      {(!isLoggedIn || !isOpen) && launcherPlacementReady && (launcherHost
-        ? createPortal(launcher, launcherHost)
-        : <div className={styles.launcherSlot}>{launcher}</div>)}
+      {(!isLoggedIn || !isOpen) && launcher}
       <Modal
         isOpen={!isLoggedIn && isLoginPromptOpen}
         widthClass={styles.loginPrompt}

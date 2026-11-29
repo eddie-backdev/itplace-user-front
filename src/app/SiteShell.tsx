@@ -20,17 +20,19 @@ const hasMobileTabs = (pathname: string) =>
 export default function SiteShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const showTabBar = hasMobileTabs(pathname);
-  const mobileLauncherInAppDownload = pathname === '/' || pathname === '/benefits';
+  const benefitChatEnabled = BENEFIT_CHAT_ENABLED && isBenefitChatRouteEnabled(pathname);
 
   return (
-    <div className={`itplace-site-shell min-h-screen ${showTabBar && pathname !== '/map' ? 'pb-[var(--itplace-mobile-tab-bar-offset)] md:pb-0' : ''}`}>
+    <div
+      className={`itplace-site-shell min-h-screen ${showTabBar && pathname !== '/map' ? 'pb-[var(--itplace-mobile-tab-bar-offset)] md:pb-0' : ''}`}
+      data-benefit-chat-enabled={benefitChatEnabled ? '' : undefined}
+    >
       <a href="#site-content" className="skip-link">
         본문으로 건너뛰기
       </a>
       <PageScrollbarLayout />
       <ScrollToTop />
       <Header />
-      {BENEFIT_CHAT_ENABLED && isBenefitChatRouteEnabled(pathname) && <div id="site-chat-launcher" className={`${mobileLauncherInAppDownload ? 'hidden md:flex' : 'flex'} mx-auto w-full max-w-[1280px] justify-end px-7 py-3 max-md:px-4`} />}
       <ThemeToggle />
       {(pathname === '/' || pathname === '/benefits') && <AppDownloadLauncher />}
       <main
