@@ -11,6 +11,7 @@ import type { MapLocation, Platform } from '@/features/mainPage/types';
 import type { MapStorePreviewData } from '@/features/mainPage/types/api';
 import { transformMapStorePreviewsToPlatforms } from '@/features/mainPage/utils/dataTransform';
 import { disableScroll, enableScroll } from '@/utils/scrollLock';
+import { formatDistance } from '@/utils/formatDistance';
 import {
   getKakaoMapSdkStatus,
   KAKAO_MAP_ERROR_EVENT,
@@ -32,11 +33,6 @@ const isValidCoordinate = (latitude: number, longitude: number) =>
   latitude <= 90 &&
   longitude >= -180 &&
   longitude <= 180;
-
-const formatDistance = (distance: number) => {
-  if (!Number.isFinite(distance) || distance < 0) return null;
-  return distance < 1 ? `${Math.round(distance * 1000)}m` : `${distance.toFixed(1)}km`;
-};
 
 export default function NearbyStoresDialog({ partner, onClose }: NearbyStoresDialogProps) {
   const [mounted, setMounted] = useState(false);

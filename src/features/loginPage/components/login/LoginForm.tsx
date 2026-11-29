@@ -203,7 +203,7 @@ const LoginForm = ({
         <button
           type="submit"
           disabled={isSubmitting}
-          className={`${techBlogMode ? 'h-[52px]' : 'h-12'} w-full rounded-xl bg-brand text-body-2-bold text-white transition-colors hover:bg-brandStrong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70`}
+          className="h-[52px] w-full rounded-xl bg-brand text-body-2-bold text-white transition-colors hover:bg-brandStrong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
         >
           {isSubmitting ? '로그인 중…' : '로그인'}
         </button>

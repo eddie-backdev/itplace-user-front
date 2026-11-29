@@ -15,6 +15,7 @@ import {
 import CustomMarker from './CustomMarker';
 import { installCustomMarkerImageFallback } from './customMarkerFallback';
 import { CUSTOM_MARKER_METRICS, type CustomMarkerMode } from './markerMetrics';
+import { getMarkerChoicePlacement, groupPlatformsByScreenOverlap } from './markerGroups';
 import {
   getKakaoMapSdkStatus,
   KAKAO_MAP_ERROR_EVENT,
@@ -53,15 +54,20 @@ interface MarkerDisplayPosition {
   longitude: number;
   offsetX: number;
   offsetY: number;
+  groupKey: string;
 }
 
 interface CustomMarkerRegistryEntry {
   overlay: KakaoCustomOverlay;
   element: HTMLDivElement;
   platform: Platform;
+  platforms: Platform[];
   positionKey: string;
   contentKey: string;
-  clickHandler: () => void;
+  clickHandler: (event: MouseEvent) => void;
+  keydownHandler: (event: KeyboardEvent) => void;
+  isSelected: boolean;
+  isChoiceOpen: boolean;
   isAttached: boolean;
 }
 
@@ -82,7 +88,6 @@ interface ReconcileMetrics {
   durationMs: number;
 }
 
-const DUPLICATE_MARKER_RING_SIZE = 8;
 const DEFAULT_MAP_LEVEL = 4;
 const DEFAULT_MAP_LOCATION = { latitude: 37.5665, longitude: 126.978 };
 const CLUSTER_TAIL_HEIGHT = 9;
@@ -161,9 +166,6 @@ const createAdministrativeClusterArtwork = (width: number) => {
   svg.append(path);
   return svg;
 };
-
-const coordinateKey = (platform: Platform): string =>
-  `${Number(platform.latitude).toFixed(12)}:${Number(platform.longitude).toFixed(12)}`;
 
 const markerRegistryKey = (platform: Platform): string =>
   `${platform.id}:${platform.partnerId}:${platform.carrier ?? 'ALL'}`;
@@ -424,82 +426,38 @@ const getReconcileDuration = (startedAt: number) =>
 
 const toDisplayPositionMap = (
   platforms: Platform[],
+  map: KakaoMapType | null,
   markerMode: CustomMarkerMode
 ): Map<string, MarkerDisplayPosition> => {
-  const groups = new Map<string, Platform[]>();
-
-  platforms.forEach((platform) => {
-    if (!platform.latitude || !platform.longitude) {
-      return;
-    }
-    const key = coordinateKey(platform);
-    const group = groups.get(key);
-    if (group) {
-      group.push(platform);
-      return;
-    }
-    groups.set(key, [platform]);
-  });
-
   const displayPositions = new Map<string, MarkerDisplayPosition>();
+  const metric = CUSTOM_MARKER_METRICS[markerMode];
+  const validPlatforms = platforms
+    .filter((platform) => platform.latitude && platform.longitude)
+    .sort((first, second) => markerRegistryKey(first).localeCompare(markerRegistryKey(second)));
+  const projection = map?.getProjection();
+  const groups = projection
+    ? groupPlatformsByScreenOverlap(
+        validPlatforms,
+        (platform) => {
+          const point = projection.containerPointFromCoords(
+            new window.kakao.maps.LatLng(platform.latitude, platform.longitude)
+          );
+          return { x: point.x, y: point.y - metric.height / 2 };
+        },
+        metric.width,
+        metric.height
+      )
+    : validPlatforms.map((platform) => [platform]);
 
   groups.forEach((group) => {
-    if (group.length === 1) {
-      const [platform] = group;
+    const groupKey = markerRegistryKey(group[0]);
+    group.forEach((platform) => {
       displayPositions.set(markerRegistryKey(platform), {
         latitude: platform.latitude,
         longitude: platform.longitude,
         offsetX: 0,
         offsetY: 0,
-      });
-      return;
-    }
-
-    const orderedGroup = [...group].sort((first, second) => {
-      const storeOrder = first.storeId - second.storeId;
-      return storeOrder !== 0
-        ? storeOrder
-        : markerRegistryKey(first).localeCompare(markerRegistryKey(second));
-    });
-    const markerWidth = CUSTOM_MARKER_METRICS[markerMode].width;
-    const targetCenterSpacing = markerWidth * 0.6;
-    const maximumFirstRingRadius =
-      targetCenterSpacing / (2 * Math.sin(Math.PI / DUPLICATE_MARKER_RING_SIZE));
-    const ringSpacing = markerWidth * 0.75;
-
-    orderedGroup.forEach((platform, index) => {
-      if (index === 0) {
-        displayPositions.set(markerRegistryKey(platform), {
-          latitude: platform.latitude,
-          longitude: platform.longitude,
-          offsetX: 0,
-          offsetY: 0,
-        });
-        return;
-      }
-
-      const remainingIndex = index - 1;
-      const remainingCount = orderedGroup.length - 1;
-      const ring = Math.floor(remainingIndex / DUPLICATE_MARKER_RING_SIZE);
-      const indexInRing = remainingIndex % DUPLICATE_MARKER_RING_SIZE;
-      const countInRing = Math.min(
-        DUPLICATE_MARKER_RING_SIZE,
-        remainingCount - ring * DUPLICATE_MARKER_RING_SIZE
-      );
-      const angle = (2 * Math.PI * indexInRing) / countInRing - Math.PI / 2;
-      const outerNeighborRadius =
-        countInRing > 1 ? targetCenterSpacing / (2 * Math.sin(Math.PI / countInRing)) : 0;
-      const firstRingRadius = Math.max(targetCenterSpacing, outerNeighborRadius);
-      const radiusPixels =
-        ring === 0 ? firstRingRadius : maximumFirstRingRadius + ring * ringSpacing;
-      const offsetX = Math.round(Math.cos(angle) * radiusPixels * 100) / 100;
-      const offsetY = Math.round(Math.sin(angle) * radiusPixels * 100) / 100;
-
-      displayPositions.set(markerRegistryKey(platform), {
-        latitude: platform.latitude,
-        longitude: platform.longitude,
-        offsetX,
-        offsetY,
+        groupKey,
       });
     });
   });
@@ -575,25 +533,58 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
   useServerClustersRef.current = useServerClusters;
   const userLocationRef = useRef<MapLocation>(initialCenterLocation ?? DEFAULT_MAP_LOCATION);
   const [mapInitializationVersion, setMapInitializationVersion] = useState(0);
+  const [markerLayoutVersion, setMarkerLayoutVersion] = useState(0);
   const [currentMapLevel, setCurrentMapLevel] = useState(initialMapLevel ?? DEFAULT_MAP_LEVEL);
   const [visiblePlatforms, setVisiblePlatforms] = useState<Platform[] | null>(null);
   const [sdkLoadError, setSdkLoadError] = useState(false);
   const markerMode: CustomMarkerMode = currentMapLevel >= 4 ? 'compact' : 'full';
+  // mapRef is mutable; these versions explicitly invalidate projected screen coordinates.
   const displayPositionByMarkerKey = useMemo(
-    () => toDisplayPositionMap(platforms, markerMode),
-    [markerMode, platforms]
+    () => toDisplayPositionMap(platforms, mapRef.current, markerMode),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mutable map projection is invalidated by viewport events.
+    [markerLayoutVersion, markerMode, mapInitializationVersion, platforms]
   );
 
   const setCustomMarkersVisibility = useCallback((visibility: 'visible' | 'hidden') => {
     areMarkersHiddenRef.current = visibility === 'hidden';
 
-    customMarkerRegistryRef.current.forEach(({ overlay }) => {
+    customMarkerRegistryRef.current.forEach((entry) => {
+      const { overlay } = entry;
       const content = overlay.getContent();
       const markerElement =
         content.querySelector<HTMLElement>('[data-itplace-map-marker="true"]') ?? content;
 
       markerElement.style.visibility = visibility;
       markerElement.style.pointerEvents = visibility === 'hidden' ? 'none' : '';
+      if (visibility === 'hidden') {
+        entry.isChoiceOpen = false;
+        overlay.setZIndex(entry.isSelected ? 1000 : 1);
+        const list = overlay
+          .getContent()
+          .querySelector<HTMLElement>('[data-marker-choice-list="true"]');
+        if (list) {
+          list.hidden = true;
+          overlay
+            .getContent()
+            .querySelector<HTMLButtonElement>('[data-itplace-map-marker="true"]')
+            ?.setAttribute('aria-expanded', 'false');
+        }
+      }
+    });
+  }, []);
+
+  const closeMarkerChoiceLists = useCallback(() => {
+    customMarkerRegistryRef.current.forEach((entry) => {
+      const { element } = entry;
+      entry.isChoiceOpen = false;
+      entry.overlay.setZIndex(entry.isSelected ? 1000 : 1);
+      const list = element.querySelector<HTMLElement>('[data-marker-choice-list="true"]');
+      if (list) {
+        list.hidden = true;
+        element
+          .querySelector<HTMLButtonElement>('[data-itplace-map-marker="true"]')
+          ?.setAttribute('aria-expanded', 'false');
+      }
     });
   }, []);
 
@@ -750,8 +741,9 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
       if (zoomSettledTimerRef.current) {
         clearTimeout(zoomSettledTimerRef.current);
       }
-      customMarkerRegistry.forEach(({ overlay, element, clickHandler }) => {
+      customMarkerRegistry.forEach(({ overlay, element, clickHandler, keydownHandler }) => {
         element.removeEventListener('click', clickHandler);
+        element.removeEventListener('keydown', keydownHandler);
         overlay.setMap(null);
       });
       customMarkerRegistry.clear();
@@ -973,6 +965,7 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
           isContainerResizePending = false;
           updateVisiblePlatforms();
           notifyViewportChange('resize');
+          setMarkerLayoutVersion((version) => version + 1);
         }, 150);
       };
 
@@ -1023,6 +1016,7 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
         const level = map.getLevel();
         setCurrentMapLevel(level);
         onMapLevelChangeRef.current?.(level);
+        setMarkerLayoutVersion((version) => version + 1);
 
         isAnimatingRef.current = false;
         suppressDragEndUntilRef.current = Date.now() + 700;
@@ -1034,6 +1028,8 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
 
       addMapEventListener(map, 'idle', () => {
         if (!hasPendingZoomViewportChangeRef.current) {
+          closeMarkerChoiceLists();
+          setMarkerLayoutVersion((version) => version + 1);
           return;
         }
 
@@ -1048,6 +1044,7 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
         isAnimatingRef.current = false;
         isZoomingRef.current = false;
         const level = map.getLevel();
+        setMarkerLayoutVersion((version) => version + 1);
         setCurrentMapLevel(level);
         onMapLevelChangeRef.current?.(level);
         updateVisiblePlatforms();
@@ -1059,6 +1056,7 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
       // 드래그 시작 - 애니메이션 상태 시작
       addMapEventListener(map, 'dragstart', () => {
         isAnimatingRef.current = true;
+        closeMarkerChoiceLists();
       });
 
       // 드래그 종료 - 애니메이션 완료 후 업데이트
@@ -1083,6 +1081,7 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
         if (!isDragEndFromZoom) {
           updateVisiblePlatforms();
           notifyViewportChange();
+          setMarkerLayoutVersion((version) => version + 1);
         }
       });
 
@@ -1151,6 +1150,7 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
     notifyViewportChange,
     notifyMapZoomState,
     setSelectedPlatformOverlayVisibility,
+    closeMarkerChoiceLists,
     revealCustomMarkersAfterZoom,
     setCustomMarkersVisibility,
     setServerClustersVisibility,
@@ -1389,19 +1389,39 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
           platform.longitude !== 0
       )
     );
-    const desiredPlatforms = new Map(
-      platformsToRender.map((platform) => [markerRegistryKey(platform), platform])
-    );
+    const groupedPlatforms = new Map<string, Platform[]>();
+    platformsToRender.forEach((platform) => {
+      const groupKey =
+        displayPositionByMarkerKey.get(markerRegistryKey(platform))?.groupKey ??
+        markerRegistryKey(platform);
+      const group = groupedPlatforms.get(groupKey);
+      if (group) group.push(platform);
+      else groupedPlatforms.set(groupKey, [platform]);
+    });
+    const platformsByMarkerKey = new Map<string, Platform[]>();
+    const desiredPlatforms = new Map<string, Platform>();
+    groupedPlatforms.forEach((group, groupKey) => {
+      const orderedGroup = [...group].sort((first, second) => {
+        const storeOrder = first.storeId - second.storeId;
+        return storeOrder !== 0
+          ? storeOrder
+          : markerRegistryKey(first).localeCompare(markerRegistryKey(second));
+      });
+      const representative =
+        group.find((platform) => markerRegistryKey(platform) === groupKey) ?? group[0];
+      desiredPlatforms.set(groupKey, representative);
+      platformsByMarkerKey.set(groupKey, orderedGroup);
+    });
     const selectedMarkerKey = (() => {
       if (!selectedPlatform) return null;
 
-      const exactKey = markerRegistryKey(selectedPlatform);
-      if (desiredPlatforms.has(exactKey)) return exactKey;
-
       return (
-        [...desiredPlatforms.entries()].find(
-          ([, platform]) =>
-            platform.id === selectedPlatform.id && platform.partnerId === selectedPlatform.partnerId
+        [...platformsByMarkerKey.entries()].find(([, group]) =>
+          group.some(
+            (platform) =>
+              platform.id === selectedPlatform.id &&
+              platform.partnerId === selectedPlatform.partnerId
+          )
         )?.[0] ?? null
       );
     })();
@@ -1411,6 +1431,7 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
         if (desiredPlatforms.has(platformId)) return;
 
         entry.element.removeEventListener('click', entry.clickHandler);
+        entry.element.removeEventListener('keydown', entry.keydownHandler);
         entry.overlay.setMap(null);
         customRegistry.delete(platformId);
         removed += 1;
@@ -1422,7 +1443,9 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
           longitude: platform.longitude,
           offsetX: 0,
           offsetY: 0,
+          groupKey: platformId,
         };
+        const overlapPlatforms = platformsByMarkerKey.get(platformId) ?? [platform];
         const positionKey = `${displayPosition.latitude}:${displayPosition.longitude}`;
         const isSelected = selectedMarkerKey === platformId;
         const contentKey = JSON.stringify([
@@ -1431,6 +1454,7 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
           displayPosition.offsetY,
           platform.imageUrl ?? '',
           platform.name,
+          overlapPlatforms.map((item) => `${markerRegistryKey(item)}:${item.distance}`).join('|'),
           isSelected,
         ]);
         const existingEntry = customRegistry.get(platformId);
@@ -1438,6 +1462,8 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
         if (existingEntry) {
           let didUpdate = false;
           existingEntry.platform = platform;
+          existingEntry.platforms = overlapPlatforms;
+          existingEntry.isSelected = isSelected;
 
           if (existingEntry.positionKey !== positionKey) {
             existingEntry.overlay.setPosition(
@@ -1456,6 +1482,7 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
                 mode={markerMode}
                 offsetX={displayPosition.offsetX}
                 offsetY={displayPosition.offsetY}
+                overlapPlatforms={overlapPlatforms}
               />
             );
             installCustomMarkerImageFallback(existingEntry.element);
@@ -1465,7 +1492,7 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
               ) ?? existingEntry.element;
             markerElement.style.visibility = areMarkersHiddenRef.current ? 'hidden' : 'visible';
             markerElement.style.pointerEvents = areMarkersHiddenRef.current ? 'none' : '';
-            existingEntry.overlay.setZIndex(isSelected ? 1000 : 1);
+            if (!existingEntry.isChoiceOpen) existingEntry.overlay.setZIndex(isSelected ? 1000 : 1);
             existingEntry.contentKey = contentKey;
             didUpdate = true;
           }
@@ -1489,6 +1516,7 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
             mode={markerMode}
             offsetX={displayPosition.offsetX}
             offsetY={displayPosition.offsetY}
+            overlapPlatforms={overlapPlatforms}
           />
         );
         installCustomMarkerImageFallback(markerElement);
@@ -1498,8 +1526,74 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
         markerVisualElement.style.visibility = areMarkersHiddenRef.current ? 'hidden' : 'visible';
         markerVisualElement.style.pointerEvents = areMarkersHiddenRef.current ? 'none' : '';
 
-        const clickHandler = () => {
-          const latestPlatform = customMarkerRegistryRef.current.get(platformId)?.platform;
+        const clickHandler = (event: MouseEvent) => {
+          const entry = customMarkerRegistryRef.current.get(platformId);
+          if (!entry) return;
+          const target = event.target as HTMLElement;
+          const choice = target.closest<HTMLElement>('[data-marker-choice-key]');
+          if (choice) {
+            const selected = entry.platforms.find(
+              (item) => markerRegistryKey(item) === choice.dataset.markerChoiceKey
+            );
+            if (selected) {
+              const list = entry.element.querySelector<HTMLElement>(
+                '[data-marker-choice-list="true"]'
+              );
+              if (list) list.hidden = true;
+              entry.isChoiceOpen = false;
+              entry.overlay.setZIndex(entry.isSelected ? 1000 : 1);
+              entry.element
+                .querySelector<HTMLButtonElement>('[data-itplace-map-marker="true"]')
+                ?.setAttribute('aria-expanded', 'false');
+              if (isRoadviewModeRef.current)
+                onMapClickRef.current?.(selected.latitude, selected.longitude);
+              else onPlatformSelectRef.current(selected);
+            }
+            return;
+          }
+          const markerButton = target.closest<HTMLButtonElement>(
+            '[data-itplace-map-marker="true"]'
+          );
+          if (!markerButton) return;
+          if (entry.platforms.length > 1) {
+            const list = entry.element.querySelector<HTMLElement>(
+              '[data-marker-choice-list="true"]'
+            );
+            if (!list) return;
+            list.hidden = !list.hidden;
+            entry.isChoiceOpen = !list.hidden;
+            entry.overlay.setZIndex(entry.isChoiceOpen ? 10000 : entry.isSelected ? 1000 : 1);
+            markerButton.setAttribute('aria-expanded', String(!list.hidden));
+            if (!list.hidden) {
+              const groupElement = entry.element.querySelector<HTMLElement>(
+                '[data-marker-group="true"]'
+              );
+              const groupRect = groupElement?.getBoundingClientRect();
+              const mapRect = mapContainer.current?.getBoundingClientRect();
+              const anchorRect = markerButton.getBoundingClientRect();
+              if (groupRect && mapRect) {
+                const placement = getMarkerChoicePlacement(
+                  anchorRect,
+                  mapRect,
+                  window.innerWidth,
+                  window.innerHeight,
+                  mobileSheetBottomInsetRef.current ?? 0,
+                  list.offsetWidth,
+                  list.scrollHeight
+                );
+                list.style.left = `${placement.left - groupRect.left}px`;
+                list.style.top = `${placement.top - groupRect.top}px`;
+                list.style.right = 'auto';
+                list.style.bottom = 'auto';
+                list.style.width = `${placement.width}px`;
+                list.style.maxHeight = `${placement.height}px`;
+                list.style.transform = 'none';
+              }
+              list.querySelector<HTMLButtonElement>('button')?.focus();
+            }
+            return;
+          }
+          const latestPlatform = entry.platform;
           if (!latestPlatform) return;
 
           if (isRoadviewModeRef.current) {
@@ -1509,7 +1603,22 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
 
           onPlatformSelectRef.current(latestPlatform);
         };
+        const keydownHandler = (event: KeyboardEvent) => {
+          if (event.key !== 'Escape') return;
+          const list = markerElement.querySelector<HTMLElement>('[data-marker-choice-list="true"]');
+          if (!list || list.hidden) return;
+          list.hidden = true;
+          const entry = customMarkerRegistryRef.current.get(platformId);
+          if (entry) {
+            entry.isChoiceOpen = false;
+            entry.overlay.setZIndex(entry.isSelected ? 1000 : 1);
+          }
+          markerElement
+            .querySelector<HTMLButtonElement>('[data-itplace-map-marker="true"]')
+            ?.focus();
+        };
         markerElement.addEventListener('click', clickHandler);
+        markerElement.addEventListener('keydown', keydownHandler);
 
         const overlay = new window.kakao.maps.CustomOverlay({
           position: new window.kakao.maps.LatLng(
@@ -1527,9 +1636,13 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
           overlay,
           element: markerElement,
           platform,
+          platforms: overlapPlatforms,
           positionKey,
           contentKey,
           clickHandler,
+          keydownHandler,
+          isSelected,
+          isChoiceOpen: false,
           isAttached: true,
         });
         added += 1;
