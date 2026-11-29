@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { APP_DOWNLOAD } from '@/lib/appDownload';
-import { getMobileAppIntentHref, isMobileAppChoicePage } from '@/lib/mobileAppChoice';
+import { deferPlayStoreFallback, getMobileAppIntentHref, isMobileAppChoicePage } from '@/lib/mobileAppChoice';
 import Modal from './Modal';
 import styles from './MobileAppChoice.module.css';
 
@@ -54,12 +54,23 @@ export default function MobileAppChoice({ pathname }: { pathname: string }) {
     setIsOpen(false);
   };
 
+  const openApp = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    dismiss();
+    deferPlayStoreFallback(APP_DOWNLOAD.playStoreHref);
+  };
+
+  if (!isOpen) return null;
+
+  const appIntentHref = getMobileAppIntentHref(pathname, APP_DOWNLOAD.playStoreHref);
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={dismiss}
       title="어디에서 혜택을 볼까요?"
-      message="앱이 없으면 설치 안내로 이동해요."
+      message="앱이 설치되어 있지 않으면 Google Play로 이동해요."
       widthClass="w-full max-w-[420px]"
     >
       <div className={styles.actions}>
@@ -68,8 +79,8 @@ export default function MobileAppChoice({ pathname }: { pathname: string }) {
         </button>
         <a
           className={styles.appAction}
-          href={getMobileAppIntentHref(pathname, APP_DOWNLOAD.landingUrl)}
-          onClick={dismiss}
+          href={appIntentHref}
+          onClick={openApp}
         >
           앱으로 보기
         </a>
