@@ -8,7 +8,7 @@ import { toCategoryOptions } from '@/utils/referenceData';
 
 const pageMetadata = {
   title: '통신 3사 멤버십 혜택 비교·검색 | 잇플레이스',
-  description: 'SKT, KT, LG U+ 멤버십 제휴처와 혜택을 검색하고, 이용 조건을 확인해 보세요.',
+  description: '잇플레이스(ITPLACE)에서 SKT·KT·LG U+ 멤버십 혜택을 비교하고, 내 등급에 맞는 할인과 주변 제휴 매장을 찾아보세요.',
   path: '/',
 };
 

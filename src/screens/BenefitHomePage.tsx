@@ -232,7 +232,7 @@ export default function BenefitHomePage({
         <section className={styles.intro} aria-labelledby="home-title">
           <div className={styles.introCopy}>
             <h1 id="home-title">통신사 멤버십 혜택, 어디에서 쓰고 싶으세요?</h1>
-            <p>브랜드와 카테고리별 제휴 혜택을 살펴보고 내 등급의 이용 조건을 확인해 보세요.</p>
+            <p>잇플레이스(ITPLACE)에서 SKT·KT·LG U+ 멤버십 할인과 내 주변 제휴 매장을 찾아보세요.</p>
           </div>
           <form action="/benefits" method="get" role="search" className={styles.searchForm}>
             <TbSearch aria-hidden="true" size={21} className={styles.searchIcon} />
