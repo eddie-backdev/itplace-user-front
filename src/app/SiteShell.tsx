@@ -9,7 +9,7 @@ import PageScrollbarLayout from '@/components/PageScrollbarLayout';
 import ScrollToTop from '@/components/ScrollToTop';
 import SiteFooter from '@/components/SiteFooter';
 import ThemeToggle from '@/components/ThemeToggle';
-import { BENEFIT_CHAT_ENABLED } from '@/config/features';
+import { BENEFIT_CHAT_ENABLED, isBenefitChatRouteEnabled } from '@/config/features';
 
 const hasMobileTabs = (pathname: string) =>
   pathname === '/' ||
@@ -30,7 +30,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       <PageScrollbarLayout />
       <ScrollToTop />
       <Header />
-      {BENEFIT_CHAT_ENABLED && pathname !== '/map' && <div id="site-chat-launcher" className={`${mobileLauncherInAppDownload ? 'hidden md:flex' : 'flex'} mx-auto w-full max-w-[1280px] justify-end px-7 py-3 max-md:px-4`} />}
+      {BENEFIT_CHAT_ENABLED && isBenefitChatRouteEnabled(pathname) && <div id="site-chat-launcher" className={`${mobileLauncherInAppDownload ? 'hidden md:flex' : 'flex'} mx-auto w-full max-w-[1280px] justify-end px-7 py-3 max-md:px-4`} />}
       <ThemeToggle />
       {(pathname === '/' || pathname === '/benefits') && <AppDownloadLauncher />}
       <main
