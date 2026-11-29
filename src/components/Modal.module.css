@@ -1,0 +1,35 @@
+@media (max-width: 767px) {
+  .bottomSheetLayer[data-itplace-modal-root] {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .bottomSheetLayer[data-itplace-modal-root] [role='dialog'] {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px));
+    overflow-y: auto;
+    border-radius: 20px 20px 0 0;
+    padding: 24px max(20px, env(safe-area-inset-right, 0px))
+      calc(16px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+    outline: none;
+  }
+
+  .bottomSheetLayer[data-itplace-modal-root] [role='dialog'] > button {
+    top: 8px;
+    right: max(8px, env(safe-area-inset-right, 0px));
+  }
+
+  .bottomSheetLayer[data-itplace-modal-root] [role='dialog'] h2 {
+    font-size: 18px;
+  }
+
+  .bottomSheetLayer[data-itplace-modal-root] [role='dialog'] > p {
+    margin-top: 16px;
+    font-size: 16px;
+  }
+
+  .bottomSheetLayer[data-itplace-modal-root] [role='dialog'] > div {
+    margin-top: 16px;
+  }
+}

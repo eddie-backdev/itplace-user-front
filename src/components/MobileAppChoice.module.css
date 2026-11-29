@@ -13,30 +13,30 @@
   border-radius: 10px;
   padding: 0 16px;
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 650;
   text-align: center;
   text-decoration: none;
   cursor: pointer;
 }
 
-.webAction {
+.appAction {
   border: 0;
   background: var(--itplace-color-brand);
   color: var(--itplace-color-on-brand);
 }
 
-.webAction:hover {
+.appAction:hover {
   background: var(--itplace-color-brand-hover);
 }
 
-.appAction {
+.webAction {
   border: 1px solid var(--itplace-color-border);
   background: var(--itplace-color-surface);
   color: var(--itplace-color-text);
 }
 
-.appAction:hover {
+.webAction:hover {
   border-color: var(--itplace-color-accent);
   color: var(--itplace-color-accent);
 }

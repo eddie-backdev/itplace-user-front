@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { APP_DOWNLOAD } from '@/lib/appDownload';
-import { deferPlayStoreFallback, getMobileAppIntentHref, isMobileAppChoicePage } from '@/lib/mobileAppChoice';
+import {
+  deferPlayStoreFallback,
+  getMobileAppIntentHref,
+  isMobileAppChoicePage,
+} from '@/lib/mobileAppChoice';
 import Modal from './Modal';
 import styles from './MobileAppChoice.module.css';
 
@@ -41,7 +45,9 @@ export default function MobileAppChoice({ pathname }: { pathname: string }) {
     const isAndroid = /Android/i.test(window.navigator.userAgent);
     const mobileViewport = window.matchMedia('(max-width: 767px)');
     const syncVisibility = () => {
-      setIsOpen(isAndroid && mobileViewport.matches && isMobileAppChoicePage(pathname) && !hasSavedChoice());
+      setIsOpen(
+        isAndroid && mobileViewport.matches && isMobileAppChoicePage(pathname) && !hasSavedChoice()
+      );
     };
 
     syncVisibility();
@@ -55,7 +61,8 @@ export default function MobileAppChoice({ pathname }: { pathname: string }) {
   };
 
   const openApp = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
 
     dismiss();
     deferPlayStoreFallback(APP_DOWNLOAD.playStoreHref);
@@ -69,21 +76,18 @@ export default function MobileAppChoice({ pathname }: { pathname: string }) {
     <Modal
       isOpen={isOpen}
       onClose={dismiss}
-      title="어디에서 혜택을 볼까요?"
-      message="앱이 설치되어 있지 않으면 Google Play로 이동해요."
+      title="잇플레이스 앱으로 볼까요?"
+      message="앱이 없으면 Google Play로 이동해요."
       widthClass="w-full max-w-[420px]"
+      mobilePresentation="bottom-sheet"
     >
       <div className={styles.actions}>
+        <a className={styles.appAction} href={appIntentHref} onClick={openApp}>
+          앱으로 보기
+        </a>
         <button className={styles.webAction} type="button" onClick={dismiss}>
           웹으로 계속
         </button>
-        <a
-          className={styles.appAction}
-          href={appIntentHref}
-          onClick={openApp}
-        >
-          앱으로 보기
-        </a>
       </div>
     </Modal>
   );
