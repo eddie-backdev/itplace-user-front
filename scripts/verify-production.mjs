@@ -530,6 +530,9 @@ const runChecks = async (origin, mockApi) => {
   assert.equal(rootResponse.status, 200);
   assert.equal(rootResponse.headers.has('x-powered-by'), false);
   assert.match(rootHtml, /<title>통신 3사 멤버십 혜택 비교·검색 \| 잇플레이스<\/title>/);
+  const rootDescription = rootHtml.match(/<meta name="description" content="([^"]+)"/i)?.[1] ?? '';
+  assert.match(rootDescription, /잇플레이스\(ITPLACE\)/);
+  assert.match(rootDescription, /멤버십 혜택을 비교하고, 내 등급에 맞는 할인과 주변 제휴 매장/);
   assert.equal(
     (withoutScripts(rootHtml).match(/<main\b/gi) ?? []).length,
     1,
@@ -537,6 +540,10 @@ const runChecks = async (origin, mockApi) => {
   );
   const rootContent = mainContent(rootHtml);
   assert.match(rootContent, /통신사 멤버십 혜택, 어디에서 쓰고 싶으세요\?/);
+  assert.match(
+    plainText(rootContent),
+    /잇플레이스\(ITPLACE\)에서 SKT·KT·LG U\+ 멤버십 할인과 내 주변 제휴 매장을 찾아보세요\./
+  );
   assert.match(
     rootContent,
     /<form(?=[^>]*\baction="\/benefits")(?=[^>]*\bmethod="get")(?=[^>]*\brole="search")[^>]*>/
