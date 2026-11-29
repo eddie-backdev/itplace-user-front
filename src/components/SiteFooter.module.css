@@ -32,6 +32,12 @@
   white-space: nowrap;
 }
 
+@media (min-width: 761px) and (max-width: 1367px) {
+  :global(.itplace-site-shell[data-benefit-chat-enabled]) .layout {
+    padding-inline-end: 80px;
+  }
+}
+
 .layout a {
   display: inline-flex;
   flex: none;
@@ -72,5 +78,9 @@
     flex-wrap: wrap;
     gap: 0 14px;
     white-space: normal;
+  }
+
+  :global(.itplace-site-shell[data-benefit-chat-enabled]) .layout {
+    padding-inline-end: max(76px, calc(env(safe-area-inset-right, 0px) + 64px));
   }
 }

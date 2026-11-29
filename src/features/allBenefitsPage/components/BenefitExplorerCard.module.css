@@ -203,4 +203,51 @@
     min-width: 64px;
     grid-column: 3;
   }
+
+  :global(.itplace-site-shell[data-benefit-chat-enabled]) .card {
+    grid-template-columns: minmax(0, 1fr) 44px 64px 48px;
+  }
+
+  :global(.itplace-site-shell[data-benefit-chat-enabled]) .card > details {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 360px) {
+  :global(.itplace-site-shell[data-benefit-chat-enabled]) .card {
+    grid-template-columns: 44px 72px minmax(0, 1fr);
+    grid-template-rows: auto 44px;
+  }
+
+  :global(.itplace-site-shell[data-benefit-chat-enabled]) .detailLink {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  :global(.itplace-site-shell[data-benefit-chat-enabled]) .brandGroup,
+  :global(.itplace-site-shell[data-benefit-chat-enabled]) .benefitCopy {
+    grid-column: 1 / -1;
+  }
+
+  :global(.itplace-site-shell[data-benefit-chat-enabled]) .favoriteButton {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  :global(.itplace-site-shell[data-benefit-chat-enabled]) .openDetail {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1367px) {
+  :global(.itplace-site-shell[data-benefit-chat-enabled]) .card {
+    padding-inline-end: 64px;
+  }
+
+  :global(.itplace-site-shell[data-benefit-chat-enabled]) .detailLink {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.5fr);
+  }
 }
