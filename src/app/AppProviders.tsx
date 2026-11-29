@@ -11,7 +11,7 @@ import { refreshToken } from '@/features/loginPage/apis/auth';
 import { store, persistor, type RootState } from '@/store';
 import { logout } from '@/store/authSlice';
 import KakaoMapScript from './KakaoMapScript';
-import { BENEFIT_CHAT_ENABLED } from '@/config/features';
+import { BENEFIT_CHAT_ENABLED, isBenefitChatRouteEnabled } from '@/config/features';
 import { clearQuestionRecommendationChatStorage } from '@/features/questionRecommendationChat/utils/chatSessionStorage.mjs';
 import { useClientReady } from '@/hooks/useClientReady';
 import ReferenceDataProvider from '@/components/ReferenceDataProvider';
@@ -47,7 +47,7 @@ function QuestionRecommendationLoader() {
     previousAuth.current = { isRehydrated, isLoggedIn, user };
   }, [isLoggedIn, isRehydrated, user]);
 
-  if (!isClientReady || !isRehydrated || pathname.replace(/\/+$/, '') === '/map') return null;
+  if (!isClientReady || !isRehydrated || !isBenefitChatRouteEnabled(pathname)) return null;
 
   return <QuestionRecommendationChatWidget />;
 }
