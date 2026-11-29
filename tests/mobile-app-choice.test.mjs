@@ -45,7 +45,7 @@ test('app intents keep the official Play Store URL as their direct fallback', ()
 
 test('delayed Play Store fallback runs only if the page stays focused and unchanged', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const { browser, page, navigations } = createBrowser();
+  const { browser, navigations } = createBrowser();
 
   deferPlayStoreFallback(fallbackHref, browser);
   t.mock.timers.tick(2799);
