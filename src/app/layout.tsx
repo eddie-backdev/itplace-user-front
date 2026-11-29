@@ -27,7 +27,10 @@ export const metadata: Metadata = {
   ],
   manifest: '/site.webmanifest',
   icons: {
-    icon: [{ url: '/images/brand/mark.svg', type: 'image/svg+xml' }],
+    icon: [
+      { url: '/images/brand/mark.svg', type: 'image/svg+xml' },
+      { url: '/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
+    ],
     apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
   },
   alternates: { canonical: '/' },
