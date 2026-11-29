@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import JsonLd from '@/components/JsonLd';
-import { getPublicPartnerBenefitDetail } from '@/server/userApi';
-import { getPublicReferenceData } from '@/server/userApi';
+import { getPublicPartnerBenefitDetail, getPublicReferenceData } from '@/server/userApi';
+import { getCarrierBenefitDisplayName } from '@/features/allBenefitsPage/apis/benefitDisplay.mjs';
 import { getStoreSeoDetail } from '@/server/storeApi';
 import { createPageMetadata, SITE_ORIGIN } from '@/lib/metadata';
 import { createStoreSlug, getStorePath } from '@/utils/storeSeo';
@@ -93,7 +93,7 @@ export default async function StoreSeoPage({ params }: Props) {
         {benefits?.carrierGroups.length ? <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {benefits.carrierGroups.map((group) => {
             const benefitNames = [...new Set(group.benefits
-              .map((benefit) => (benefit.displayName?.trim() || benefit.benefitName.trim()))
+              .map(getCarrierBenefitDisplayName)
               .filter(Boolean))];
             return <li key={group.carrier} className="rounded-xl border border-warmBorder bg-warmSurface p-4">
               <h3 className="font-semibold text-ink">{getCarrierLabel(group.carrier)}</h3>

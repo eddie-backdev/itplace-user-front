@@ -6,10 +6,7 @@ import { createPageMetadata, SITE_ORIGIN } from '@/lib/metadata';
 import { getPublicPartnerBenefitDetailResult } from '@/server/userApi';
 import { getBenefitMembershipFilter, getCarrierLabel } from '@/utils/membership';
 import { getPublicReferenceData } from '@/server/userApi';
-import {
-  getCarrierBenefitDisplayName,
-  getMembershipOptionLabel,
-} from '@/features/allBenefitsPage/apis/allBenefitsApi';
+import { getCarrierBenefitDisplayName } from '@/features/allBenefitsPage/apis/allBenefitsApi';
 import { createPartnerSlug } from '@/utils/partnerSeo';
 
 type PartnerPageProps = {
@@ -167,8 +164,7 @@ export default async function PartnerBenefitRoute({ params, searchParams }: Part
         position: index + 1,
         item: {
           '@type': 'Thing',
-          name: `${getCarrierLabel(carrier)} ${getCarrierBenefitDisplayName(benefit)}${getMembershipOptionLabel(benefit) ? ` · ${getMembershipOptionLabel(benefit)}` : ''}`,
-          description: benefit.description || benefit.tierBenefits[0]?.context || undefined,
+          name: `${getCarrierLabel(carrier)} ${getCarrierBenefitDisplayName(benefit)}`,
           url: `${SITE_ORIGIN}${canonicalPath}#benefit-${benefit.benefitId}`,
         },
       })),

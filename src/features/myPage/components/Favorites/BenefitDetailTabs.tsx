@@ -19,6 +19,7 @@ import {
 import { getPartnerBenefitPath } from '../../../../utils/partnerSeo';
 import { useReferenceData } from '../../../../components/ReferenceDataProvider';
 import BenefitConditions from '../../../allBenefitsPage/components/BenefitConditions';
+import { getApplicableTierBenefits } from '../../../allBenefitsPage/apis/tierBenefitResolver.mjs';
 
 interface Props {
   benefitId: number;
@@ -84,7 +85,6 @@ export default function BenefitDetailTabs({
   const carrierGroups = useMemo(() => groupFavoriteTiersByCarrier(detail?.tiers ?? []), [detail]);
   const selectedGroup =
     carrierGroups.find((group) => group.carrier === selectedCarrier) ?? carrierGroups[0] ?? null;
-  const allGradeCondition = selectedGroup?.tiers.find((tier) => tier.isAll);
   const gradeConditions = selectedGroup?.tiers.filter((tier) => !tier.isAll) ?? [];
   const availableGrades = Array.from(new Set(gradeConditions.map((tier) => tier.grade)));
   const gradeTabs = selectedGroup
@@ -96,20 +96,19 @@ export default function BenefitDetailTabs({
     (selectedGrade && gradeTabs.includes(selectedGrade) ? selectedGrade : null) ??
     (selectedGroup?.carrier === userCarrier && userGrade && gradeTabs.includes(userGrade)
       ? userGrade
-      : null) ??
-    gradeTabs[0] ??
-    null;
-  const selectedCondition = gradeConditions.find((tier) => tier.grade === activeGrade) ?? null;
+      : null);
+  const selectedTierConditions = selectedGroup && activeGrade && isCarrierCode(selectedGroup.carrier)
+    ? getApplicableTierBenefits(selectedGroup.tiers, selectedGroup.carrier, activeGrade)
+    : [];
   const hasMembershipProfile = Boolean(userCarrier && userGrade);
   const selectedConditionApplies = Boolean(
     selectedGroup &&
-      selectedCondition &&
-      isFavoriteTierApplicableToProfile(
-        selectedCondition,
+      selectedTierConditions.some((condition) => isFavoriteTierApplicableToProfile(
+        condition,
         userCarrier,
         userGrade,
         (args) => isGradeApplicableToProfile({ ...args, referenceData })
-      )
+      ))
   );
 
   if (loading) {
@@ -163,19 +162,6 @@ export default function BenefitDetailTabs({
     isKnownCarrier && selectedGroup
       ? detail.carrierPolicies?.find((policy) => policy.carrier === selectedGroup.carrier)
       : undefined;
-  const mayUseLegacyMetadata = carrierGroups.length === 1 && isKnownCarrier;
-  const selectedDescription = detail.carrierPolicies
-    ? carrierPolicy?.description
-    : mayUseLegacyMetadata
-      ? detail.benefitDescription
-      : null;
-  const selectedLimit = detail.carrierPolicies
-    ? carrierPolicy?.benefitLimit
-    : mayUseLegacyMetadata
-      ? detail.benefitLimit
-      : null;
-  const allGradeContext = allGradeCondition?.context?.trim();
-  const selectedConditionContext = selectedCondition?.context?.trim();
   const fullDetailHref =
     typeof detail.partnerId === 'number' && detail.partnerId > 0
       ? `${getPartnerBenefitPath(detail.partnerId, displayName)}${
@@ -190,7 +176,7 @@ export default function BenefitDetailTabs({
         ? '회원 정보에서 통신사와 등급을 선택하면 내 조건을 확인할 수 있어요.'
         : selectedGroup.carrier !== userCarrier
           ? `현재 선택한 멤버십(${getCarrierLabel(userCarrier)})과 다른 통신사의 조건입니다.`
-          : allGradeCondition || selectedConditionApplies
+          : selectedConditionApplies
             ? '선택한 멤버십 프로필에 적용되는 조건입니다.'
             : '선택한 멤버십 프로필과 다른 등급의 조건입니다.';
 
@@ -238,31 +224,11 @@ export default function BenefitDetailTabs({
         </p>
       ) : null}
 
-      {selectedDescription?.trim() ? (
-        <p className="mt-4 whitespace-pre-line break-words text-sm leading-6 text-grey06">
-          {selectedDescription}
-        </p>
-      ) : null}
       {selectedGroup ? (
         <div className="mt-4 rounded-xl border border-warmBorder bg-warmSurface p-4">
-          {allGradeCondition ? (
-            <div>
-              <p className="inline-flex min-h-8 items-center rounded-md bg-brandSoft px-2.5 text-sm font-semibold text-accentStrong">
-                모든 등급
-              </p>
-              <p className="mt-3 whitespace-pre-line break-words text-sm leading-6 text-grey06">
-                {allGradeCondition.context?.trim() || '혜택 조건이 등록되지 않았어요.'}
-              </p>
-            </div>
-          ) : null}
           {gradeTabs.length > 0 ? (
-            <div className={allGradeCondition ? 'mt-4 border-t border-warmBorder pt-4' : ''}>
+            <div>
               <h3 className="text-sm font-semibold text-ink">등급별 조건</h3>
-              {allGradeCondition ? (
-                <p className="mt-1 text-sm leading-6 text-grey05">
-                  모든 등급 조건과 중복 적용된다는 의미는 아니에요.
-                </p>
-              ) : null}
               <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="멤버십 등급 선택">
                 {gradeTabs.map((grade) => (
                   <button
@@ -280,16 +246,15 @@ export default function BenefitDetailTabs({
                   </button>
                 ))}
               </div>
-              <p className="mt-3 whitespace-pre-line break-words text-sm leading-6 text-grey06">
-                {!selectedConditionContext
-                  ? '해당 등급의 조건이 등록되지 않았어요.'
-                  : selectedConditionContext === allGradeContext
-                    ? '위 모든 등급 조건과 동일하게 적용돼요.'
-                    : selectedConditionContext}
-              </p>
+              {activeGrade ? selectedTierConditions.map((condition, index) => (
+                <p key={`${condition.grade}-${condition.context}-${index}`} className="mt-3 whitespace-pre-line break-words text-sm leading-6 text-grey06">
+                  <span className="mb-1 block text-xs text-grey05">{condition.isAll ? '전체 등급' : getMembershipGradeLabel(condition.grade, referenceData)}</span>
+                  {condition.context?.trim()}
+                </p>
+              )) : <p className="mt-3 text-sm leading-6 text-grey05">등급을 선택하면 적용 조건을 확인할 수 있어요.</p>}
             </div>
           ) : null}
-          {!allGradeCondition && gradeTabs.length === 0 ? (
+          {gradeTabs.length === 0 ? (
             <p className="text-sm leading-6 text-grey05">등록된 등급별 혜택 조건이 없어요.</p>
           ) : null}
           {eligibilityMessage ? (
@@ -299,7 +264,6 @@ export default function BenefitDetailTabs({
           ) : null}
           <BenefitConditions
             conditions={carrierPolicy?.conditions}
-            legacyLimit={selectedLimit}
             sourceUrl={carrierPolicy?.sourceUrl}
             sourceCapturedAt={carrierPolicy?.sourceCapturedAt}
             manual={carrierPolicy?.manual}

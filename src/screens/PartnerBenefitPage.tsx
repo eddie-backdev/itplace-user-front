@@ -1,7 +1,6 @@
 'use client';
 
 import benefitDisplay from '../content/benefit-display.json';
-import partnerNotes from '../content/partner-notes.json';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -45,22 +44,9 @@ import { getLoginHref } from '../features/loginPage/utils/returnTo.mjs';
 import MembershipSelectionDialog from '@/components/membership/MembershipSelectionDialog';
 import PartnerBenefitComparison from './PartnerBenefitComparison';
 import BenefitConditions from '../features/allBenefitsPage/components/BenefitConditions';
-import { getScopedBenefitHeadline } from './partnerBenefitHeadline.mjs';
 import styles from './PartnerBenefitPage.module.css';
 import { useReferenceData } from '@/components/ReferenceDataProvider';
 import { getCategoryLabel } from '@/utils/referenceData';
-
-const getManualExcerpt = (manual?: string | null) => {
-  const text = manual?.trim() ?? '';
-  if (text.length <= 180) return text;
-  const firstSentence = text.match(/^(.+?[.!?。！？])(?=\s|$)/s)?.[1];
-  if (firstSentence && firstSentence.length <= 220) return firstSentence;
-  const boundary = text.lastIndexOf(' ', 180);
-  return `${text.slice(0, boundary > 0 ? boundary : 180).trim()}…`;
-};
-
-// 공식 출처·현재 통신사 데이터 대조 기록: docs/content/partner-notes-verification-2026-10-24.md
-const VERIFIED_PARTNER_NOTE_IDS = new Set<number>([17, 21, 30, 93, 94, 95, 108, 112, 131, 287, 288, 291]);
 
 const groupTierBenefitConditions = (
   tierBenefits: CarrierBenefitDetail['tierBenefits'],
@@ -244,20 +230,7 @@ const PartnerBenefitPage = ({
     () => detail?.carrierGroups.find((group) => group.carrier === selectedCarrier) ?? null,
     [detail, selectedCarrier]
   );
-  const selectedGrade =
-    (membershipCarrier === selectedGroup?.carrier ? membershipGrade : null) ??
-    (selectedGroup
-      ? (getBenefitMembershipGradeOptions(selectedGroup.carrier, referenceData).find((option) =>
-          selectedGroup.benefits.some(
-            (benefit) =>
-              hasStructuredOffers(benefit.conditions)
-                ? hasEligibleStructuredOffer(benefit.conditions, selectedGroup.carrier, option.code, referenceData)
-                : getApplicableTierBenefits(benefit.tierBenefits, selectedGroup.carrier, option.code).length > 0
-          )
-        )?.code ??
-        getBenefitMembershipGradeOptions(selectedGroup.carrier, referenceData)[0]?.code ??
-        null)
-      : null);
+  const selectedGrade = membershipCarrier === selectedGroup?.carrier ? membershipGrade : null;
   const matchingBenefits = useMemo(
     () =>
       selectedGroup?.benefits.filter(
@@ -309,9 +282,7 @@ const PartnerBenefitPage = ({
   const dialogCarrier =
     selectedCarrier ?? membershipCarrier ?? detail?.carrierGroups[0]?.carrier ?? 'SKT';
   const dialogGrade =
-    (membershipCarrier === dialogCarrier ? membershipGrade : null) ??
-    getBenefitMembershipGradeOptions(dialogCarrier, referenceData)[0]?.code ??
-    '';
+    membershipCarrier === dialogCarrier ? membershipGrade ?? '' : '';
 
   const canonicalPath = detail
     ? getPartnerBenefitPath(detail.partnerId, detail.partnerName)
@@ -384,13 +355,10 @@ const PartnerBenefitPage = ({
         referenceData
       )
     : [];
-  const hasScopedOffers = Boolean(
-    selectedBenefit?.conditions?.offers?.length || selectedBenefit?.conditions?.offerResolution
-  );
   const selectedOffers = selectedBenefit?.conditions?.offerResolution !== 'UNRESOLVED'
     ? selectedBenefit?.conditions?.offers?.filter(
     (offer) =>
-      offer.allGrades === true ||
+      (offer.allGrades === true && offer.gradeCodes.length === 0) ||
       Boolean(
         selectedGroup &&
           selectedGrade &&
@@ -406,42 +374,16 @@ const PartnerBenefitPage = ({
       )
       ) ?? []
     : [];
-  const [conditionHeadline = '', ...conditionNotes] =
-    selectedConditions[0]?.context.split('※') ?? [];
-  const selectedBenefitHeadline =
-    hasScopedOffers
-      ? getScopedBenefitHeadline({
-          offers: selectedOffers,
-          offerResolution: selectedBenefit?.conditions?.offerResolution,
-          eligibleTierContexts: selectedConditions.map(({ context }) => context.trim()).filter(Boolean),
-        })
-      : conditionHeadline
-          .trim()
-          .replace(detail?.partnerName ?? '', '')
-          .trim() || (selectedBenefit ? getCarrierBenefitDisplayName(selectedBenefit) : '');
-  const selectedBenefitSupport =
-    hasScopedOffers
-      ? selectedOffers.length
-        ? selectedBenefit?.conditions?.offerResolution === 'SINGLE' && !selectedConditions.length
-          ? '선택 등급의 구체적인 혜택 내용은 확인되지 않았어요. 안내 원문을 확인해 주세요.'
-          : null
-        : '적용 등급이 확인되지 않은 혜택은 공식 조건을 확인해 주세요.'
-      : conditionNotes.join(' · ').trim() ||
-        (!selectedConditions.length && selectedBenefit?.description !== selectedBenefitHeadline
-          ? selectedBenefit?.description
-          : null);
+  const selectedBenefitHeadline = selectedConditions[0]?.context.trim() ||
+    (selectedOffers.length === 1 && selectedOffers[0].gradeCodes.length <= 1
+      ? selectedOffers[0].sourceText?.trim()
+      : '') ||
+    (selectedBenefit ? getCarrierBenefitDisplayName(selectedBenefit) : '혜택 조건 확인');
   const manualText = selectedBenefit?.manual ?? '';
-  const manualExcerpt = getManualExcerpt(manualText);
   const sourceHref =
     selectedBenefit?.sourceUrl ||
     selectedBenefit?.url ||
     (selectedGroup ? benefitDisplay.carrierSources[selectedGroup.carrier].url : null);
-  const note = partnerNotes.find(
-    (item) =>
-      item.partnerId === detail?.partnerId &&
-      item.carrier === selectedGroup?.carrier &&
-      VERIFIED_PARTNER_NOTE_IDS.has(item.partnerId)
-  );
 
   return (
     <div className={styles.page}>
@@ -525,7 +467,6 @@ const PartnerBenefitPage = ({
                 </div>
                 <div className={styles.heroBenefit}>
                   <p>{selectedBenefitHeadline}</p>
-                  {selectedBenefitSupport ? <span>{selectedBenefitSupport}</span> : null}
                 </div>
               </section>
 
@@ -536,9 +477,7 @@ const PartnerBenefitPage = ({
                     value={selectedGroup.carrier}
                     onChange={(event) => {
                       const carrier = event.target.value as CarrierCode;
-                      const firstGrade = getBenefitMembershipGradeOptions(carrier, referenceData)[0]
-                        ?.code;
-                      changeMembership(carrier, firstGrade);
+                      changeMembership(carrier);
                     }}
                   >
                     {detail.carrierGroups.map((group) => (
@@ -556,6 +495,7 @@ const PartnerBenefitPage = ({
                       changeMembership(selectedGroup.carrier, event.target.value)
                     }
                   >
+                    {!selectedGrade ? <option value="">등급 선택</option> : null}
                     {gradeOptions.map((option) => (
                       <option key={option.code} value={option.code}>
                         {option.label}
@@ -601,9 +541,7 @@ const PartnerBenefitPage = ({
                           grades: condition.gradeLabels,
                           context: condition.context,
                         }))
-                      : !hasStructuredOffers(selectedBenefit?.conditions) && selectedBenefit.description
-                        ? [{ grades: [], context: selectedBenefit.description }]
-                        : []
+                      : []
                   }
                   className={styles.conditionList}
                 />
@@ -611,36 +549,10 @@ const PartnerBenefitPage = ({
 
               <section className={styles.contentSection} aria-labelledby="benefit-usage">
                 <h2 id="benefit-usage">이용 방법</h2>
-                {note ? (
-                  <section className={styles.verifiedNote} aria-labelledby="verified-note-title">
-                    <h3 id="verified-note-title">{note.title}</h3>
-                    {note.paragraphs.map((paragraph) => (
-                      <p key={paragraph}>{paragraph}</p>
-                    ))}
-                    <strong>{note.example.title}</strong>
-                    <p>{note.example.body}</p>
-                    <p>{note.example.note}</p>
-                    <ul>
-                      {note.checks.map((check) => (
-                        <li key={check}>{check}</li>
-                      ))}
-                    </ul>
-                    <a href={note.sourceUrl} target="_blank" rel="noreferrer">
-                      {note.sourceLabel} · {note.checkedAt} 확인
-                    </a>
-                  </section>
-                ) : null}
                 <div className={styles.usagePanel}>
-                  {manualExcerpt ? (
-                    <p className={styles.manual}>{manualExcerpt}</p>
-                  ) : !hasScopedOffers &&
-                    !selectedConditions.length &&
-                    selectedBenefit.description &&
-                    selectedBenefit.description !== selectedBenefitHeadline ? (
-                    <p className={styles.manual}>{selectedBenefit.description}</p>
-                  ) : selectedBenefit.manual ? (
+                  {manualText.trim() ? (
                     <p className={styles.sourceDisclaimer}>
-                      등록된 이용 방법은 아래 제휴사 안내 원문에서 확인할 수 있어요.
+                      제휴사 안내 원문은 아래에서 전체 내용을 확인할 수 있어요.
                     </p>
                   ) : (
                     <p className={styles.sourceDisclaimer}>
@@ -649,13 +561,13 @@ const PartnerBenefitPage = ({
                     </p>
                   )}
                 </div>
-                {manualText.length > manualExcerpt.length ? (
+                {manualText.trim() ? (
                   <details className={styles.sourceDetails}>
                     <summary>
                       제휴사 안내 원문 전체 보기
                       <TbChevronDown aria-hidden="true" />
                     </summary>
-                    <p>{manualText}</p>
+                    <p className="whitespace-pre-line">{manualText}</p>
                   </details>
                 ) : null}
                 <p className={styles.sourceNote}>

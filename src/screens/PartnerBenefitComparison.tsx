@@ -1,7 +1,7 @@
 'use client';
 
 import type { PartnerBenefitDetailResponse } from '@/features/allBenefitsPage/apis/partnerBenefitModel';
-import { getApplicableTierBenefits, hasStructuredOffers } from '@/features/allBenefitsPage/apis/partnerBenefitModel';
+import { getApplicableTierBenefits } from '@/features/allBenefitsPage/apis/partnerBenefitModel';
 import { getCarrierLabel, getMembershipGradeLabel } from '@/utils/membership';
 import {
   getCarrierBenefitDisplayName,
@@ -71,16 +71,10 @@ export function PartnerBenefitComparison({
                     usageType={benefit.usageType}
                     carrier={group.carrier}
                     showAllOffers
-                    tierConditions={
-                      contexts.size > 0
-                        ? [...contexts.entries()].map(([context, grades]) => ({
-                            grades: [...grades],
-                            context,
-                          }))
-                        : !hasStructuredOffers(benefit.conditions) && benefit.description
-                          ? [{ grades: [], context: benefit.description }]
-                          : []
-                    }
+                    tierConditions={[...contexts.entries()].map(([context, grades]) => ({
+                      grades: [...grades],
+                      context,
+                    }))}
                     className={styles.comparisonFacts}
                   />
                 </div>

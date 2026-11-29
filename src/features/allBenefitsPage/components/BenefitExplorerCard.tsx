@@ -31,8 +31,7 @@ export default function BenefitExplorerCard({
   onToggleFavorite,
 }: BenefitExplorerCardProps) {
   const { data: referenceData } = useReferenceData();
-  const preview =
-    getPartnerBenefitPreview(partner, carrier, grade, referenceData) ?? getPartnerBenefitPreview(partner, undefined, undefined, referenceData);
+  const preview = getPartnerBenefitPreview(partner, carrier, grade, referenceData);
   const sourcePreview = partner.previews?.find((item) => item.carrier === preview?.carrier);
   const otherCarrierCount = preview
     ? new Set(
@@ -78,8 +77,7 @@ export default function BenefitExplorerCard({
             {preview?.title ?? '혜택 정보 확인'}
           </span>
           <span className={styles.condition}>
-            {preview?.condition ||
-              (preview ? `${preview.grades} · ${preview.usage}` : '혜택 조건은 상세에서 확인')}
+            {preview?.condition || preview?.grades || '혜택 조건 확인'}
           </span>
         </span>
       </Link>

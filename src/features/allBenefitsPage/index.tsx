@@ -835,11 +835,7 @@ export default function AllBenefitsLayout({
                       : previews;
                     const gradeCandidates = effectiveGrade
                       ? candidates.filter((preview) =>
-                          preview.summary !== undefined
-                            ? preview.summary === null || isPreviewSummaryEligible(preview, effectiveGrade, referenceData)
-                            : preview.offers !== undefined || preview.offerResolution !== undefined
-                            ? (preview.offers?.length ?? 0) > 0
-                            : preview.tierBenefits.some((tier) => tier.isAll || tier.grade === effectiveGrade)
+                          isPreviewSummaryEligible(preview, effectiveGrade, referenceData)
                         )
                       : candidates;
                     const favoriteBenefitId =

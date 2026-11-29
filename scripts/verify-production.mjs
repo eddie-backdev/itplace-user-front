@@ -50,6 +50,9 @@ const homePartnersByCarrier = Object.fromEntries(
           carrier,
           benefitId: 800 + carrierIndex * 10 + index,
           benefitName: `${carrier} 혜택 ${index + 1}`,
+          offers: [],
+          offerResolution: null,
+          summary: { title: '가공된 금액 요약' },
           benefitLimit: '월 1회',
           usageType: 'OFFLINE',
           tierBenefits: [
@@ -92,6 +95,7 @@ const mockPartnerDetail = {
           benefitId: 502,
           benefitName: '별 적립 혜택',
           description: '월 1회 받을 수 있는 상세 혜택',
+          sourceBenefitName: '별 적립 혜택',
           benefitLimit: '월 1회',
           manual: '매장에서 멤버십 바코드를 제시하세요.',
           url: 'https://example.com/starbucks',
@@ -213,7 +217,8 @@ const startMockApi = async () => {
                         {
                           ...mockPartnerDetail.carrierGroups[0].benefits[1],
                           benefitId: 503,
-                          benefitName: 'VIP 전용 테스트 혜택',
+                          benefitName: '내부용 혜택명',
+                          sourceBenefitName: 'VIP 전용 테스트 혜택',
                           tierBenefits: [
                             {
                               carrier: 'SKT',
@@ -426,6 +431,8 @@ const assertAllHomePreviews = (content, selectedCarrier = 'SKT') => {
   const shelfLinks =
     shelfSection.match(/<a(?=[^>]*href="\/benefits\/partners\/)[^>]*>[\s\S]*?<\/a>/g) ?? [];
   const offerBlocks = [...featureCards, ...shelfLinks];
+  assert.doesNotMatch(plainText(featureSection), /가공된 금액 요약/);
+  assert.match(plainText(featureSection), /1만7천원 이상 주문 시 사용 가능/);
   assert.equal(featureCards.length, 3, `${selectedCarrier} 추천 혜택은 상단 카드 3개여야 합니다`);
   assert.equal(featureLinks.length, 3, `${selectedCarrier} 상단 카드마다 상세 링크가 있어야 합니다`);
   assert.equal(shelfLinks.length, 5, `${selectedCarrier} 다른 혜택은 하단 링크 5개여야 합니다`);
@@ -669,6 +676,10 @@ const runChecks = async (origin, mockApi) => {
 
   const guideHtml = mainContent(await (await fetch(`${origin}/guide`)).text());
   assert.match(rootHtml, /href="\/guide"/);
+  assert.doesNotMatch(plainText(guideHtml), /250,000원|230,000원|11,200원|상황별 계산 예시/);
+  for (const domain of ['sktmembership.tworld.co.kr', 'membership.kt.com', 'm.lguplus.com']) {
+    assert.ok(guideHtml.includes(`href="https://${domain}/`), `${domain} 통신사 공식 안내 링크`);
+  }
   for (const anchor of ['before-payment', 'discount-vs-points', 'online-offline']) {
     assert.ok(guideHtml.includes(`id="${anchor}"`), `${anchor} 가이드 본문이 필요합니다`);
   }
@@ -764,7 +775,8 @@ const runChecks = async (origin, mockApi) => {
   const partnerResponse = await fetch(`${origin}${canonicalPartnerPath}`);
   const partnerHtml = await partnerResponse.text();
   assert.equal(partnerResponse.status, 200);
-  assert.match(partnerHtml, /월 1회 받을 수 있는 상세 혜택/);
+  assert.match(plainText(mainContent(partnerHtml)), /음료 10% 할인/);
+  assert.match(plainText(mainContent(partnerHtml)), /매장에서 멤버십 바코드를 제시하세요/);
   assert.equal(countOccurrences(partnerHtml, 'id="benefit-502"'), 1);
   assert.equal(partnerHtml.includes('<script type="application/ld+json">'), true);
 
@@ -788,6 +800,7 @@ const runChecks = async (origin, mockApi) => {
   assert.match(filteredResponse.headers.get('cache-control') ?? '', /private|no-store/);
   const filteredContent = mainContent(filteredHtml);
   assert.ok(plainText(filteredContent).includes('VIP 전용 테스트 혜택'));
+  assert.doesNotMatch(plainText(filteredContent), /내부용 혜택명/);
   assert.match(filteredContent, /<option value="503"[^>]*>VIP 전용 테스트 혜택<\/option>/);
   assert.ok(plainText(filteredContent).includes('내 멤버십 혜택'));
   // SSR combines canonical and filtered offers, but initially selects canonical benefit 502; filtered 503 remains selectable.

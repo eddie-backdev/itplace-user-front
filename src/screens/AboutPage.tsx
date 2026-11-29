@@ -5,7 +5,7 @@ import InfoPageShell from '../components/InfoPageShell';
 const servicePoints = [
   '통신사 멤버십 제휴처를 지도와 목록에서 한 번에 탐색합니다.',
   '온라인과 오프라인 혜택 조건, 이용 채널, 멤버십 등급별 혜택을 구분해 안내합니다.',
-  '현재 위치 또는 검색 위치 주변에서 사용할 수 있는 할인 정보를 빠르게 확인할 수 있습니다.',
+  '현재 위치 또는 검색 위치 주변의 제휴처 정보를 확인할 수 있습니다.',
   '관심 혜택을 저장하고 내 통신사·등급으로 필터링해 자주 쓰는 혜택을 다시 찾습니다.',
 ];
 
@@ -109,32 +109,15 @@ const AboutPage = () => {
         </section>
         <section className="border-t border-warmBorder pt-8">
           <h2 className="text-xl font-semibold tracking-[-0.02em] text-accentStrong sm:text-2xl">
-            혜택 조건과 해설은 어떻게 구분하나요?
+            공식 안내와 문의
           </h2>
-          <div className="mt-4 max-w-[70ch] space-y-4 leading-7 text-grey06">
-            <p>
-              상세의 등급별 혜택·이용 제한은 수집된 혜택 정보를 비교하기 쉽게 정리한 내용입니다.
-              별도의 이용 해설은 조건을 해석할 때 헷갈리기 쉬운 부분을 설명하며, 확인한 공식 안내의
-              출처와 확인일을 함께 표시합니다. 해설 확인일이 모든 혜택 데이터의 갱신일을 뜻하지는
-              않습니다.
-            </p>
-            <p>
-              계산 예시에 쓰인 구매액과 할인율은 가정이라고 표시합니다. 예시의 결과가 특정
-              브랜드에서 받을 수 있는 실제 할인액을 뜻하지는 않습니다. 현재 조건은 상세의 공식
-              원문에서 확인해 주세요.
-            </p>
-            <p>
-              잇플레이스는 통신사나 제휴처의 공식 운영 서비스가 아닙니다. 정보가 다르다면
-              통신사·제휴처명과 공식 안내 주소를{' '}
-              <Link
-                to="/contact"
-                className="font-bold text-accentStrong underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
-              >
-                문의로 알려주세요
-              </Link>
-              . 바코드·회원번호·개인정보는 보내지 않아도 됩니다.
-            </p>
-          </div>
+          <p className="mt-4 max-w-[70ch] leading-7 text-grey06">
+            잇플레이스는 통신사나 제휴처의 공식 운영 서비스가 아닙니다. 혜택 조건은 연결된 공식 안내에서 확인하고, 표시 정보가 다르면 통신사·제휴처명과 공식 안내 주소를{' '}
+            <Link to="/contact" className="font-bold text-accentStrong underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
+              문의로 알려주세요
+            </Link>
+            .
+          </p>
         </section>
 
         <section>

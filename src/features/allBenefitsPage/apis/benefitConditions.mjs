@@ -100,7 +100,7 @@ export const getBenefitOfferEligibility = (
   offerResolution
 ) => {
   if (offerResolution === 'UNRESOLVED') return 'UNKNOWN';
-  if (offer?.allGrades === true) return 'ELIGIBLE';
+  if (offer?.allGrades === true && (!Array.isArray(offer?.gradeCodes) || offer.gradeCodes.length === 0)) return 'ELIGIBLE';
   if (!hasSelectedGrade || !Array.isArray(offer?.gradeCodes) || offer.gradeCodes.length === 0) {
     return 'UNKNOWN';
   }

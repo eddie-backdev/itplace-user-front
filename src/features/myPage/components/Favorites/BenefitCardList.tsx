@@ -38,13 +38,12 @@ export default function BenefitCardList({
           partnerName: item.partnerName,
           previews: item.previews,
         };
-        const preview =
-          getPartnerBenefitPreview(
-            previewSource,
-            isCarrierCode(userCarrier) ? userCarrier : undefined,
-            userGrade ?? undefined,
-            referenceData
-          ) ?? getPartnerBenefitPreview(previewSource, undefined, undefined, referenceData);
+        const preview = getPartnerBenefitPreview(
+          previewSource,
+          isCarrierCode(userCarrier) ? userCarrier : undefined,
+          userGrade ?? undefined,
+          referenceData
+        );
         const isSelected = selectedItems.includes(item.benefitId);
         const isActive = selectedId === item.benefitId;
         const checkboxId = `favorite-benefit-${item.benefitId}`;

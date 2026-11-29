@@ -259,16 +259,10 @@ export default function BenefitExplorerDetail({
           usageType={benefit.usageType}
           carrier={selectedGroup?.carrier}
           grade={grade}
-          tierConditions={
-            tierConditions.length > 0
-              ? tierConditions.map((condition) => ({
-                  grades: condition.grades,
-                  context: condition.context,
-                }))
-              : !hasStructuredOffers(benefit.conditions) && benefit.description
-                ? [{ grades: [], context: benefit.description }]
-                : []
-          }
+          tierConditions={tierConditions.map((condition) => ({
+            grades: condition.grades,
+            context: condition.context,
+          }))}
           className={styles.conditionFacts}
         />
         {favoriteErrorId === benefit.benefitId && (

@@ -8,12 +8,13 @@ import {
 
 const benefit = (overrides = {}) => ({ benefitName: 'GS25 멤버십 혜택 · 할인형', ...overrides });
 
-test('common detail titles prefer displayName and fall back for rolling deploys', () => {
+test('common detail titles prefer source wording and use a neutral fallback when absent', () => {
   assert.equal(
-    getCarrierBenefitDisplayName(benefit({ displayName: ' GS25 멤버십 혜택 ' })),
-    'GS25 멤버십 혜택'
+    getCarrierBenefitDisplayName(benefit({ displayName: ' GS25 멤버십 혜택 ', sourceBenefitName: ' GS25 1,000원당 50원 할인 ' })),
+    'GS25 1,000원당 50원 할인'
   );
-  assert.equal(getCarrierBenefitDisplayName(benefit()), 'GS25 멤버십 혜택 · 할인형');
+  assert.equal(getCarrierBenefitDisplayName(benefit({ sourceOptionLabel: '공식 명칭' })), '공식 명칭');
+  assert.equal(getCarrierBenefitDisplayName(benefit()), '혜택 조건 확인');
 });
 
 test('only known membership option types become choice labels', () => {

@@ -1,8 +1,13 @@
 import React, { useState, useEffect } from 'react';
+import { useSelector } from 'react-redux';
 import { getBenefitDetail } from '../../../../../allBenefitsPage/apis/allBenefitsApi';
 import { BenefitDetailResponse } from '../../../../../allBenefitsPage/apis/allBenefitsApi';
 import SafeImage from '../../../../../../components/SafeImage';
 import { TbX, TbChevronLeft, TbChevronRight } from 'react-icons/tb';
+import { getApplicableTierBenefits } from '../../../../../allBenefitsPage/apis/tierBenefitResolver.mjs';
+import { getCarrierLabel, getMembershipGradeLabel, isCarrierCode } from '../../../../../../utils/membership';
+import type { RootState } from '../../../../../../store';
+import { useReferenceData } from '../../../../../../components/ReferenceDataProvider';
 
 interface BenefitDetailCardProps {
   benefitIds: number[];
@@ -19,6 +24,8 @@ const BenefitDetailCard: React.FC<BenefitDetailCardProps> = ({
   const [benefitDetails, setBenefitDetails] = useState<BenefitDetailResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { data: referenceData } = useReferenceData();
+  const user = useSelector((state: RootState) => state.auth.user);
 
   // 모든 혜택 상세 정보 로드
   useEffect(() => {
@@ -50,6 +57,13 @@ const BenefitDetailCard: React.FC<BenefitDetailCardProps> = ({
 
   const currentBenefit = benefitDetails[currentIndex];
   const hasMultipleBenefits = benefitIds.length > 1;
+  const carrier = isCarrierCode(currentBenefit?.carrier) ? currentBenefit.carrier : null;
+  const userGrade = user?.membershipGradeCode ?? user?.membershipGrade ?? null;
+  const visibleTiers = carrier && user?.carrier === carrier && userGrade
+    ? getApplicableTierBenefits(currentBenefit?.tierBenefits ?? [], carrier, userGrade)
+    : carrier && (!user?.carrier || user.carrier === carrier)
+      ? getApplicableTierBenefits(currentBenefit?.tierBenefits ?? [], carrier)
+      : [];
 
   const handlePrevious = () => {
     setCurrentIndex((prev) => (prev > 0 ? prev - 1 : benefitIds.length - 1));
@@ -186,30 +200,17 @@ const BenefitDetailCard: React.FC<BenefitDetailCardProps> = ({
 
       {/* 스크롤 콘텐츠 영역 - SpeechBubble과 동일한 패딩, 스크롤 설정 */}
       <div className="px-5 pb-4 pt-3 overflow-y-auto flex-1 min-h-0 max-md:px-3 max-md:pb-3">
-        {/* 혜택 설명 텍스트 */}
-        {currentBenefit.description && (
-          <div className="mb-4 border-b border-[var(--itplace-color-border)] pb-4">
-            <p className="break-words text-sm leading-6 text-[var(--itplace-color-text)]">
-              {currentBenefit.description}
-            </p>
-          </div>
-        )}
-
-        {/* 등급별 혜택 섹션 */}
-        {currentBenefit.tierBenefits && currentBenefit.tierBenefits.length > 0 && (
+        {visibleTiers.length > 0 && (
           <div className="mb-4">
-            {/* 섹션 제목 스타일 */}
             <h4 className="mb-2 text-sm font-semibold text-[var(--itplace-color-text)]">
-              혜택 내용
+              {carrier ? getCarrierLabel(carrier) : '통신사'} 혜택 안내
             </h4>
             <div className="divide-y divide-[var(--itplace-color-border)]">
-              {currentBenefit.tierBenefits.map((tier, index) => (
-                <div key={index} className="min-w-0 py-3 first:pt-1">
-                  {/* 등급 뱃지 스타일 */}
+              {visibleTiers.map((tier, index) => (
+                <div key={`${tier.grade}-${tier.context}-${index}`} className="min-w-0 py-3 first:pt-1">
                   <span className="mb-1.5 inline-flex min-h-8 max-w-full items-center rounded-md bg-[var(--itplace-color-canvas)] px-2.5 py-1 text-xs font-semibold text-[var(--itplace-color-accent)]">
-                    {tier.grade}
+                    {tier.isAll ? '전체 등급' : getMembershipGradeLabel(tier.grade, referenceData)}
                   </span>
-                  {/* 혜택 내용 텍스트 스타일 */}
                   <p className="whitespace-pre-line break-words text-sm leading-6 text-[var(--itplace-color-text-secondary)]">
                     {tier.context}
                   </p>
@@ -219,27 +220,13 @@ const BenefitDetailCard: React.FC<BenefitDetailCardProps> = ({
           </div>
         )}
 
-        {/* 이용 한도 섹션 */}
-        {currentBenefit.benefitLimit && (
-          <div className="mb-4">
-            <h4 className="mb-1 text-sm font-semibold text-[var(--itplace-color-text)]">
-              이용 한도
-            </h4>
-            <p className="whitespace-pre-line break-words text-sm leading-6 text-[var(--itplace-color-text-secondary)]">
-              {currentBenefit.benefitLimit}
-            </p>
-          </div>
-        )}
-
         {/* 이용 방법 섹션 */}
         {currentBenefit.manual && (
           <div className="mb-4">
-            <h4 className="mb-1 text-sm font-semibold text-[var(--itplace-color-text)]">
-              이용 방법
-            </h4>
-            <p className="whitespace-pre-line break-words text-sm leading-6 text-[var(--itplace-color-text-secondary)]">
-              {currentBenefit.manual}
-            </p>
+            <details className="rounded-lg border border-[var(--itplace-color-border)] px-3">
+              <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold text-[var(--itplace-color-text)]">제휴사 안내 원문 전체 보기</summary>
+              <p className="whitespace-pre-line break-words pb-3 text-sm leading-6 text-[var(--itplace-color-text-secondary)]">{currentBenefit.manual}</p>
+            </details>
           </div>
         )}
 

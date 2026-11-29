@@ -31,7 +31,7 @@ export const hasEligibleStructuredOffer = (
 ) => {
   if (!value || value.offerResolution === 'UNRESOLVED') return false;
   return (value.offers ?? []).some((offer) =>
-    offer.allGrades === true || Boolean(grade && offer.gradeCodes.some((benefitGrade) =>
+    (offer.allGrades === true && offer.gradeCodes.length === 0) || Boolean(grade && offer.gradeCodes.some((benefitGrade) =>
       isGradeApplicableToProfile({
         benefitCarrier: carrier,
         benefitGrade,

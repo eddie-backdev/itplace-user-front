@@ -21,10 +21,8 @@ import { getFavoritesList } from '@/features/mainPage/api/favoritesListApi';
 import type { PartnerBenefitItem } from '@/features/allBenefitsPage/apis/allBenefitsApi';
 import { useNavigate, useSearchParams } from '@/lib/navigation';
 import { RootState } from '@/store';
-import { getPartnerBenefitPreview, hasExplicitPreviewSummary, isPreviewSummaryEligible } from '@/utils/benefitPreview';
+import { getPartnerBenefitPreview, isPreviewSummaryEligible } from '@/utils/benefitPreview';
 import { getPartnerBenefitPath } from '@/utils/partnerSeo';
-import { getApplicableTierBenefits } from '../features/allBenefitsPage/apis/tierBenefitResolver.mjs';
-import { hasEligibleStructuredOffer, hasStructuredOffers } from '@/features/allBenefitsPage/apis/partnerBenefitModel';
 import { getLoginHref } from '@/features/loginPage/utils/returnTo.mjs';
 import { showToast } from '@/utils/toast';
 import { toCategoryOptions } from '@/utils/referenceData';
@@ -55,12 +53,7 @@ const focus =
 function eligiblePreview(partner: PartnerBenefitItem, carrier: CarrierCode, grade: string, referenceData?: import('@/utils/referenceData').ReferenceData | null) {
   return partner.previews?.find((preview) => {
     if (preview.carrier !== carrier) return false;
-    if (hasExplicitPreviewSummary(preview)) {
-      return preview.summary === null || isPreviewSummaryEligible(preview, grade, referenceData);
-    }
-    return hasStructuredOffers(preview)
-      ? hasEligibleStructuredOffer(preview, carrier, grade, referenceData)
-      : getApplicableTierBenefits(preview.tierBenefits, carrier, grade).length > 0;
+    return isPreviewSummaryEligible(preview, grade, referenceData);
   });
 }
 

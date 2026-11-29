@@ -29,7 +29,7 @@ import {
 import { useReferenceData } from '../../../components/ReferenceDataProvider';
 import { getCategoryLabel } from '../../../utils/referenceData';
 import { hasKnownStores } from '../apis/benefitChannelFacts.mjs';
-import { getApplicableTierBenefits, hasStructuredOffers } from '../apis/partnerBenefitModel';
+import { getApplicableTierBenefits } from '../apis/partnerBenefitModel';
 
 interface BenefitDetailModalProps {
   isOpen: boolean;
@@ -283,11 +283,10 @@ const BenefitDetailModal = ({ isOpen, partner, onClose }: BenefitDetailModalProp
                     applicableTierBenefits.map((tierBenefit) => tierBenefit.grade),
                     referenceData
                   );
-                  const orderedTierBenefits = orderedGrades
-                    .map((grade) =>
-                      applicableTierBenefits.find((tierBenefit) => tierBenefit.grade === grade)
-                    )
-                    .filter((tierBenefit) => tierBenefit !== undefined);
+                  const gradeOrder = new Map(orderedGrades.map((grade, index) => [grade, index]));
+                  const orderedTierBenefits = [...applicableTierBenefits].sort(
+                    (left, right) => (gradeOrder.get(left.grade) ?? 0) - (gradeOrder.get(right.grade) ?? 0)
+                  );
                   const conditionGroups = groupTierBenefitConditions(
                     orderedTierBenefits,
                     referenceData
@@ -341,16 +340,10 @@ const BenefitDetailModal = ({ isOpen, partner, onClose }: BenefitDetailModalProp
                           usageType={benefit.usageType}
                           carrier={selectedGroup.carrier}
                           grade={selectedGrade}
-                          tierConditions={
-                            conditionGroups.length > 0
-                              ? conditionGroups.map((group) => ({
-                                  grades: group.gradeLabels,
-                                  context: group.context,
-                                }))
-                              : !hasStructuredOffers(benefit.conditions) && benefit.description
-                                ? [{ grades: [], context: benefit.description }]
-                                : []
-                          }
+                          tierConditions={conditionGroups.map((group) => ({
+                            grades: group.gradeLabels,
+                            context: group.context,
+                          }))}
                         />
 
                         {benefit.url ? (

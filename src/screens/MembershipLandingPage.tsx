@@ -19,9 +19,9 @@ import {
 import { getPartnerBenefitPath } from '../utils/partnerSeo';
 
 const commonChecks = [
-  '내 통신사와 멤버십 등급을 먼저 확인합니다.',
-  '같은 제휴처라도 통신사별 혜택과 이용 방법을 비교합니다.',
-  '결제 전 통신사 공식 안내에서 최신 조건을 다시 확인합니다.',
+  '통신사와 적용 등급을 선택해 혜택 정보를 확인합니다.',
+  '혜택 상세에 표시된 제공 내용과 이용 조건을 확인합니다.',
+  '이용 전에 통신사 공식 안내에서 최신 조건을 확인합니다.',
 ];
 
 const MembershipLandingPage = ({
@@ -176,8 +176,8 @@ const MembershipLandingPage = ({
             className="text-balance text-xl font-semibold tracking-[-0.02em] text-ink sm:text-[22px]"
           >
             {selectedCarrier
-              ? `${selectedCarrier.serviceName}, 이렇게 읽으세요`
-              : '통신사마다 먼저 확인할 조건이 다릅니다'}
+              ? `${selectedCarrier.serviceName} 공식 안내`
+              : '통신사 공식 안내'}
           </h2>
           <div
             className={`mt-4 grid gap-5 divide-y divide-warmBorder border-y border-warmBorder py-5 ${selectedCarrier ? 'md:grid-cols-2' : 'lg:grid-cols-3'}`}
@@ -217,7 +217,7 @@ const MembershipLandingPage = ({
           {selectedCarrier ? (
             <div className="mt-5 border-t border-warmBorder pt-4 text-sm leading-6 text-grey05">
               <p>
-                위 해설의 공식 안내 확인일{' '}
+                대표 공식 안내 링크 확인일{' '}
                 <time dateTime={selectedCarrier.checkedAt}>{selectedCarrier.checkedAt}</time>
               </p>
               <div className="mt-1 flex flex-wrap gap-x-5">
@@ -292,7 +292,7 @@ const MembershipLandingPage = ({
         </section>
 
         <section className="border-t border-warmBorder py-6">
-          <h2 className="text-xl font-semibold text-ink">실제 결제액으로 혜택 비교하기</h2>
+          <h2 className="text-xl font-semibold text-ink">혜택 이용 조건 확인하기</h2>
           <p className="mt-3 max-w-[70ch] text-[15px] leading-7 text-grey06">
             {guide.steps.find((step) => step.id === 'discount-vs-points')?.body}
           </p>
@@ -300,7 +300,7 @@ const MembershipLandingPage = ({
             to="/guide"
             className="mt-4 inline-flex min-h-11 items-center font-semibold text-accentStrong underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
-            적용 조건과 이용 실패 사례 확인
+            혜택 상세와 공식 안내 확인 방법
           </Link>
         </section>
 

@@ -1,5 +1,5 @@
 export const getCarrierBenefitDisplayName = (benefit) =>
-  benefit.displayName?.trim() || benefit.benefitName;
+  benefit.sourceBenefitName?.trim() || benefit.sourceOptionLabel?.trim() || '혜택 조건 확인';
 
 export const getMembershipOptionLabel = (benefit) => {
   if (benefit.membershipOptionType === 'DISCOUNT') return '할인형';

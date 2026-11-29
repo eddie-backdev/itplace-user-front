@@ -57,7 +57,7 @@ export default function PartnerBenefitCard({
         {preview ? (
           <>
             <p className="text-[13px] leading-5 text-warmMuted">
-              {getCarrierLabel(preview.carrier)} · {preview.grades}
+              {getCarrierLabel(preview.carrier)}{preview.grades ? ` · ${preview.grades}` : ''}
             </p>
             <p className="mt-1 whitespace-pre-line break-words text-base font-semibold leading-6 tracking-[-0.015em] text-ink">
               {preview.title}
@@ -79,7 +79,6 @@ export default function PartnerBenefitCard({
       </div>
       <div className="mt-3 flex items-start justify-between gap-3 border-t border-warmBorder pt-2.5 text-[13px] leading-5 text-warmMuted">
         <span className="min-w-0 break-words">{preview?.limit || '이용 조건은 상세에서 확인'}</span>
-        {preview ? <span className="shrink-0">{preview.usage}</span> : null}
       </div>
     </Link>
   );

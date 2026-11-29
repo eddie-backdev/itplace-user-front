@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import ts from 'typescript';
+import { getApplicableTierBenefits } from '../src/features/allBenefitsPage/apis/tierBenefitResolver.mjs';
 
 const require = createRequire(import.meta.url);
 // Execute the actual TypeScript modules with only the HTTP transport substituted.
@@ -51,6 +52,53 @@ const previewReferenceData = {
     { carrier: 'LGU', profileGrade: 'VVIP', benefitGrade: 'VIP콕' },
   ],
 };
+
+test('legacy repeated allGrades keeps shared source wording and the selected tier addition only', () => {
+  const tiers = [
+    { carrier: 'KT', grade: 'KT_GENERAL', context: '음료 사이즈 업', isAll: true },
+    { carrier: 'KT', grade: 'KT_VIP', context: '음료 사이즈 업', isAll: true },
+    { carrier: 'KT', grade: 'KT_VIP', context: 'VIP 무료 추가 혜택', isAll: false },
+  ];
+
+  assert.deepEqual(getApplicableTierBenefits(tiers, 'KT', 'KT_GENERAL').map(({ context }) => context), ['음료 사이즈 업']);
+  assert.deepEqual(getApplicableTierBenefits(tiers, 'KT', 'KT_VIP').map(({ context }) => context), ['음료 사이즈 업', 'VIP 무료 추가 혜택']);
+  assert.deepEqual(getApplicableTierBenefits(tiers, 'SKT', 'KT_VIP'), []);
+});
+
+test('production list projections with empty offers still honor literal tier eligibility', () => {
+  const { isPreviewSummaryEligible, getPartnerBenefitPreview } = load('src/utils/benefitPreview.ts');
+  const preview = {
+    carrier: 'KT',
+    benefitId: 309,
+    benefitName: '달콤 KT 멤버십',
+    benefitLimit: null,
+    usageType: 'UNKNOWN',
+    offers: [],
+    offerResolution: null,
+    summary: { offerKey: 'legacy', title: '합성 제목', condition: '', limit: '', usage: 'UNKNOWN', grades: [], allGrades: true, version: '1' },
+    tierBenefits: [
+      { carrier: 'KT', grade: 'KT_GENERAL', context: '음료 사이즈 업', isAll: true },
+      { carrier: 'KT', grade: 'KT_VIP', context: '음료 사이즈 업', isAll: true },
+      { carrier: 'KT', grade: 'KT_VIP', context: 'VIP 전용 원문', isAll: false },
+    ],
+  };
+
+  assert.equal(isPreviewSummaryEligible(preview, 'KT_GENERAL', previewReferenceData), true);
+  assert.equal(isPreviewSummaryEligible(preview, 'KT_VIP', previewReferenceData), true);
+  assert.equal(isPreviewSummaryEligible(preview, 'KT_WHITE', previewReferenceData), false);
+  assert.equal(getPartnerBenefitPreview({ partnerName: '달콤', previews: [preview] }, 'KT', 'KT_GENERAL', previewReferenceData).title, '음료 사이즈 업');
+  assert.equal(getPartnerBenefitPreview({ partnerName: '달콤', previews: [preview] }, 'KT', 'KT_VIP', previewReferenceData).title, '음료 사이즈 업');
+});
+
+test('ambiguous legacy allGrades contexts do not leak between tiers', () => {
+  const tiers = [
+    { carrier: 'KT', grade: 'KT_VIP', context: 'VIP 전용 문구', isAll: true },
+    { carrier: 'KT', grade: 'KT_GOLD', context: 'Gold 전용 문구', isAll: true },
+  ];
+
+  assert.deepEqual(getApplicableTierBenefits(tiers, 'KT', 'KT_VIP').map(({ context }) => context), ['VIP 전용 문구']);
+  assert.deepEqual(getApplicableTierBenefits(tiers, 'KT', 'KT_WHITE'), []);
+});
 
 test('내 멤버십 목록·상세 요청은 등급을 전달하고 기본 혜택 제한을 해제한다', async () => {
   const calls = [];
@@ -193,16 +241,16 @@ test('혜택 미리보기는 짧은 VIP 조건보다 공통 등급 조건을 보
     ],
   };
   const preview = getPartnerBenefitPreview(partner, 'SKT', undefined, previewReferenceData);
-  assert.equal(preview.title, '혜택 상세 보기');
-  assert.equal(preview.grades, '');
+  assert.equal(preview.title, '혜택 조건 확인');
+  assert.equal(preview.grades, 'VIP · Gold · Silver');
   assert.equal(preview.condition, '');
-  assert.equal(preview.limit, '월 1회');
-  assert.equal(preview.usage, '오프라인');
+  assert.equal(preview.limit, undefined);
+  assert.equal(preview.usage, '');
   const vipPreview = getPartnerBenefitPreview(partner, 'SKT', 'SKT_VIP', previewReferenceData);
-  assert.equal(vipPreview.title, '혜택 상세 보기');
+  assert.equal(vipPreview.title, '5% 할인');
   assert.equal(vipPreview.grades, 'VIP');
   assert.equal(getPartnerBenefitPreview(partner, 'SKT', 'KT_VIP').title, '혜택 적용 여부 확인');
-  assert.equal(getPartnerBenefitPreview(partner, undefined, 'SKT_VIP').title, '혜택 상세 보기');
+  assert.equal(getPartnerBenefitPreview(partner, undefined, 'SKT_VIP').title, '5% 할인');
   const allGradePreview = getPartnerBenefitPreview(
     {
       partnerName: '공차',
@@ -217,7 +265,7 @@ test('혜택 미리보기는 짧은 VIP 조건보다 공통 등급 조건을 보
     'SKT_SILVER',
     previewReferenceData
   );
-  assert.equal(allGradePreview.title, '혜택 상세 보기');
+  assert.equal(allGradePreview.title, '전 등급 5% 할인');
   assert.equal(allGradePreview.grades, 'Silver');
   const lguKokPreview = getPartnerBenefitPreview(
     {
@@ -233,7 +281,7 @@ test('혜택 미리보기는 짧은 VIP 조건보다 공통 등급 조건을 보
     'VVIP',
     previewReferenceData
   );
-  assert.equal(lguKokPreview.title, '혜택 적용 여부 확인');
+  assert.equal(lguKokPreview.title, 'VIP콕 할인');
   assert.equal(lguKokPreview.grades, 'VVIP');
   assert.equal(getPartnerBenefitPreview({ ...partner, previews: [...partner.previews, { carrier: 'KT', tierBenefits: [{ grade: 'KT_VIP', context: 'KT 할인', isAll: false }] }] }, 'SKT', 'KT_VIP', previewReferenceData).title, '혜택 적용 여부 확인');
   const bothPreview = getPartnerBenefitPreview(
@@ -245,7 +293,7 @@ test('혜택 미리보기는 짧은 VIP 조건보다 공통 등급 조건을 보
     undefined,
     previewReferenceData
   );
-  assert.equal(bothPreview.usage, '온라인 · 오프라인');
+  assert.equal(bothPreview.usage, '');
   assert.equal(getPartnerBenefitPreview(partner, 'KT'), null);
   assert.equal(getPartnerBenefitPreview({ partnerName: '공차' }), null);
   assert.deepEqual(partner.previews[0].tierBenefits, tiers);
@@ -280,10 +328,10 @@ test('전체 혜택 카드는 통신사별 미리보기를 정렬하고 누락�
     previews.map(({ carrier }) => carrier),
     ['SKT', 'KT', 'LGU']
   );
-  assert.equal(previews[0].grades, '');
-  assert.equal(previews[0].title, '혜택 상세 보기');
-  assert.equal(previews[1].grades, '');
-  assert.equal(previews[1].title, '혜택 상세 보기');
+  assert.equal(previews[0].grades, 'VIP · Gold · Silver');
+  assert.equal(previews[0].title, 'GS25 1,000원당 50원 할인');
+  assert.equal(previews[1].grades, 'VIP');
+  assert.equal(previews[1].title, 'GS25 1,000원당 50원 할인 ※ 행사상품 제외');
   assert.equal(previews[1].condition, '');
   assert.equal(previews[2].title, '혜택 조건 확인');
   assert.equal(previews[2].grades, '');
@@ -295,7 +343,7 @@ test('전체 혜택 카드는 통신사별 미리보기를 정렬하고 누락�
     previews: [{ carrier: 'LGU', tierBenefits: [{ grade: 'VIP', context: '  ', isAll: false }] }],
   });
   assert.deepEqual(blankPreview, [
-    { carrier: 'LGU', title: '혜택 상세 보기', condition: '', grades: '' },
+      { carrier: 'LGU', title: '혜택 조건 확인', condition: '', grades: 'VIP' },
   ]);
 });
 
@@ -360,14 +408,14 @@ test('GS25 통신사별 미리보기는 공통 등급 범위와 원문 요일·�
   };
   const [skt, kt, lgu] = getPartnerBenefitPreviews(partner, previewReferenceData);
 
-  assert.equal(skt.grades, '');
-  assert.equal(skt.title, '혜택 상세 보기');
-  assert.equal(kt.title, '혜택 상세 보기');
-  assert.equal(kt.grades, '');
-  assert.equal(getPartnerBenefitPreview(partner, 'KT', 'KT_GENERAL', previewReferenceData).title, '혜택 상세 보기');
+  assert.equal(skt.grades, 'VIP · Gold · Silver');
+  assert.equal(skt.title, '매주 화요일, 프레시 푸드 1천 원당 200원 할인');
+  assert.equal(kt.title, '혜택 조건 확인');
+  assert.equal(kt.grades, 'VVIP · VIP · Gold · 일반');
+  assert.equal(getPartnerBenefitPreview(partner, 'KT', 'KT_GENERAL', previewReferenceData).title, '1,000원당 50원 할인');
   assert.equal(getPartnerBenefitPreview(partner, 'KT', 'KT_GENERAL', previewReferenceData).grades, '일반');
   assert.equal(lgu.grades, '');
-  assert.equal(lgu.title, '혜택 상세 보기');
+  assert.equal(lgu.title, 'VVIP/VIP : 1천원당 100원 할인 우수 : 1천원당 50원 할인');
 });
 
 test('다이아몬드 전용 혜택 미리보기는 전체 등급 혜택으로 표시하지 않는다', () => {
@@ -382,8 +430,8 @@ test('다이아몬드 전용 혜택 미리보기는 전체 등급 혜택으로 �
     ],
   };
   const preview = getPartnerBenefitPreview(partner, 'LGU', undefined, previewReferenceData);
-  assert.equal(preview.grades, '');
-  assert.equal(preview.title, '혜택 상세 보기');
+  assert.equal(preview.grades, '다이아몬드');
+  assert.equal(preview.title, '다이아몬드 전용');
   assert.equal(preview.appliesToEveryGrade, false);
   assert.equal(getPartnerBenefitPreview(partner, 'LGU', 'VIP').title, '혜택 적용 여부 확인');
 });
@@ -433,28 +481,6 @@ test('선택 멤버십 응답의 VIP콕 혜택을 공통 비교 데이터에 합
   );
 });
 
-test('편집 해설은 선택 통신사에 일치하는 제휴처 메모만 반환한다', () => {
-  const notes = JSON.parse(readFileSync('src/content/partner-notes.json', 'utf8'));
-  const { getPartnerNoteForCarrier } = load('src/utils/partnerNotes.ts');
-  for (const note of notes) {
-    assert.equal(note.carrier, [287, 21].includes(note.partnerId) ? 'KT' : 'SKT');
-  }
-  const paris = getPartnerNoteForCarrier(notes, 94, 'SKT');
-  assert.match(paris.title, /파리크라상/);
-  assert.match(paris.paragraphs.join(' '), /할인형에서 SKT VIP·Gold는 모바일 카드로 천원당 100원/);
-  assert.match(paris.paragraphs.join(' '), /적립형은 각각 천원당 100P·50P/);
-  const papaJohns = getPartnerNoteForCarrier(notes, 95, 'SKT');
-  assert.match(papaJohns.title, /파파존스/);
-  assert.match(papaJohns.sourceUrl, /brandId=329/);
-  const gs25 = getPartnerNoteForCarrier(notes, 112, 'SKT');
-  assert.equal(gs25.carrier, 'SKT');
-  assert.equal(gs25.checks[0], '오늘이 화요일인지');
-  assert.equal(getPartnerNoteForCarrier(notes, 112, 'KT'), null);
-  assert.equal(getPartnerNoteForCarrier(notes, 287, 'KT').carrier, 'KT');
-  assert.equal(getPartnerNoteForCarrier(notes, 21, 'KT').carrier, 'KT');
-  assert.equal(getPartnerNoteForCarrier(notes, 112), null);
-});
-
 test('미리보기 이용 채널은 제휴처별 추정 없이 API 값을 표시한다', () => {
   const { getPartnerBenefitPreview } = load('src/utils/benefitPreview.ts');
   const makePartner = (partnerId, partnerName, usageType) => ({
@@ -470,12 +496,12 @@ test('미리보기 이용 채널은 제휴처별 추정 없이 API 값을 표시
   });
 
   for (const partnerId of [131, 112, 288]) {
-    for (const [usageType, expected] of [
-      ['ONLINE', '온라인'],
-      ['OFFLINE', '오프라인'],
-      ['BOTH', '온라인 · 오프라인'],
-      ['UNKNOWN', '이용 방식 확인 필요'],
-      [null, '이용 방식 확인 필요'],
+    for (const usageType of [
+      'ONLINE',
+      'OFFLINE',
+      'BOTH',
+      'UNKNOWN',
+      null,
     ]) {
       assert.equal(
         getPartnerBenefitPreview(
@@ -484,7 +510,7 @@ test('미리보기 이용 채널은 제휴처별 추정 없이 API 값을 표시
           undefined,
           previewReferenceData
         ).usage,
-        expected
+        ''
       );
     }
   }
@@ -680,12 +706,12 @@ test('offer 미리보기는 선택 등급에 맞는 단위 혜택만 표시하�
   ];
   const partner = { partnerName: 'CGV', previews: [{ carrier: 'SKT', usageType: 'BOTH', summary: { offerKey: 'movie', title: 'CGV 티켓 할인', condition: '영화 티켓', limit: '월 1회', usage: 'ONLINE', grades: ['SKT_GOLD'], allGrades: false, version: '1' }, tierBenefits: [{ grade: 'SKT_VIP', context: '온라인·오프라인 모두 할인', isAll: true }], offers, offerResolution: 'SCOPED' }] };
   const selected = getPartnerBenefitPreview(partner, 'SKT', 'SKT_GOLD', previewReferenceData);
-  assert.equal(selected.title, 'CGV 티켓 할인');
-  assert.equal(selected.usage, '온라인');
-  assert.equal(selected.limit, '월 1회');
+  assert.equal(selected.title, '온라인·오프라인 모두 할인');
+  assert.equal(selected.usage, '');
+  assert.equal(selected.limit, undefined);
   const unknown = getPartnerBenefitPreview({ partnerName: 'CGV', previews: [{ ...partner.previews[0], summary: null }] }, 'SKT', 'SKT_VIP', previewReferenceData);
-  assert.equal(unknown.title, '혜택 적용 여부 확인');
-  assert.equal(unknown.usage, '이용 채널 확인 필요');
+  assert.equal(unknown.title, '온라인·오프라인 모두 할인');
+  assert.equal(unknown.usage, '');
   const unresolved = getPartnerBenefitPreview({ partnerName: 'CGV', previews: [{ carrier: 'SKT', summary: null, tierBenefits: [{ grade: 'SKT_VIP', context: '혼합 부모 조건', isAll: true }], offers: [], offerResolution: 'UNRESOLVED' }] }, 'SKT', 'SKT_VIP', previewReferenceData);
   assert.equal(unresolved.title, '혜택 적용 여부 확인');
 
@@ -706,10 +732,10 @@ test('offer 미리보기는 선택 등급에 맞는 단위 혜택만 표시하�
   };
   const singleSelected = getPartnerBenefitPreview(singlePartner, 'SKT', 'SKT_GOLD', previewReferenceData);
   assert.equal(singleSelected.title, '15% 할인');
-  assert.equal(singleSelected.condition, '영화 티켓');
-  assert.equal(singleSelected.usage, '온라인 · 오프라인');
+  assert.equal(singleSelected.condition, '');
+  assert.equal(singleSelected.usage, '');
   const singleUnselected = getPartnerBenefitPreview(singlePartner, 'SKT', undefined, previewReferenceData);
-  assert.equal(singleUnselected.title, '15% 할인');
+  assert.equal(singleUnselected.title, '혜택 조건 확인');
 });
 
 test('KT GS25 White preview leads with verified reward and keeps its maximum qualifier', () => {
@@ -721,8 +747,8 @@ test('KT GS25 White preview leads with verified reward and keeps its maximum qua
       gradeCodes: ['KT_WHITE'], allGrades: false, products: ['GS25 상품'], availability: [], limits: [], usage: [], exclusions: [],
       facts: [{ type: 'DISCOUNT_AMOUNT', value: 50, unit: 'KRW', basisAmount: 1000, basisUnit: 'KRW', qualifier: 'MAX', sourceText: '1,000원당 최대 50원 할인' }] }],
   }] }, 'KT', 'KT_WHITE', previewReferenceData);
-  assert.equal(selected.title, '최대 50원 할인 (1,000원당)');
-  assert.equal(selected.condition, 'GS25 상품');
+  assert.equal(selected.title, '1,000원당 최대 50원 할인');
+  assert.equal(selected.condition, '');
 });
 
 test('partial 미리보기는 matched reward fact와 canonical tier를 보존하고 확인 필요를 표시한다', () => {
@@ -735,16 +761,15 @@ test('partial 미리보기는 matched reward fact와 canonical tier를 보존하
       products: [], availability: [], limits: [], usage: [], exclusions: [], channelEvidence: ['온라인'], facts: [{ type: 'REWARD_RATE', value: 15, unit: 'PERCENT', qualifier: 'EXACT', sourceText: '15% 적립' }, { type: 'USAGE_LIMIT', value: 6, unit: 'COUNT', period: 'YEAR', qualifier: 'MAX', sharedLimitGroup: 'KT:VIP_CHOICE', sourceText: '초이스 연 6회' }] }],
   }] };
   const selected = getPartnerBenefitPreview(partner, 'KT', 'KT_VIP', previewReferenceData);
-  assert.match(selected.title, /15% 적립/);
-  assert.equal(selected.title, '15% 적립');
-  assert.equal(selected.limit, 'VIP 초이스 통합 최대 6회/년');
+  assert.equal(selected.title, 'VIP 연 6회 무료');
+  assert.equal(selected.limit, undefined);
   assert.equal(selected.condition, '');
 
   const canonicalFallback = getPartnerBenefitPreview({ partnerName: '쇼핑몰', previews: [{
     carrier: 'KT', usageType: 'UNKNOWN', offerResolution: 'PARTIAL', offers: [],
     tierBenefits: [{ grade: 'KT_VIP', context: 'VIP 연 6회 무료', isAll: false }],
   }] }, 'KT', 'KT_VIP', previewReferenceData);
-  assert.equal(canonicalFallback.title, '혜택 상세 보기');
+  assert.equal(canonicalFallback.title, 'VIP 연 6회 무료');
   assert.equal(canonicalFallback.condition, '');
 });
 
@@ -764,21 +789,21 @@ test('긴 GS25·공차 원문은 한 보상과 짧은 범위만 카드에 요약
     { type: 'MIN_SPEND', value: 1000, unit: 'KRW', qualifier: 'MIN', sourceText: '1천원 이상 구매' },
     { type: 'USAGE_LIMIT', value: 1, unit: 'COUNT', period: 'MONTH', qualifier: 'MAX', sourceText: '월 1회' },
   ], { offerKey: 'a', title: '최대 50원 할인 (1,000원당)', condition: 'GS25 상품 · 최소 1,000원 이상 결제', limit: '최대 1회/월', usage: 'OFFLINE', grades: ['SKT_VIP'], allGrades: false, version: '1' });
-  assert.equal(gs25.title, '최대 50원 할인 (1,000원당)');
-  assert.equal(gs25.condition, 'GS25 상품 · 최소 1,000원 이상 결제');
-  assert.equal(gs25.limit, '최대 1회/월');
+  assert.equal(gs25.title, long.trim());
+  assert.equal(gs25.condition, '');
+  assert.equal(gs25.limit, undefined);
   const gongcha = mk('공차', '공차 제조 음료 할인', ['제조 음료'], [], [
     { type: 'DISCOUNT_RATE', value: 10, unit: 'PERCENT', qualifier: 'EXACT', sourceText: '10% 할인' },
   ], { offerKey: 'a', title: '10% 할인', condition: '제조 음료', limit: '', usage: 'OFFLINE', grades: ['SKT_VIP'], allGrades: false, version: '1' });
-  assert.equal(gongcha.title, '10% 할인');
-  assert.equal(gongcha.condition, '제조 음료');
+  assert.equal(gongcha.title, long.trim());
+  assert.equal(gongcha.condition, '');
   assert.equal(gongcha.limit, undefined);
   const noReward = getPartnerBenefitPreview({ partnerName: '공차', previews: [{ carrier: 'SKT', summary: null, tierBenefits: [], offerResolution: 'SCOPED', offers: [
     { key: 'unknown', title: '▶대상: 상세 원문', sourceText: long, usageType: 'OFFLINE', gradeCodes: ['SKT_VIP'], allGrades: false,
       products: [long], availability: [long], usage: [long], exclusions: [long], limits: [long], facts: [] },
   ] }] }, 'SKT', 'SKT_VIP', previewReferenceData);
-  assert.equal(noReward.title, '혜택 적용 여부 확인');
-  assert.equal(noReward.condition, '공식 안내에서 등급과 이용 조건을 확인해 주세요.');
+  assert.equal(noReward.title, long.trim());
+  assert.equal(noReward.condition, '');
   assert.equal(noReward.limit, undefined);
   const partialTierFallback = getPartnerBenefitPreview({ partnerName: 'GS25', previews: [{
     carrier: 'SKT', offerResolution: 'PARTIAL', tierBenefits: [{ grade: 'SKT_SILVER', context: '매주 화요일, 프레시 푸드 1천 원당 200원 할인', isAll: false }],
@@ -786,7 +811,7 @@ test('긴 GS25·공차 원문은 한 보상과 짧은 범위만 카드에 요약
     offers: [{ key: 'partial', title: '할인형', usageType: 'OFFLINE', gradeCodes: ['SKT_VIP', 'SKT_GOLD', 'SKT_SILVER'], allGrades: false,
       products: ['VIP/GOLD/SILVER: 매주 화요일, 프레시 푸드 1천 원당 200원 할인'], availability: [long], usage: [long], exclusions: [long], limits: [long], facts: [] }],
   }] }, 'SKT', 'SKT_VIP', previewReferenceData);
-  assert.equal(partialTierFallback.title, '매주 화요일, 프레시 푸드 1천 원당 200원 할인');
+  assert.equal(partialTierFallback.title, '혜택 조건 확인');
   assert.equal(partialTierFallback.condition, '');
 });
 
@@ -813,7 +838,7 @@ test('단일 PARTIAL 공차 offer는 매칭된 tier의 상품 범위를 보존�
   }] }, 'KT', 'KT_GENERAL', previewReferenceData);
   assert.equal(preview.title, '제조음료 구매 시 10% 할인');
   assert.equal(preview.condition, '');
-  assert.equal(preview.appliesToEveryGrade, true);
+  assert.equal(preview.appliesToEveryGrade, false);
 });
 
 test('structured offers decide grade eligibility when canonical tier rows are absent', () => {

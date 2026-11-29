@@ -6,6 +6,7 @@ import {
   isGradeApplicableToProfile,
 } from './membership';
 import type { ReferenceData } from './referenceData';
+import { getApplicableTierBenefits } from '../features/allBenefitsPage/apis/tierBenefitResolver.mjs';
 
 const neutralPreview = (carrier: CarrierCode, grade?: string, referenceData?: ReferenceData | null) => ({
   carrier,
@@ -14,8 +15,19 @@ const neutralPreview = (carrier: CarrierCode, grade?: string, referenceData?: Re
   grades: grade ? getMembershipGradeLabel(grade, referenceData) : '',
   appliesToEveryGrade: false,
   limit: undefined,
-  usage: '이용 채널 확인 필요',
+  usage: '',
 });
+
+const offerAppliesToGrade = (offer: NonNullable<PartnerBenefitPreview['offers']>[number], carrier: CarrierCode, grade?: string, referenceData?: ReferenceData | null) => {
+  const grades = offer.gradeCodes ?? [];
+  if (grade) return grades.some((benefitGrade) => isGradeApplicableToProfile({
+    benefitCarrier: carrier, benefitGrade, userCarrier: carrier, userGrade: grade, referenceData,
+  })) || (!grades.length && offer.allGrades === true);
+  return grades.length > 0 || offer.allGrades === true;
+};
+
+const uniqueText = (values: Array<string | null | undefined>) =>
+  [...new Set(values.map((value) => value?.trim()).filter((value): value is string => Boolean(value)))];
 
 export function getPartnerBenefitPreview(
   partner: Pick<PartnerBenefitItem, 'partnerName' | 'previews'> & Partial<Pick<PartnerBenefitItem, 'partnerId'>>,
@@ -26,43 +38,37 @@ export function getPartnerBenefitPreview(
   const preview = partner.previews?.find((item) => !carrier || item.carrier === carrier);
   if (!preview) return null;
   const tierBenefits = preview.tierBenefits ?? [];
-
-  // `undefined` is an older response. `null` means the API explicitly could not
-  // resolve one safe offer for this card.
-  if (preview.summary === null) return neutralPreview(preview.carrier, grade, referenceData);
-  if (preview.summary) {
-    const summary = preview.summary;
-    const eligible = summary.allGrades || !grade || summary.grades.some((code) => isGradeApplicableToProfile({
-      benefitCarrier: preview.carrier, benefitGrade: code, userCarrier: preview.carrier, userGrade: grade, referenceData,
-    }));
-    if (!eligible) return neutralPreview(preview.carrier, grade, referenceData);
-    return {
-      carrier: preview.carrier,
-      title: summary.title || '혜택 상세 보기',
-      condition: summary.condition,
-      grades: grade ? getMembershipGradeLabel(grade, referenceData)
-        : summary.grades.map((code) => getMembershipGradeLabel(code, referenceData)).join(' · '),
-      appliesToEveryGrade: summary.allGrades,
-      limit: summary.limit || undefined,
-      usage: summary.usage === 'ONLINE' ? '온라인' : summary.usage === 'OFFLINE' ? '오프라인'
-        : summary.usage === 'BOTH' ? '온라인 · 오프라인' : '이용 채널 확인 필요',
-    };
+  const matchingTiers = getApplicableTierBenefits(tierBenefits, preview.carrier, grade);
+  const contexts = uniqueText(matchingTiers.map((tier) => tier.context));
+  const offers = (preview.offers ?? []).filter((offer) => offerAppliesToGrade(offer, preview.carrier, grade, referenceData));
+  const sourceTexts = uniqueText(offers
+    .filter((offer) => offer.gradeCodes.length === 1 || (offer.allGrades === true && !offer.gradeCodes.length))
+    .map((offer) => offer.sourceText));
+  // Summary fields and normalized facts are not carrier wording. Use only the
+  // selected tier's literal context or a literal source excerpt from its offer.
+  const literalCopy = grade
+    ? contexts[0] || (sourceTexts.length === 1 ? sourceTexts[0] : '')
+    : contexts.length === 1 ? contexts[0] : sourceTexts.length === 1 ? sourceTexts[0] : '';
+  if (grade && tierBenefits.length && matchingTiers.length === 0 && offers.length === 0) {
+    return neutralPreview(preview.carrier, grade, referenceData);
   }
-
-  // Old payloads have no summary contract. Keep their existing eligibility and
-  // copy conservative; never mine tier context for a card headline.
-  if (grade && tierBenefits.length && !tierBenefits.some((tier) =>
-    tier.isAll || tier.grade === grade
-  )) return neutralPreview(preview.carrier, grade, referenceData);
+  if (preview.offerResolution === 'UNRESOLVED') {
+    return neutralPreview(preview.carrier, grade, referenceData);
+  }
+  const applicableGrades = grade ? [getMembershipGradeLabel(grade, referenceData)] : uniqueText([
+    ...matchingTiers.map((tier) => tier.isAll ? '전체 등급' : getMembershipGradeLabel(tier.grade, referenceData)),
+    ...offers.flatMap((offer) => offer.gradeCodes.map((code) => getMembershipGradeLabel(code, referenceData))),
+    ...(offers.some((offer) => offer.allGrades === true && !offer.gradeCodes.length) ? ['전체 등급'] : []),
+  ]);
+  if (!grade && literalCopy && !applicableGrades.length) return neutralPreview(preview.carrier, undefined, referenceData);
   return {
     carrier: preview.carrier,
-    title: '혜택 상세 보기',
-    condition: '',
-    grades: grade ? getMembershipGradeLabel(grade, referenceData) : '',
-    appliesToEveryGrade: tierBenefits.some((tier) => tier.isAll),
-    limit: preview.benefitLimit?.trim() || undefined,
-    usage: preview.usageType === 'ONLINE' ? '온라인' : preview.usageType === 'OFFLINE' ? '오프라인'
-      : preview.usageType === 'BOTH' ? '온라인 · 오프라인' : '이용 방식 확인 필요',
+    title: literalCopy || '혜택 조건 확인',
+    condition: grade && contexts.length > 1 ? contexts.slice(1).join('\n') : '',
+    grades: grade ? getMembershipGradeLabel(grade, referenceData) : applicableGrades.join(' · '),
+    appliesToEveryGrade: Boolean(matchingTiers.length && matchingTiers.every((tier) => tier.isAll)),
+    limit: undefined,
+    usage: '',
   };
 }
 
@@ -79,12 +85,8 @@ export function getPartnerBenefitPreviews(
   });
 }
 
-export function hasExplicitPreviewSummary(preview: PartnerBenefitPreview) {
-  return preview.summary !== undefined;
-}
-
 export function isPreviewSummaryEligible(preview: PartnerBenefitPreview, grade: string, referenceData?: ReferenceData | null) {
-  return !preview.summary || preview.summary.allGrades || preview.summary.grades.some((code) => isGradeApplicableToProfile({
-    benefitCarrier: preview.carrier, benefitGrade: code, userCarrier: preview.carrier, userGrade: grade, referenceData,
-  }));
+  if (preview.offerResolution === 'UNRESOLVED') return true;
+  if (getApplicableTierBenefits(preview.tierBenefits ?? [], preview.carrier, grade).length) return true;
+  return (preview.offers ?? []).some((offer) => offerAppliesToGrade(offer, preview.carrier, grade, referenceData));
 }
