@@ -74,7 +74,7 @@ NEXT_PUBLIC_APP_BASE_URL=http://localhost:8080/
 USER_API_BASE_URL=http://localhost:8080/
 NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY=
 NEXT_PUBLIC_KAKAO_REDIRECT_URI=http://localhost:8080/oauth2/authorization/kakao
-NEXT_PUBLIC_CONTACT_EMAIL=noreply.itplace@gmail.com
+NEXT_PUBLIC_CONTACT_EMAIL=support@itplace.click
 ```
 
 - `NEXT_PUBLIC_*` 값은 브라우저 번들에 포함될 수 있으므로 비밀값을 넣지 않습니다.

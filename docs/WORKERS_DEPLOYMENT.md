@@ -51,7 +51,7 @@ Workers & Pages에서 **Worker**를 만들고 Git 저장소를 연결한다. Wor
 | `NEXT_PUBLIC_APP_BASE_URL`         | `https://userapi.itplace.click/`            | 브라우저 API 요청                     |
 | `NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY` | 현재 서비스의 Kakao JavaScript 키           | 지도 SDK (공개 키, REST/비밀 키 아님) |
 | `NEXT_PUBLIC_KAKAO_REDIRECT_URI`   | `https://userapi.itplace.click/oauth/kakao` | 기존 API의 Kakao 로그인 시작 주소     |
-| `NEXT_PUBLIC_CONTACT_EMAIL`        | `noreply.itplace@gmail.com`                 | 공개 문의 이메일                      |
+| `NEXT_PUBLIC_CONTACT_EMAIL`        | `support@itplace.click`                 | 공개 문의 이메일                      |
 
 `USER_API_BASE_URL`은 서버가 브라우저와 다른 API 주소를 사용해야 할 때 선택적으로 지정한다. 없으면 서버도 `NEXT_PUBLIC_APP_BASE_URL`을 사용하므로 같은 주소를 Build variables에 두 번 등록할 필요가 없다.
 
