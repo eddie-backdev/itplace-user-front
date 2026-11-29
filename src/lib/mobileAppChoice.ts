@@ -14,10 +14,10 @@ export function isMobileAppChoicePage(pathname: string) {
   );
 }
 
-export function getMobileAppIntentHref(pathname: string, playStoreHref: string) {
+export function getMobileAppIntentHref(pathname: string, fallbackHref: string) {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   const destination = path === '/map' ? 'map' : path === '/benefits' || path.startsWith('/benefits/') ? 'benefits' : '';
   const intentPath = destination ? `intent://${destination}` : 'intent:///';
 
-  return `${intentPath}#Intent;scheme=itplace;package=com.itplace.userapp;S.browser_fallback_url=${encodeURIComponent(playStoreHref)};end`;
+  return `${intentPath}#Intent;scheme=itplace;package=com.itplace.userapp;S.browser_fallback_url=${encodeURIComponent(fallbackHref)};end`;
 }

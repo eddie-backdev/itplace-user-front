@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getMobileAppIntentHref, isMobileAppChoicePage } from '../src/lib/mobileAppChoice.ts';
 
-const playStoreHref = 'https://play.google.com/store/apps/details?id=com.itplace.userapp';
+const fallbackHref = 'https://itplace.click/download';
 
 test('app choice is limited to public discovery routes', () => {
   for (const path of [
@@ -25,18 +25,18 @@ test('app choice is limited to public discovery routes', () => {
 });
 
 test('app links map only supported routes and keep Play Store as the encoded fallback', () => {
-  const fallback = `S.browser_fallback_url=${encodeURIComponent(playStoreHref)}`;
+  const fallback = `S.browser_fallback_url=${encodeURIComponent(fallbackHref)}`;
   assert.equal(
-    getMobileAppIntentHref('/', playStoreHref),
+    getMobileAppIntentHref('/', fallbackHref),
     `intent:///#Intent;scheme=itplace;package=com.itplace.userapp;${fallback};end`
   );
   assert.equal(
-    getMobileAppIntentHref('/benefits/partners/12/coffee', playStoreHref),
+    getMobileAppIntentHref('/benefits/partners/12/coffee', fallbackHref),
     `intent://benefits#Intent;scheme=itplace;package=com.itplace.userapp;${fallback};end`
   );
   assert.equal(
-    getMobileAppIntentHref('/map', playStoreHref),
+    getMobileAppIntentHref('/map', fallbackHref),
     `intent://map#Intent;scheme=itplace;package=com.itplace.userapp;${fallback};end`
   );
-  assert.equal(getMobileAppIntentHref('/stores/12/coffee', playStoreHref).startsWith('intent:///'), true);
+  assert.equal(getMobileAppIntentHref('/stores/12/coffee', fallbackHref).startsWith('intent:///'), true);
 });

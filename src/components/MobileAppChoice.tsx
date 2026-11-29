@@ -59,7 +59,7 @@ export default function MobileAppChoice({ pathname }: { pathname: string }) {
       isOpen={isOpen}
       onClose={dismiss}
       title="어디에서 혜택을 볼까요?"
-      message="앱이 설치되어 있지 않으면 Google Play로 이동해요."
+      message="앱이 없으면 설치 안내로 이동해요."
       widthClass="w-full max-w-[420px]"
     >
       <div className={styles.actions}>
@@ -68,7 +68,7 @@ export default function MobileAppChoice({ pathname }: { pathname: string }) {
         </button>
         <a
           className={styles.appAction}
-          href={getMobileAppIntentHref(pathname, APP_DOWNLOAD.playStoreHref)}
+          href={getMobileAppIntentHref(pathname, APP_DOWNLOAD.landingUrl)}
           onClick={dismiss}
         >
           앱으로 보기
