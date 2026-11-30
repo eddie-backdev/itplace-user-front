@@ -120,8 +120,23 @@
   width: 20px;
   height: 20px;
 }
+.favoriteSpinner {
+  display: inline-block;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  animation: favoritePulse 0.8s ease-in-out infinite alternate;
+}
+@keyframes favoritePulse {
+  to { opacity: 0.35; }
+}
 .favoriteButton[aria-pressed='true'] {
   color: var(--itplace-color-accent, #6154d9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .favoriteSpinner { animation: none; }
+  .favoriteButton { transition: none; }
 }
 .favoriteButton:disabled {
   cursor: progress;

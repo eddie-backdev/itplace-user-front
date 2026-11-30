@@ -1,4 +1,5 @@
 import InfoPageShell from '../components/InfoPageShell';
+import { Link } from '@/lib/navigation';
 
 const termsSections = [
   {
@@ -52,6 +53,30 @@ const TermsPage = () => {
           >
             <h2 className="text-xl font-semibold tracking-[-0.02em] text-ink">{section.title}</h2>
             <p className="mt-3 max-w-[80ch] text-[15px] leading-7 text-grey06">{section.body}</p>
+            {index === 4 ? (
+              <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                <Link
+                  to="/privacy#privacy-section-7"
+                  className="inline-flex min-h-11 items-center font-semibold text-accentStrong underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  개인정보 권리 안내
+                </Link>
+                <Link
+                  to="/account-deletion"
+                  className="inline-flex min-h-11 items-center font-semibold text-accentStrong underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  계정 삭제 안내
+                </Link>
+              </p>
+            ) : null}
+            {index === 5 ? (
+              <Link
+                to="/contact"
+                className="mt-2 inline-flex min-h-11 items-center font-semibold text-accentStrong underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                문의 및 정보 정정
+              </Link>
+            ) : null}
           </section>
         ))}
       </InfoPageShell>

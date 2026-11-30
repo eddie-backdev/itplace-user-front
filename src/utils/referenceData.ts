@@ -16,6 +16,30 @@ export type ReferenceData = {
   gradeMatches: Array<{ carrier: string; profileGrade: string; benefitGrade: string }>;
 };
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isReferenceOption = (item: unknown): item is Record<string, unknown> =>
+  isRecord(item) && typeof item.code === 'string' && typeof item.label === 'string'
+    && Number.isFinite(item.sortOrder) && typeof item.active === 'boolean';
+
+/** Runtime validation for data received over the network or from server props. */
+export const isReferenceData = (value: unknown): value is ReferenceData => {
+  if (!isRecord(value)) return false;
+  const { grades, categories, programs, gradeMatches } = value;
+  return Array.isArray(grades)
+    && grades.every((item) => isReferenceOption(item) && typeof item.carrier === 'string'
+      && typeof item.profileSelectable === 'boolean' && typeof item.benefitEnabled === 'boolean'
+      && typeof item.allGradeMember === 'boolean')
+    && Array.isArray(categories) && categories.every(isReferenceOption)
+    && Array.isArray(programs) && programs.every(isReferenceOption)
+    && Array.isArray(gradeMatches)
+    && gradeMatches.every((item) => isRecord(item)
+      && typeof item.carrier === 'string'
+      && typeof item.profileGrade === 'string'
+      && typeof item.benefitGrade === 'string');
+};
+
 export type ReferenceDataState = { data: ReferenceData | null; error: boolean; retry: () => void };
 
 export const getCategoryLabel = (code?: string | null, data?: ReferenceData | null) =>

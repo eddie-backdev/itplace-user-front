@@ -19,6 +19,7 @@ const FindPasswordStep1 = ({ email, onChangeEmail, onGoToLogin, onGoNextStep }: 
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     gsap.fromTo(
       wrapperRef.current,
       { opacity: 0 },
@@ -42,7 +43,7 @@ const FindPasswordStep1 = ({ email, onChangeEmail, onGoToLogin, onGoNextStep }: 
   return (
     <div ref={wrapperRef} className="flex w-full flex-col items-start">
       <div className="w-full max-w-[400px] text-left">
-        <h1 className="text-[28px] font-semibold leading-[1.3] tracking-[-0.035em] text-ink">
+        <h1 id="find-password-heading" tabIndex={-1} className="text-[28px] font-semibold leading-[1.3] tracking-[-0.035em] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">
           비밀번호를 재설정하세요
         </h1>
         <p className="mt-2 text-[14px] leading-6 text-warmMuted sm:text-[15px]">

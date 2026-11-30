@@ -193,7 +193,7 @@ export default function BenefitHomePage({
   }, [isAuthReady, isLoggedIn]);
 
   const topOffers = partnerOffers.slice(0, 3);
-  const shelfOffers = partnerOffers.slice(3, 8);
+  const shelfOffers = partnerOffers.slice(3, 9);
 
   const openMembership = () => {
     setMembershipOpen(true);
@@ -236,7 +236,7 @@ export default function BenefitHomePage({
               <h1 id="home-title">통신사 멤버십 혜택, 어디에서 쓰고 싶으세요?</h1>
               <MobileAppEntryLink />
             </div>
-            <p>잇플레이스(ITPLACE)에서 <Link href="/membership/skt" aria-label="SKT 멤버십 혜택 보기" className={styles.carrierLink}>SKT</Link>·<Link href="/membership/kt" aria-label="KT 멤버십 혜택 보기" className={styles.carrierLink}>KT</Link>·<Link href="/membership/lguplus" aria-label="LG U+ 멤버십 혜택 보기" className={styles.carrierLink}>LG U+</Link> 멤버십 할인과 내 주변 제휴 매장을 찾아보세요.</p>
+            <p>잇플레이스(ITPLACE)에서 SKT·KT·LG U+ 멤버십 할인과 내 주변 제휴 매장을 찾아보세요.</p>
           </div>
           <form action="/benefits" method="get" role="search" className={styles.searchForm}>
             <TbSearch aria-hidden="true" size={21} className={styles.searchIcon} />

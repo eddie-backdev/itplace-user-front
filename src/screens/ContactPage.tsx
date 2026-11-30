@@ -32,12 +32,24 @@ const ContactPage = () => {
   return (
     <InfoPageShell
       title="문의"
-      description="혜택 정보 정정, 서비스 오류, 제휴 제안과 개인정보 관련 문의를 이메일로 받고 있어요."
+      description="문의 유형을 고르면 제목이 채워진 이메일을 작성할 수 있습니다."
     >
       <section aria-labelledby="contact-actions-title">
         <h2 id="contact-actions-title" className="sr-only">
           문의 유형
         </h2>
+        <div className="mb-4 pb-1">
+          <p className="text-sm leading-6 text-grey06">
+            아래 유형을 선택해 메일을 작성한 뒤 직접 보내주세요. 메일 앱이 열리지 않으면 이 주소로
+            보내면 됩니다.
+          </p>
+          <a
+            href={CONTACT_MAILTO}
+            className="mt-1 inline-flex min-h-11 items-center font-semibold text-accentStrong underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {CONTACT_EMAIL}
+          </a>
+        </div>
         <div className="divide-y divide-warmBorder border-y border-warmBorder">
           {inquiryTypes.map(({ label, subject, description }) => (
             <a
@@ -50,18 +62,9 @@ const ContactPage = () => {
             </a>
           ))}
         </div>
-        <p className="mt-5 text-sm leading-6 text-grey06">
-          항목을 선택하면 메일 앱에서 제목이 채워집니다. 내용을 확인한 뒤 직접 보내주세요.{' '}
-          <a
-            href={CONTACT_MAILTO}
-            className="font-medium text-accentStrong underline underline-offset-4"
-          >
-            {CONTACT_EMAIL}
-          </a>
-        </p>
       </section>
 
-      <section aria-labelledby="privacy-help-title" className="border-t border-warmBorder pt-6">
+      <section aria-labelledby="privacy-help-title" className="pt-6">
         <h2
           id="privacy-help-title"
           className="text-xl font-semibold tracking-[-0.02em] sm:text-2xl"

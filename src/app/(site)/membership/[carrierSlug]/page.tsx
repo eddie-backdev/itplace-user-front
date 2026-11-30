@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { getPublicReferenceData } from '@/server/userApi';
+import { getBenefitMembershipGradeOptions } from '@/utils/membership';
 import JsonLd from '@/components/JsonLd';
 import {
   CARRIER_PAGE_CONFIGS,
@@ -9,7 +11,6 @@ import {
 import MembershipLandingPage from '@/screens/MembershipLandingPage';
 import { createPageMetadata } from '@/lib/metadata';
 import { createCollectionPageStructuredData } from '@/lib/structuredData';
-import { getPublicPartnerBenefits } from '@/server/userApi';
 
 type CarrierPageProps = { params: Promise<{ carrierSlug: string }> };
 
@@ -32,7 +33,7 @@ export default async function CarrierMembershipPage({ params }: CarrierPageProps
   const { carrierSlug } = await params;
   const carrier = getCarrierPageBySlug(carrierSlug);
   if (!carrier) notFound();
-  const initialData = await getPublicPartnerBenefits({ carrier: carrier.code, size: 8 });
+  const grades = getBenefitMembershipGradeOptions(carrier.code, await getPublicReferenceData());
   const path = `/membership/${carrier.slug}`;
   const structuredData = createCollectionPageStructuredData({
     name: `${carrier.name} 멤버십 혜택`,
@@ -45,7 +46,7 @@ export default async function CarrierMembershipPage({ params }: CarrierPageProps
   return (
     <>
       <JsonLd data={structuredData} />
-      <MembershipLandingPage key={path} initialPartners={initialData?.content ?? null} />
+      <MembershipLandingPage carrier={carrier} grades={grades} />
     </>
   );
 }

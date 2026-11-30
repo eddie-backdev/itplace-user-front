@@ -145,6 +145,7 @@ const startMockApi = async () => {
   let listAvailable = true;
   const unavailableCarriers = new Set();
   const emptyCarriers = new Set();
+  let homePartnerCount = 12;
   const requests = [];
   const server = createServer((request, response) => {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1');
@@ -165,11 +166,11 @@ const startMockApi = async () => {
             content: emptyCarriers.has(carrier)
               ? []
               : page === 0
-                ? homePartnersByCarrier[carrier]
+                ? homePartnersByCarrier[carrier].slice(0, homePartnerCount)
                 : [],
             currentPage: page,
             totalPages: 1,
-            totalElements: emptyCarriers.has(carrier) ? 0 : 12,
+            totalElements: emptyCarriers.has(carrier) ? 0 : homePartnerCount,
             hasNext: false,
           },
         });
@@ -331,6 +332,9 @@ const startMockApi = async () => {
       emptyCarriers.clear();
       carriers.forEach((carrier) => emptyCarriers.add(carrier));
     },
+    setHomePartnerCount: (count) => {
+      homePartnerCount = count;
+    },
   };
 };
 
@@ -405,9 +409,7 @@ const assertHomeSelection = (
   const intro = content.match(/<section(?=[^>]*aria-labelledby="home-title")[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
   assert.ok(intro, '홈 소개 영역이 SSR에 있어야 합니다');
   const introParagraph = intro.match(/<p[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? '';
-  assert.match(introParagraph, /<a[^>]+href="\/membership\/skt"[^>]*>SKT<\/a>/);
-  assert.match(introParagraph, /<a[^>]+href="\/membership\/kt"[^>]*>KT<\/a>/);
-  assert.match(introParagraph, /<a[^>]+href="\/membership\/lguplus"[^>]*>LG U\+<\/a>/);
+  assert.doesNotMatch(introParagraph, /<a\b/, '홈 소개 문장에는 통신사 링크가 없어야 합니다');
   const introText = introParagraph.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
   assert.ok(
     introText.includes('잇플레이스(ITPLACE)에서 SKT·KT·LG U+ 멤버십 할인과 내 주변 제휴 매장을 찾아보세요.'),
@@ -463,14 +465,14 @@ const assertAllHomePreviews = (content, selectedCarrier = 'SKT') => {
   assert.match(plainText(featureSection), /1만7천원 이상 주문 시 사용 가능/);
   assert.equal(featureCards.length, 3, `${selectedCarrier} 추천 혜택은 상단 카드 3개여야 합니다`);
   assert.equal(featureLinks.length, 3, `${selectedCarrier} 상단 카드마다 상세 링크가 있어야 합니다`);
-  assert.equal(shelfLinks.length, 5, `${selectedCarrier} 다른 혜택은 하단 링크 5개여야 합니다`);
+  assert.equal(shelfLinks.length, 6, `${selectedCarrier} 다른 혜택은 하단 링크 6개여야 합니다`);
   assert.equal(
     featureLinks.length + shelfLinks.length,
-    8,
-    `${selectedCarrier} 선택 상태에서는 추천과 하단 영역에 8개 링크가 있어야 합니다`
+    9,
+    `${selectedCarrier} 선택 상태에서는 추천과 하단 영역에 9개 링크가 있어야 합니다`
   );
   let previousIndex = -1;
-  for (let rank = 1; rank <= 8; rank += 1) {
+  for (let rank = 1; rank <= 9; rank += 1) {
     const partnerName = `${selectedCarrier} 인기 ${rank}`;
     assert.ok(
       plainText(offerBlocks[rank - 1]).includes(partnerName),
@@ -551,9 +553,7 @@ const runChecks = async (origin, mockApi) => {
   assert.match(rootContent, /통신사 멤버십 혜택, 어디에서 쓰고 싶으세요\?/);
   const rootIntro = rootContent.match(/<section(?=[^>]*aria-labelledby="home-title")[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
   const rootIntroParagraph = rootIntro.match(/<p[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? '';
-  assert.match(rootIntroParagraph, /<a[^>]+href="\/membership\/skt"[^>]*>SKT<\/a>/);
-  assert.match(rootIntroParagraph, /<a[^>]+href="\/membership\/kt"[^>]*>KT<\/a>/);
-  assert.match(rootIntroParagraph, /<a[^>]+href="\/membership\/lguplus"[^>]*>LG U\+<\/a>/);
+  assert.doesNotMatch(rootIntroParagraph, /<a\b/, '홈 소개 문장에는 통신사 링크가 없어야 합니다');
   assert.equal(
     rootIntroParagraph.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(),
     '잇플레이스(ITPLACE)에서 SKT·KT·LG U+ 멤버십 할인과 내 주변 제휴 매장을 찾아보세요.'
@@ -785,10 +785,15 @@ const runChecks = async (origin, mockApi) => {
   assert.equal(guestInvalidGradeResponse.status, 200);
   assert.equal(guestInvalidGradeRequests.length, 0, '잘못된 등급은 공개 혜택 API에 전달하지 않아야 합니다');
 
+  const beforeMembership = mockApi.requests.length;
   const membershipResponse = await fetch(`${origin}/membership/skt`);
   const membershipHtml = await membershipResponse.text();
   assert.equal(membershipResponse.status, 200);
   assert.match(membershipHtml, /CollectionPage/);
+  assert.match(mainContent(membershipHtml), /href="\/benefits\?carrier=SKT&amp;grade=SKT_VIP"/);
+  assert.ok(!mockApi.requests.slice(beforeMembership).some(
+    (request) => request.pathname === '/api/v1/benefits/partners'
+  ), '멤버십 안내에서는 제휴처 목록을 조회하지 않습니다');
 
   for (const [storeId, storeName] of [
     ['269', '굽네치킨 서초1동점'],
@@ -989,6 +994,25 @@ const runChecks = async (origin, mockApi) => {
     assert.match(plainText(emptyContent), /브랜드별로 둘러보기/);
   } finally {
     mockApi.setEmptyCarriers([]);
+  }
+
+  const sparseRequestsBefore = mockApi.requests.length;
+  mockApi.setHomePartnerCount(4);
+  try {
+    const sparseContent = mainContent(await (await fetch(`${origin}/?carrier=SKT`)).text());
+    assertHomeListCalls(mockApi.requests.slice(sparseRequestsBefore), 'SKT');
+    assertHomeSelection(sparseContent, 'SKT');
+    const sparseShelf =
+      sparseContent.match(/<section(?=[^>]*aria-labelledby="shelf-heading")[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
+    assert.equal(
+      sparseShelf.match(/<a(?=[^>]*href="\/benefits\/partners\/)[^>]*>[\s\S]*?<\/a>/g)?.length ?? 0,
+      1,
+      '제휴처가 4개면 실제 남은 혜택 하나만 하단에 표시해야 합니다'
+    );
+    assert.match(plainText(sparseShelf), /SKT 인기 4/);
+    assert.doesNotMatch(plainText(sparseShelf), /SKT 인기 [5-9]/);
+  } finally {
+    mockApi.setHomePartnerCount(12);
   }
 };
 

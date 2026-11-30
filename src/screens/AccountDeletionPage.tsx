@@ -1,5 +1,7 @@
 import InfoPageShell from '../components/InfoPageShell';
+import { Link } from '@/lib/navigation';
 import { CONTACT_EMAIL, CONTACT_MAILTO } from '../config/contact';
+import styles from './AccountDeletionPage.module.css';
 
 const lastUpdated = '2026년 5월 16일';
 
@@ -25,19 +27,38 @@ const AccountDeletionPage = () => {
         <div className="max-w-[820px] space-y-8 wide:max-w-none">
           <p className="text-sm font-medium text-warmMuted">시행일: {lastUpdated}</p>
 
-          <section id="deletion-in-app" className="scroll-mt-6 border-b border-warmBorder pb-7">
+          <nav aria-label="계정 삭제 안내 바로가기" className={styles.overview}>
+            <div>
+              <h2>데이터 영향</h2>
+              <a href="#deletion-data">삭제되는 데이터</a>
+              <a href="#deletion-retention">보관될 수 있는 데이터와 기간</a>
+            </div>
+            <div>
+              <h2>삭제 요청</h2>
+              <Link to="/mypage/info">웹 마이페이지에서 회원 탈퇴</Link>
+              <a href={CONTACT_MAILTO}>이메일로 삭제 요청</a>
+            </div>
+          </nav>
+
+          <section
+            id="deletion-in-app"
+            className={`${styles.path} ${styles.inApp} scroll-mt-6 border-b border-warmBorder pb-7`}
+          >
             <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink sm:text-xl">
               앱에서 직접 삭제하는 방법
             </h2>
             <ol className="mt-3 list-decimal space-y-3 pl-5 text-[15px] leading-7 text-grey06">
               <li>IT:PLACE 앱에 로그인합니다.</li>
               <li>하단의 마이 탭으로 이동합니다.</li>
-              <li>내 정보 탭에서 회원 탈퇴를 선택합니다.</li>
-              <li>비밀번호를 입력한 뒤 탈퇴를 완료합니다.</li>
+              <li>마이페이지의 내 정보 보기 카드를 선택하고 회원 탈퇴를 누릅니다.</li>
+              <li>탈퇴 화면에서 비밀번호를 입력한 뒤 탈퇴를 선택합니다.</li>
             </ol>
           </section>
 
-          <section id="deletion-email" className="scroll-mt-6 border-b border-warmBorder pb-7">
+          <section
+            id="deletion-email"
+            className={`${styles.path} ${styles.email} scroll-mt-6 border-b border-warmBorder pb-7`}
+          >
             <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink sm:text-xl">
               이메일로 삭제를 요청하는 방법
             </h2>
@@ -45,7 +66,7 @@ const AccountDeletionPage = () => {
               앱에 로그인할 수 없거나 직접 탈퇴가 어려운 경우 아래 이메일로 계정 삭제를 요청해
               주세요. 요청 시 가입 이메일 주소를 함께 보내주시면 본인 확인 후 처리합니다.
             </p>
-            <div className="mt-4 border-t border-warmBorder pt-3">
+            <div className={styles.emailContact}>
               <p className="text-sm font-bold text-grey05">계정 삭제 요청 이메일</p>
               <a
                 className="mt-1 inline-flex min-h-11 items-center rounded-md font-medium text-accentStrong underline underline-offset-4 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"

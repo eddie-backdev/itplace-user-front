@@ -1,322 +1,130 @@
-'use client';
-
-import guide from '../content/membership-guide.json';
-
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from '@/lib/navigation';
-import { TbArrowRight, TbExternalLink, TbMapPin, TbRefresh, TbSearch } from 'react-icons/tb';
-import InfoPageShell from '../components/InfoPageShell';
-import PartnerBenefitCard from '../components/PartnerBenefitCard';
+import Image from 'next/image';
+import Link from 'next/link';
+import { TbArrowRight, TbExternalLink } from 'react-icons/tb';
+import InfoPageShell from '@/components/InfoPageShell';
 import {
   CARRIER_PAGE_CONFIGS,
-  getCarrierPageBySlug,
   MEMBERSHIP_INDEX_PAGE,
-} from '../config/membershipPages';
-import {
-  getPartnerBenefits,
-  PartnerBenefitItem,
-} from '../features/allBenefitsPage/apis/allBenefitsApi';
-import { getPartnerBenefitPath } from '../utils/partnerSeo';
+  type CarrierPageConfig,
+} from '@/config/membershipPages';
+import type { MembershipGradeOption } from '@/utils/membership';
 
-const commonChecks = [
-  '통신사와 적용 등급을 선택해 혜택 정보를 확인합니다.',
-  '혜택 상세에 표시된 제공 내용과 이용 조건을 확인합니다.',
-  '이용 전에 통신사 공식 안내에서 최신 조건을 확인합니다.',
-];
+type Props = { carrier?: CarrierPageConfig; grades?: MembershipGradeOption[] };
 
-const MembershipLandingPage = ({
-  initialPartners,
-}: {
-  initialPartners?: PartnerBenefitItem[] | null;
-}) => {
-  const { carrierSlug } = useParams<{ carrierSlug?: string }>();
-  const selectedCarrier = getCarrierPageBySlug(carrierSlug);
-  const hasInitialPartners = initialPartners !== undefined && initialPartners !== null;
-  const [partners, setPartners] = useState<PartnerBenefitItem[]>(initialPartners ?? []);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(
-    hasInitialPartners ? 'ready' : 'loading'
-  );
-  const hasInitialPartnersRef = useRef(hasInitialPartners);
-
-  const loadPartners = useCallback(async () => {
-    setStatus('loading');
-    try {
-      const data = await getPartnerBenefits({
-        mainCategory: 'BASIC_BENEFIT',
-        page: 0,
-        size: selectedCarrier ? 8 : 12,
-        sort: 'POPULARITY',
-        ...(selectedCarrier ? { carriers: [selectedCarrier.code] } : {}),
-      });
-      setPartners(data.content);
-      setStatus('ready');
-    } catch {
-      setPartners([]);
-      setStatus('error');
-    }
-  }, [selectedCarrier]);
-
-  useEffect(() => {
-    if (hasInitialPartnersRef.current) {
-      hasInitialPartnersRef.current = false;
-      return;
-    }
-    void loadPartners();
-  }, [loadPartners]);
-
-  const page = useMemo(() => {
-    if (selectedCarrier) {
-      return {
-        title: `${selectedCarrier.name} 멤버십 혜택·제휴처 | 잇플레이스`,
-        heading: `${selectedCarrier.name} 멤버십 혜택`,
-        description: selectedCarrier.summary,
-        path: `/membership/${selectedCarrier.slug}`,
-      };
-    }
-    return {
-      ...MEMBERSHIP_INDEX_PAGE,
-    };
-  }, [selectedCarrier]);
-
-  const benefitQuery = selectedCarrier ? `?carrier=${selectedCarrier.code}` : '';
-
+export default function MembershipLandingPage({ carrier, grades = [] }: Props) {
+  const sourceCarriers = carrier ? [carrier] : CARRIER_PAGE_CONFIGS;
+  const benefitsHref = carrier ? `/benefits?carrier=${carrier.code}` : '/benefits';
   return (
-    <>
-      <InfoPageShell
-        eyebrow="IT:PLACE MEMBERSHIP"
-        title={page.heading}
-        description={page.description}
-      >
-        <nav
-          aria-label="통신사 멤버십 선택"
-          className="flex flex-wrap gap-x-8 border-b border-warmBorder"
-        >
-          {CARRIER_PAGE_CONFIGS.map((carrier) => {
-            const isSelected = selectedCarrier?.code === carrier.code;
-            return (
-              <Link
-                key={carrier.code}
-                to={`/membership/${carrier.slug}`}
-                aria-current={isSelected ? 'page' : undefined}
-                className={`min-h-12 border-b-2 px-1 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
-                  isSelected
-                    ? 'border-accent text-accentStrong'
-                    : 'border-transparent text-ink hover:border-accent/40'
-                }`}
-              >
-                <span className="block text-[16px] font-semibold">{carrier.name}</span>
-                <span className="mt-1 block text-[14px] font-medium text-warmMuted">
-                  {carrier.serviceName} 혜택 보기
-                </span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        <section>
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-[14px] font-semibold text-accentStrong">인기 제휴처</p>
-              <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-ink sm:text-[22px]">
-                {selectedCarrier
-                  ? `${selectedCarrier.name}에서 많이 찾는 곳`
-                  : '많이 찾는 멤버십 제휴처'}
-              </h2>
-            </div>
-            <Link
-              to={`/benefits${benefitQuery}`}
-              className="inline-flex min-h-11 items-center font-semibold text-accentStrong hover:text-accent"
-            >
-              전체 보기
-            </Link>
-          </div>
-
-          {status === 'loading' ? (
-            <div
-              className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
-              aria-label="제휴처 로딩 중"
-            >
-              {Array.from({ length: 4 }, (_, index) => (
-                <div
-                  key={index}
-                  className="h-48 animate-pulse rounded-[20px] border border-warmBorder bg-warmSurface motion-reduce:animate-none"
-                />
-              ))}
-            </div>
-          ) : null}
-
-          {status === 'error' ? (
-            <button
-              type="button"
-              onClick={() => void loadPartners()}
-              className="surface-card mt-5 flex min-h-12 w-full items-center justify-center gap-2 px-5 py-4 font-semibold text-accentStrong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-            >
-              <TbRefresh className="h-5 w-5" aria-hidden="true" />
-              제휴처를 불러오지 못했어요. 다시 시도
-            </button>
-          ) : null}
-
-          {status === 'ready' ? (
-            <div className="mt-5 grid gap-3 md:grid-cols-2 wide:grid-cols-3 ultrawide:grid-cols-4">
-              {partners.map((partner) => (
-                <PartnerBenefitCard
-                  key={partner.partnerId}
-                  partner={partner}
-                  carrier={selectedCarrier?.code}
-                  href={`${getPartnerBenefitPath(partner.partnerId, partner.partnerName)}${benefitQuery}`}
-                />
-              ))}
-            </div>
-          ) : null}
-        </section>
-
-        <section aria-labelledby="membership-reading-guide">
-          <h2
-            id="membership-reading-guide"
-            className="text-balance text-xl font-semibold tracking-[-0.02em] text-ink sm:text-[22px]"
+    <InfoPageShell
+      title={carrier ? `${carrier.name} 멤버십 혜택` : MEMBERSHIP_INDEX_PAGE.heading}
+      description={carrier?.summary ?? MEMBERSHIP_INDEX_PAGE.description}
+      relatedLinks={[
+        { label: '혜택 이용 가이드', to: '/guide' },
+        { label: '지역별 매장', to: '/places' },
+      ]}
+    >
+      <nav aria-label="통신사 멤버십 선택" className="grid grid-cols-3 gap-2 sm:gap-3">
+        {CARRIER_PAGE_CONFIGS.map((item) => (
+          <Link
+            key={item.slug}
+            href={`/membership/${item.slug}`}
+            aria-current={carrier?.code === item.code ? 'page' : undefined}
+            aria-label={`${item.name} 멤버십 안내`}
+            className="flex flex-col items-center justify-center gap-2 rounded-xl border border-warmBorder px-1 py-4 text-ink hover:border-accent focus-visible:outline-accent aria-[current=page]:border-accent aria-[current=page]:bg-brandSoft sm:flex-row sm:justify-start sm:gap-3 sm:px-4"
           >
-            {selectedCarrier
-              ? `${selectedCarrier.serviceName} 공식 안내`
-              : '통신사 공식 안내'}
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white">
+              <Image
+                width={26}
+                height={26}
+                className="h-[26px] w-[26px] object-contain"
+                src={`/images/carriers/${item.code.toLowerCase()}.svg`}
+                alt=""
+              />
+            </span>
+            <span className="text-sm font-semibold sm:text-base">{item.serviceName}</span>
+          </Link>
+        ))}
+      </nav>
+
+      {carrier && (
+        <section className="border-b border-warmBorder pb-6" aria-labelledby="membership-grades">
+          <h2 id="membership-grades" className="text-xl font-semibold text-ink">
+            {grades.length ? '내 등급으로 혜택 찾기' : '제휴처 혜택 찾기'}
           </h2>
-          <div
-            className={`mt-4 grid gap-5 divide-y divide-warmBorder border-y border-warmBorder py-5 ${selectedCarrier ? 'md:grid-cols-2' : 'lg:grid-cols-3'}`}
-          >
-            {(selectedCarrier ? [selectedCarrier] : CARRIER_PAGE_CONFIGS).map((carrier) => (
-              <div
-                key={carrier.code}
-                className={selectedCarrier ? 'contents' : 'border-t border-warmBorder pt-4'}
-              >
-                {!selectedCarrier ? (
-                  <h3 className="text-base font-semibold text-accentStrong">{carrier.name}</h3>
-                ) : null}
-                {carrier.learningPoints.map((point) => (
-                  <div
-                    key={point.title}
-                    className={selectedCarrier ? 'border-l-2 border-accent pl-5' : 'mt-4'}
-                  >
-                    {selectedCarrier ? (
-                      <h3 className="font-semibold leading-6 text-ink">{point.title}</h3>
-                    ) : (
-                      <h4 className="font-semibold leading-6 text-ink">{point.title}</h4>
-                    )}
-                    <p className="mt-3 max-w-[65ch] text-sm leading-7 text-grey06">{point.body}</p>
-                  </div>
-                ))}
-                {!selectedCarrier ? (
+          <p className="mt-2 text-sm leading-6 text-grey06">
+            {grades.length
+              ? '등급을 고르면 해당 조건이 적용된 제휴처 목록이 열립니다.'
+              : '혜택 목록에서 제휴처를 선택해 적용 등급과 이용 조건을 확인하세요.'}
+          </p>
+          {grades.length > 0 && (
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {grades.map(({ code, label }) => (
+                <li key={code}>
                   <Link
-                    to={`/membership/${carrier.slug}`}
-                    className="mt-4 inline-flex min-h-11 items-center rounded-md font-semibold text-accentStrong underline underline-offset-4 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+                    href={`${benefitsHref}&grade=${encodeURIComponent(code)}`}
+                    className="inline-flex min-h-11 items-center rounded-lg border border-warmBorder px-4 font-semibold text-ink hover:border-accent hover:text-accentStrong focus-visible:outline-accent"
                   >
-                    {carrier.name} 조건과 공식 출처 보기
+                    {label}
                   </Link>
-                ) : null}
-              </div>
-            ))}
-          </div>
-          {selectedCarrier ? (
-            <div className="mt-5 border-t border-warmBorder pt-4 text-sm leading-6 text-grey05">
-              <p>
-                대표 공식 안내 링크 확인일{' '}
-                <time dateTime={selectedCarrier.checkedAt}>{selectedCarrier.checkedAt}</time>
-              </p>
-              <div className="mt-1 flex flex-wrap gap-x-5">
-                {[
-                  { label: selectedCarrier.sourceLabel, url: selectedCarrier.sourceUrl },
-                  ...(selectedCarrier.additionalSources ?? []),
-                ].map((source) => (
-                  <a
-                    key={source.url}
-                    href={source.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex min-h-11 items-center gap-1 rounded-md font-bold text-accentStrong underline underline-offset-4 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
-                  >
-                    {source.label}
-                    <TbExternalLink className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                ))}
-              </div>
-            </div>
-          ) : null}
-        </section>
-
-        <section className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
-          <div className="border-t border-warmBorder py-6">
-            <p className="text-[14px] font-semibold text-accentStrong">
-              이 페이지에서 확인할 수 있어요
-            </p>
-            <h2 className="mt-2 text-xl font-semibold tracking-[-0.02em] text-ink sm:text-[22px]">
-              {selectedCarrier
-                ? `${selectedCarrier.name} 제휴처와 혜택 조건`
-                : '통신 3사 혜택을 같은 기준으로 비교'}
-            </h2>
-            <ul className="mt-5 space-y-3 text-body-3 leading-6 text-grey06">
-              {(selectedCarrier?.checks ?? commonChecks).map((check) => (
-                <li key={check} className="flex gap-3">
-                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
-                  <span>{check}</span>
                 </li>
               ))}
             </ul>
-          </div>
-
-          <div className="border-t border-warmBorder py-6">
-            <p className="text-[14px] font-semibold text-warmMuted">빠르게 찾기</p>
-            <h2 className="mt-2 text-xl font-semibold tracking-[-0.02em] text-ink">
-              원하는 방식으로 혜택을 탐색하세요
-            </h2>
-            <div className="mt-5 grid gap-3">
-              <Link
-                to={`/benefits${benefitQuery}`}
-                className="flex min-h-12 items-center justify-between border-y border-warmBorder py-3 font-semibold text-accentStrong transition-colors hover:bg-brandStrong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-              >
-                <span className="flex items-center gap-2">
-                  <TbSearch className="h-5 w-5" aria-hidden="true" />
-                  전체 제휴처 검색
-                </span>
-                <TbArrowRight className="h-5 w-5" aria-hidden="true" />
-              </Link>
-              <Link
-                to="/map"
-                className="flex min-h-12 items-center justify-between border-b border-warmBorder py-3 font-semibold text-ink transition-colors hover:border-accent/40 hover:bg-warmCanvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-              >
-                <span className="flex items-center gap-2">
-                  <TbMapPin className="h-5 w-5" aria-hidden="true" />
-                  지도에서 주변 혜택 찾기
-                </span>
-                <TbArrowRight className="h-5 w-5" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        <section className="border-t border-warmBorder py-6">
-          <h2 className="text-xl font-semibold text-ink">혜택 이용 조건 확인하기</h2>
-          <p className="mt-3 max-w-[70ch] text-[15px] leading-7 text-grey06">
-            {guide.steps.find((step) => step.id === 'discount-vs-points')?.body}
-          </p>
+          )}
           <Link
-            to="/guide"
-            className="mt-4 inline-flex min-h-11 items-center font-semibold text-accentStrong underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            href={benefitsHref}
+            className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accentStrong hover:underline focus-visible:outline-accent"
           >
-            혜택 상세와 공식 안내 확인 방법
+            {carrier.name} 전체 혜택 <TbArrowRight size={16} aria-hidden="true" />
           </Link>
         </section>
+      )}
 
-        <section className="border-t border-warmBorder py-6">
-          <h2 className="text-xl font-semibold tracking-[-0.02em] text-ink">
-            혜택 정보는 결제 전에 한 번 더 확인해 주세요
-          </h2>
-          <p className="mt-3 max-w-[80ch] text-[15px] leading-7 text-grey06">
-            통신사 멤버십 혜택은 기간, 멤버십 등급, 월별 한도, 매장 운영 정책에 따라 바뀔 수
-            있습니다. 잇플레이스에서 제휴처와 조건을 비교한 뒤 실제 이용 시점에는 연결된 통신사 공식
-            혜택 페이지의 최신 안내를 확인하는 것이 안전합니다.
-          </p>
-        </section>
-      </InfoPageShell>
-    </>
+      <section aria-labelledby="membership-sources-heading">
+        <h2 id="membership-sources-heading" className="text-xl font-semibold text-ink">
+          통신사 공식 안내
+        </h2>
+        <p className="mt-2 text-sm leading-6 text-grey06">
+          제휴처가 정해졌다면 공식 안내에서 이용 기간과 제외 조건을 확인하세요.
+        </p>
+        <ul className="mt-4 divide-y divide-warmBorder border-y border-warmBorder">
+          {sourceCarriers.map((item) => (
+            <li key={item.code} className="grid py-3 sm:grid-cols-[8rem_1fr] sm:gap-x-5">
+              <h3 className="self-start pt-2 text-sm font-semibold text-ink">{item.serviceName}</h3>
+              <div>
+                <ul className="flex flex-wrap gap-x-5">
+                  {[
+                    { label: item.sourceLabel, url: item.sourceUrl },
+                    ...(item.additionalSources ?? []),
+                  ].map((source) => (
+                    <li key={source.url}>
+                      <a
+                        href={source.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-accentStrong hover:underline focus-visible:outline-accent"
+                      >
+                        {source.label}
+                        <TbExternalLink aria-hidden="true" size={15} />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mb-1 text-xs text-warmMuted">
+                  공식 링크 확인일 <time dateTime={item.checkedAt}>{item.checkedAt}</time>
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {!carrier && (
+        <Link
+          href={benefitsHref}
+          className="inline-flex min-h-11 items-center gap-2 font-semibold text-accentStrong hover:underline focus-visible:outline-accent"
+        >
+          통신 3사 전체 혜택 보기 <TbArrowRight size={16} aria-hidden="true" />
+        </Link>
+      )}
+    </InfoPageShell>
   );
-};
-
-export default MembershipLandingPage;
+}

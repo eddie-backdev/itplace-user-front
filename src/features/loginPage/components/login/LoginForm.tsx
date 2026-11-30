@@ -179,6 +179,7 @@ const LoginForm = ({
         >
           <button
             type="button"
+            id="login-find-id"
             onClick={onGoToFindId}
             className="min-h-11 rounded-sm px-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
@@ -186,6 +187,7 @@ const LoginForm = ({
           </button>
           <button
             type="button"
+            id="login-find-password"
             onClick={onGoToFindPassword}
             className="min-h-11 rounded-sm px-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >

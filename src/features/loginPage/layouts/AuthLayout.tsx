@@ -112,6 +112,7 @@ const AuthLayout = ({
   const [isOAuthLinking, setIsOAuthLinking] = useState(false);
   const [isOAuthProcessing, setIsOAuthProcessing] = useState(false);
   const hasInitialized = useRef(false);
+  const previousFormStep = useRef(formStep);
   const [returnTo, setReturnTo] = useState(() =>
     getSafeReturnTo(searchParams.get('returnTo') ?? readOAuthReturnTo(readLoginReturnTo()))
   );
@@ -360,6 +361,20 @@ const AuthLayout = ({
     }
   }, [formStep, isOAuthProcessing, isSignupFlow]);
 
+  useEffect(() => {
+    const previous = previousFormStep.current;
+    previousFormStep.current = formStep;
+    if (previous === formStep) return;
+
+    let targetId: string;
+    if (formStep === 'findId') targetId = 'find-id-title';
+    else if (formStep === 'findPassword') targetId = 'find-password-heading';
+    else if (formStep === 'login' && previous === 'findId') targetId = 'login-find-id';
+    else if (formStep === 'login' && previous === 'findPassword') targetId = 'login-find-password';
+    else return;
+    document.getElementById(targetId)?.focus({ preventScroll: true });
+  }, [formStep]);
+
   const signupHeadings: Record<string, string> = {
     signUpAccount: '계정 정보',
     signUpFinal: '회원 정보',
@@ -501,7 +516,8 @@ const AuthLayout = ({
         <section className="text-left" aria-labelledby="find-id-title">
           <h1
             id="find-id-title"
-            className="text-[30px] font-bold leading-9 tracking-[-0.04em] text-ink"
+            tabIndex={-1}
+            className="text-[30px] font-bold leading-9 tracking-[-0.04em] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
           >
             아이디 찾기
           </h1>

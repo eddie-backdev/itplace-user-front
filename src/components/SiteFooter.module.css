@@ -1,86 +1,88 @@
 .footer {
   border-top: 1px solid var(--itplace-color-border);
-  background: var(--itplace-color-surface);
+  background: var(--itplace-color-canvas);
   color: var(--itplace-color-text-secondary);
 }
 
 .layout {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  width: min(1280px, 100%);
-  box-sizing: border-box;
-  margin: 0 auto;
-  padding: 22px 28px 26px;
-  overflow-x: auto;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  column-gap: 24px;
+  width: min(1216px, calc(100% - 56px));
+  margin-inline: auto;
+  padding-block: 8px;
+  padding-inline-end: max(0px, 80px - max(28px, (100vw - 1216px) / 2));
 }
 
-.layout p {
-  flex: none;
+.navigation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.footer .privacyLink {
+  color: var(--itplace-color-ink);
+  font-weight: 600;
+}
+
+.credit {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   margin: 0;
-  color: var(--itplace-color-text-secondary);
   font-size: 12px;
   white-space: nowrap;
 }
 
-.layout nav {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-  white-space: nowrap;
-}
-
-@media (min-width: 761px) and (max-width: 1367px) {
-  :global(.itplace-site-shell[data-benefit-chat-enabled]) .layout {
-    padding-inline-end: 80px;
+@media (hover: hover) and (pointer: fine) {
+  .footer a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }
 
-.layout a {
-  display: inline-flex;
-  flex: none;
-  min-height: 34px;
-  align-items: center;
-  color: var(--itplace-color-text-secondary);
-  font-size: 12px;
-  text-decoration: none;
-}
-
-.layout a:hover {
-  color: var(--itplace-color-accent);
-}
-
-.layout a:focus-visible {
+.footer a:focus-visible {
   outline: 2px solid var(--itplace-color-accent);
   outline-offset: 2px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 899px) {
   .layout {
-    display: grid;
-    align-items: start;
-    gap: 20px;
-    padding: 18px 20px 24px;
-    overflow: visible;
+    width: auto;
+    margin-inline: 20px;
+    padding: 8px 0 6px;
+    column-gap: 16px;
   }
 
-  .layout p {
-    white-space: normal;
+  .navigation {
+    gap: 0 16px;
+  }
+}
+
+@media (max-width: 359px) {
+  .layout {
+    margin-inline: 16px;
   }
 
-  .layout a {
-    min-height: 44px;
-  }
-
-  .layout nav {
-    flex-wrap: wrap;
-    gap: 0 14px;
-    white-space: normal;
+  .navigation {
+    column-gap: 10px;
   }
 
   :global(.itplace-site-shell[data-benefit-chat-enabled]) .layout {
-    padding-inline-end: max(76px, calc(env(safe-area-inset-right, 0px) + 64px));
+    padding-bottom: max(36px, env(safe-area-inset-bottom));
   }
 }

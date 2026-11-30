@@ -17,13 +17,6 @@
   margin-bottom: 32px;
 }
 
-.kicker {
-  margin: 0 0 9px;
-  color: var(--itplace-color-accent);
-  font-size: 13px;
-  font-weight: 650;
-}
-
 .header h1 {
   margin: 0;
   font-size: clamp(26px, 4vw, 36px);
@@ -69,8 +62,7 @@
 }
 
 .appInfo p,
-.desktopQr p,
-.mobileCta p {
+.desktopQr p {
   margin: 5px 0 0;
   color: var(--itplace-color-text-secondary);
   font-size: 13px;
@@ -136,32 +128,23 @@
   letter-spacing: -0.025em;
 }
 
-.install ol {
-  display: grid;
-  gap: 8px;
-  list-style: decimal;
-  margin: 0;
-  padding-left: 22px;
-  color: var(--itplace-color-text-secondary);
-  font-size: 14px;
-  line-height: 1.75;
-}
-
-.install li {
-  padding-left: 3px;
-}
-
 .install > p {
-  margin: 18px 0 0;
+  margin: 0;
   color: var(--itplace-color-text-secondary);
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.7;
 }
 
-.install a {
+.webLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 6px;
   color: var(--itplace-color-accent);
+  font-size: 14px;
   font-weight: 600;
-  text-underline-offset: 3px;
+  text-decoration: none;
 }
 
 .install a:hover {
@@ -204,11 +187,6 @@
     grid-column: 1;
   }
 
-  .mobileCta {
-    display: grid;
-    gap: 6px;
-  }
-
   .downloadButton {
     width: 100%;
   }
@@ -219,9 +197,5 @@
 
   .install {
     margin-top: 30px;
-  }
-
-  .install ol {
-    font-size: 13px;
   }
 }

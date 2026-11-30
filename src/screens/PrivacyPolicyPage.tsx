@@ -1,5 +1,6 @@
 import InfoPageShell from '../components/InfoPageShell';
 import { CONTACT_EMAIL, CONTACT_MAILTO } from '../config/contact';
+import styles from './PrivacyPolicyPage.module.css';
 
 import policy from '../content/privacy-policy.json';
 
@@ -25,12 +26,17 @@ const PrivacyPolicyPage = () => {
         <div className="max-w-[820px] wide:max-w-none">
           <p className="text-sm font-medium text-warmMuted">시행일: {policy.updatedAt}</p>
 
+          <nav aria-label="개인정보 관련 빠른 이동" className={styles.quickLinks}>
+            <a href="#privacy-section-7">개인정보 권리 행사 방법</a>
+            <a href={CONTACT_MAILTO}>이메일로 개인정보 문의하기</a>
+          </nav>
+
           <div className="mt-7 space-y-8">
             {policy.sections.map((section, index) => (
               <section
                 key={section.title}
                 id={`privacy-section-${index + 1}`}
-                className="scroll-mt-6 border-b border-warmBorder pb-7"
+                className={`scroll-mt-6 border-b border-warmBorder pb-7 ${index === 6 ? styles.rights : ''}`}
               >
                 <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink sm:text-xl">
                   {section.title}
@@ -60,7 +66,10 @@ const PrivacyPolicyPage = () => {
             ))}
           </div>
 
-          <section id="privacy-contact" className="scroll-mt-6 border-b border-warmBorder pb-7">
+          <section
+            id="privacy-contact"
+            className={`${styles.contact} scroll-mt-6 border-b border-warmBorder pb-7`}
+          >
             <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink sm:text-xl">
               11. 문의
             </h2>

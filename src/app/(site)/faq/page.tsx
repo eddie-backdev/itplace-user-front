@@ -1,6 +1,7 @@
 import JsonLd from '@/components/JsonLd';
 import { createPageStructuredData } from '@/lib/structuredData';
 import FaqPage from '@/screens/FaqPage';
+import groups from '@/content/membership-faq.json';
 import { createPageMetadata } from '@/lib/metadata';
 
 const pageMetadata = {
@@ -15,7 +16,19 @@ export const metadata = createPageMetadata(pageMetadata);
 export default function Route() {
   return (
     <>
-      <JsonLd data={createPageStructuredData(pageMetadata)} />
+      <JsonLd
+        data={{
+          ...createPageStructuredData(pageMetadata),
+          '@type': 'FAQPage',
+          mainEntity: groups.flatMap(({ items }) =>
+            items.map(({ question, answer }) => ({
+              '@type': 'Question',
+              name: question,
+              acceptedAnswer: { '@type': 'Answer', text: answer },
+            }))
+          ),
+        }}
+      />
       <FaqPage />
     </>
   );

@@ -33,6 +33,14 @@ const MOBILE_APP_TAB_BAR_HEIGHT = 64;
 const MOBILE_MAP_MIN_EXPOSED_HEIGHT = 64;
 const MOBILE_MAP_MAX_EXPOSED_HEIGHT = 200;
 const MOBILE_MAP_CONTROLS_GAP = 12;
+const getSidebarMotionDuration = () => {
+  const duration =
+    getComputedStyle(document.documentElement)
+      .getPropertyValue('--itplace-sidebar-motion-duration')
+      .trim() || '300ms';
+  const value = Number.parseFloat(duration);
+  return duration.endsWith('ms') ? value : duration.endsWith('s') ? value * 1000 : 300;
+};
 const EMPTY_MAP_CLUSTERS: MapCluster[] = [];
 const WIDE_DETAIL_MEDIA_QUERY = '(min-width: 1920px)';
 const subscribeWideDetail = (onChange: () => void) => {
@@ -121,6 +129,8 @@ const MainPageLayout: React.FC = () => {
   const [startY, setStartY] = useState<number>(0); // 드래그 시작 Y 좌표
   const [startHeight, setStartHeight] = useState<number>(0); // 드래그 시작 시 높이
   const [isAnimating, setIsAnimating] = useState(false);
+  const sheetAnimationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const bottomSheetRef = useRef<HTMLDivElement>(null);
   const didDragSheetHandleRef = useRef(false);
   const isMapZoomingRef = useRef(false);
   const hasInitializedMapViewportRef = useRef(false);
@@ -147,6 +157,13 @@ const MainPageLayout: React.FC = () => {
 
   const getMaxHeight = useCallback(() => maxBottomSheetHeight, [maxBottomSheetHeight]);
 
+  const clearSheetAnimationTimer = useCallback(() => {
+    if (sheetAnimationTimerRef.current) clearTimeout(sheetAnimationTimerRef.current);
+    sheetAnimationTimerRef.current = null;
+  }, []);
+
+  useEffect(() => clearSheetAnimationTimer, [clearSheetAnimationTimer]);
+
   const clampBottomSheetHeight = useCallback(
     (height: number) =>
       Math.max(MOBILE_MAP_COLLAPSED_SHEET_HEIGHT, Math.min(maxBottomSheetHeight, height)),
@@ -157,13 +174,17 @@ const MainPageLayout: React.FC = () => {
   const animateTo = useCallback(
     (target: number) => {
       const clampedTarget = clampBottomSheetHeight(target);
-      setIsAnimating(true);
+      clearSheetAnimationTimer();
+      const duration = getSidebarMotionDuration();
+      setIsAnimating(duration > 0);
       setBottomSheetHeight(clampedTarget);
-      setTimeout(() => {
+      if (duration <= 0) return;
+      sheetAnimationTimerRef.current = setTimeout(() => {
         setIsAnimating(false);
-      }, 300);
+        sheetAnimationTimerRef.current = null;
+      }, duration);
     },
-    [clampBottomSheetHeight]
+    [clearSheetAnimationTimer, clampBottomSheetHeight]
   );
 
   // 바텀시트를 초기 상태로 리셋하는 함수
@@ -593,22 +614,32 @@ const MainPageLayout: React.FC = () => {
     };
   }, [isMobile]);
 
-  const handleTouchStart = (e: React.TouchEvent) => {
+  const startSheetGesture = (clientY: number) => {
+    clearSheetAnimationTimer();
+    setIsAnimating(false);
+    const visibleHeight = bottomSheetRef.current?.getBoundingClientRect().height ?? bottomSheetHeight;
     didDragSheetHandleRef.current = false;
     setIsDragging(true);
-    setStartY(e.touches[0].clientY);
-    setStartHeight(bottomSheetHeight);
+    setStartY(clientY);
+    setStartHeight(visibleHeight);
+    setBottomSheetHeight(visibleHeight);
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    startSheetGesture(e.touches[0].clientY);
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
     if (!isDragging) return;
-    const deltaY = startY - e.touches[0].clientY;
+    const currentY = e.touches[0].clientY;
+    const deltaY = startY - currentY;
     if (Math.abs(deltaY) > 4) didDragSheetHandleRef.current = true;
     setBottomSheetHeight(clampBottomSheetHeight(startHeight + deltaY));
   };
 
-  const handleTouchEnd = () => {
+  const handleTouchEnd = (forceSnap = false) => {
     setIsDragging(false);
+    if (!didDragSheetHandleRef.current && !forceSnap) return;
     const snapPoints = getBottomSheetSnapPoints(bottomSheetPreviewHeight, getMaxHeight());
     const closest = snapPoints.reduce((a, b) =>
       Math.abs(b - bottomSheetHeight) < Math.abs(a - bottomSheetHeight) ? b : a
@@ -616,15 +647,7 @@ const MainPageLayout: React.FC = () => {
     animateTo(closest);
   };
 
-  const handleMouseDown = useCallback(
-    (e: React.MouseEvent) => {
-      didDragSheetHandleRef.current = false;
-      setIsDragging(true);
-      setStartY(e.clientY);
-      setStartHeight(bottomSheetHeight);
-    },
-    [bottomSheetHeight]
-  );
+  const handleMouseDown = (e: React.MouseEvent) => startSheetGesture(e.clientY);
 
   const handleMouseMove = useCallback(
     (e: React.MouseEvent) => {
@@ -638,9 +661,10 @@ const MainPageLayout: React.FC = () => {
     [isDragging, startY, startHeight, clampBottomSheetHeight]
   );
 
-  const handleMouseUp = useCallback(() => {
+  const handleMouseUp = useCallback((forceSnap = false) => {
     if (!isDragging) return;
     setIsDragging(false);
+    if (!didDragSheetHandleRef.current && !forceSnap) return;
 
     const snapPoints = getBottomSheetSnapPoints(bottomSheetPreviewHeight, getMaxHeight());
 
@@ -944,6 +968,7 @@ const MainPageLayout: React.FC = () => {
 
               {/* 바텀시트 */}
               <div
+                ref={bottomSheetRef}
                 aria-hidden={isRoadviewOpen}
                 inert={isRoadviewOpen}
                 className={`${isRoadviewOpen ? 'hidden' : 'fixed left-0 right-0 z-[9998] flex flex-col rounded-t-[24px] border-t border-warmBorder bg-warmSurface shadow-[0_-10px_30px_rgba(36,35,33,0.10)]'} ${
@@ -957,9 +982,8 @@ const MainPageLayout: React.FC = () => {
                   overflow: 'hidden',
                 }}
                 onMouseMove={handleMouseMove}
-                onMouseUp={handleMouseUp}
-                onMouseLeave={handleMouseUp}
-                onTouchCancel={handleTouchEnd}
+                onMouseUp={() => handleMouseUp()}
+                onMouseLeave={() => handleMouseUp(true)}
               >
                 {/* 드래그 핸들 */}
                 <button
@@ -972,8 +996,8 @@ const MainPageLayout: React.FC = () => {
                   className="flex h-11 w-full shrink-0 select-none touch-none cursor-grab items-center justify-center gap-2 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--itplace-color-accent)] disabled:cursor-not-allowed"
                   onTouchStart={handleTouchStart}
                   onTouchMove={handleTouchMove}
-                  onTouchEnd={handleTouchEnd}
-                  onTouchCancel={handleTouchEnd}
+                onTouchEnd={() => handleTouchEnd()}
+                onTouchCancel={() => handleTouchEnd(true)}
                   onMouseDown={handleMouseDown}
                 >
                   <div className="h-1 w-9 rounded-full bg-grey03" aria-hidden="true" />

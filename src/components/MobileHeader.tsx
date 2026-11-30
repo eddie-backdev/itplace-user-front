@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { TbMenu2, TbX } from 'react-icons/tb';
 import { useSelector } from 'react-redux';
 import { useNavigate, Link } from '@/lib/navigation';
+import { helpNavigationSections } from '@/config/helpNavigation';
 import { RootState } from '../store';
 import { useClientReady } from '../hooks/useClientReady';
 import { useLocation } from '@/lib/navigation';
@@ -26,15 +27,9 @@ const menus = [
   { label: '회원 정보', path: '/mypage/info', match: '/mypage/info' },
 ];
 
-const supportMenus = [
+const standaloneSupportMenus = [
   { label: '통신사 멤버십', path: '/membership' },
   { label: '서비스 소개', path: '/about' },
-  { label: '혜택 이용 가이드', path: '/guide' },
-  { label: 'FAQ', path: '/faq' },
-  { label: '문의', path: '/contact' },
-  { label: '이용약관', path: '/terms' },
-  { label: '개인정보처리방침', path: '/privacy' },
-  { label: '계정 삭제 안내', path: '/account-deletion' },
 ];
 
 const FOCUSABLE_ELEMENT_SELECTOR = [
@@ -241,12 +236,12 @@ const MobileHeader = ({
               );
             })}
             <li className="border-t border-warmBorder pt-4">
-              <p className="mb-2 px-3 text-xs font-medium text-warmMuted">도움말</p>
               <ul className="space-y-1">
-                {supportMenus.map((menu) => (
+                {standaloneSupportMenus.map((menu) => (
                   <li key={menu.path}>
                     <Link
                       to={menu.path}
+                      aria-current={pathname === menu.path ? 'page' : undefined}
                       className="flex min-h-11 items-center rounded-xl px-3 text-sm text-warmMuted hover:bg-warmCanvas hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                       onClick={closeSidebar}
                     >
@@ -256,6 +251,25 @@ const MobileHeader = ({
                 ))}
               </ul>
             </li>
+            {helpNavigationSections.map((section) => (
+              <li key={section.label}>
+                <h3 className="mb-2 px-3 text-xs font-medium text-warmMuted">{section.label}</h3>
+                <ul className="space-y-1">
+                  {section.links.map((menu) => (
+                    <li key={menu.to}>
+                      <Link
+                        to={menu.to}
+                        aria-current={pathname === menu.to ? 'page' : undefined}
+                        className="flex min-h-11 items-center rounded-xl px-3 text-sm text-warmMuted hover:bg-warmCanvas hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                        onClick={closeSidebar}
+                      >
+                        {menu.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
             <li>
               {!isAuthReady ? (
                 <div
