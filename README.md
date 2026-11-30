@@ -1,6 +1,8 @@
-# ITPLACE User Front Next.js
+# 잇플레이스 사용자 웹
 
-기존 `itplace-user-front`의 화면과 기능을 Next.js 16 App Router로 이전한 사용자 웹 프론트엔드입니다. 공개 혜택·멤버십·제휴처 상세는 서버에서 초기 HTML을 만들고, 지도·검색·인증·즐겨찾기 같은 상호작용은 React Client Component가 이어받습니다.
+통신사 멤버십 혜택과 적용 등급을 검색하고 주변 제휴처를 찾는 잇플레이스 웹입니다. Next.js 16 App Router로 공개 혜택 페이지와 지도·검색·마이페이지를 제공합니다.
+
+[잇플레이스 웹 열기](https://itplace.click/) · [Android 앱 설치](https://play.google.com/store/apps/details?id=com.itplace.userapp) · [기술 블로그](https://tech.itplace.click/)
 
 ## 주요 기능
 
