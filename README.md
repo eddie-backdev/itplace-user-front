@@ -2,8 +2,6 @@
 
 SKT·KT·LG U+ 멤버십 혜택을 비교하고 근처 제휴 매장을 찾는 잇플레이스 사용자 화면입니다.
 
-통신사 멤버십 혜택과 적용 등급을 검색하고 주변 제휴처를 찾는 잇플레이스 웹입니다. Next.js 16 App Router로 공개 혜택 페이지와 지도·검색·마이페이지를 제공합니다.
-
 [잇플레이스 웹 열기](https://itplace.click/) · [Android 앱 설치](https://play.google.com/store/apps/details?id=com.itplace.userapp) · [기술 블로그](https://tech.itplace.click/)
 
 ## 주요 기능
