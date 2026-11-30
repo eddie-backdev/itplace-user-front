@@ -205,6 +205,6 @@ test('SEO fallback 카탈로그는 전체 페이지 검증과 갱신 경로를 �
   assert.match(sitemap, /partnerCatalog\.partners/);
   assert.equal(await exists('scripts/update-partner-catalog.mjs'), true);
 
-  const readme = await readFile('README.md', 'utf8');
-  assert.match(readme, /npm run update:partner-catalog/);
+  const packageJson = JSON.parse(await readFile('package.json', 'utf8'));
+  assert.equal(packageJson.scripts['update:partner-catalog'], 'node scripts/update-partner-catalog.mjs');
 });
