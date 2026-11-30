@@ -43,7 +43,9 @@ import { getLoginHref } from '../features/loginPage/utils/returnTo.mjs';
 import MembershipSelectionDialog from '@/components/membership/MembershipSelectionDialog';
 import PartnerBenefitComparison from './PartnerBenefitComparison';
 import BenefitConditions from '../features/allBenefitsPage/components/BenefitConditions';
+import { getPartnerOrderGuides } from '../features/allBenefitsPage/apis/partnerOrderGuide.mjs';
 import styles from './PartnerBenefitPage.module.css';
+import orderGuideStyles from './PapaJohnsOrderGuide.module.css';
 import { useReferenceData } from '@/components/ReferenceDataProvider';
 import { getCategoryLabel } from '@/utils/referenceData';
 
@@ -75,11 +77,13 @@ const PartnerBenefitPage = ({
   comparisonDetail = null,
   membership,
   membershipOnly = false,
+  relatedStores = [],
 }: {
   initialDetail?: PartnerBenefitDetailResponse | null;
   comparisonDetail?: PartnerBenefitDetailResponse | null;
   membership?: { carrier: CarrierCode; grade?: string };
   membershipOnly?: boolean;
+  relatedStores?: Array<{ storeId: number; storeName: string; address: string; href: string }>;
 }) => {
   const { data: referenceData } = useReferenceData();
   const { partnerId: partnerIdParam, partnerSlug = '' } = useParams<{
@@ -383,6 +387,16 @@ const PartnerBenefitPage = ({
       (selectedBenefit ? getCarrierBenefitDisplayName(selectedBenefit) : '혜택 조건 확인')
     : noGradeHeadline;
   const manualText = selectedBenefit?.manual ?? '';
+  const papaJohnsOrderGuides = detail?.partnerId === 95 && !membershipCarrier && !membershipGrade
+    ? getPartnerOrderGuides(detail.carrierGroups)
+    : [];
+  const papaJohnsSelectedGuide =
+    detail?.partnerId === 95 && (membershipCarrier || membershipGrade) && selectedBenefit && selectedGroup
+      ? getPartnerOrderGuides([{
+          carrier: selectedGroup.carrier,
+          benefits: [selectedBenefit],
+        }])[0] ?? null
+      : null;
   const sourceHref =
     selectedBenefit?.sourceUrl ||
     selectedBenefit?.url ||
@@ -524,11 +538,93 @@ const PartnerBenefitPage = ({
                 </label>
               </section>
 
+              {papaJohnsOrderGuides.length ? (
+                <section className={orderGuideStyles.overview} aria-labelledby="papa-order-routes">
+                  <h2 id="papa-order-routes" className={orderGuideStyles.overviewHeading}>
+                    통신사별 주문 경로
+                  </h2>
+                  <div className={orderGuideStyles.overviewGrid}>
+                    {papaJohnsOrderGuides.map((guide) => (
+                      <article key={guide.carrier} className={orderGuideStyles.carrierGuide}>
+                        <h3 className={orderGuideStyles.carrierHeading}>
+                          {getCarrierLabel(guide.carrier)}
+                        </h3>
+                        {guide.scope ? (
+                          <p className={orderGuideStyles.scope}>
+                            원문 기준: {guide.scope}
+                          </p>
+                        ) : null}
+                        <p className={orderGuideStyles.routeSummary}>
+                          {guide.steps[0]}
+                        </p>
+                        {guide.sourceUrl ? (
+                          <a
+                            className={orderGuideStyles.overviewSource}
+                            href={guide.sourceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            공식 안내 <TbExternalLink aria-hidden="true" />
+                          </a>
+                        ) : null}
+                        {guide.steps.length > 1 ? (
+                          <details className={orderGuideStyles.fullDetails}>
+                            <summary>전체 주문 순서</summary>
+                            <ol className={orderGuideStyles.fullSteps}>
+                              {guide.steps.map((step, index) => (
+                                <li key={`${index}-${step}`} className={orderGuideStyles.fullStep}>
+                                  <span className={orderGuideStyles.number} aria-hidden="true">
+                                    {index + 1}
+                                  </span>
+                                  {step}
+                                </li>
+                              ))}
+                            </ol>
+                          </details>
+                        ) : null}
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+
               <section
                 id={`benefit-${selectedBenefit.benefitId}`}
                 className={styles.contentSection}
                 aria-labelledby="benefit-conditions"
               >
+                {papaJohnsSelectedGuide?.steps.length ? (
+                  <aside className={orderGuideStyles.guide} aria-labelledby="papa-order-guide">
+                    <h2 id="papa-order-guide" className={orderGuideStyles.heading}>
+                      주문 전 확인
+                    </h2>
+                    {papaJohnsSelectedGuide.scope ? (
+                      <p className={orderGuideStyles.scope}>
+                        원문 기준: {papaJohnsSelectedGuide.scope}
+                      </p>
+                    ) : null}
+                    <ol className={orderGuideStyles.fullSteps}>
+                      {papaJohnsSelectedGuide.steps.map((step, index) => (
+                        <li key={`${index}-${step}`} className={orderGuideStyles.fullStep}>
+                          <span className={orderGuideStyles.number} aria-hidden="true">
+                            {index + 1}
+                          </span>
+                          {step}
+                        </li>
+                      ))}
+                    </ol>
+                    {papaJohnsSelectedGuide.sourceUrl ? (
+                      <a
+                        className={orderGuideStyles.source}
+                        href={papaJohnsSelectedGuide.sourceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        통신사 공식 안내 원문 <TbExternalLink aria-hidden="true" />
+                      </a>
+                    ) : null}
+                  </aside>
+                ) : null}
                 <h2 id="benefit-conditions">이용 조건</h2>
                 <BenefitConditions
                   conditions={selectedBenefit.conditions}
@@ -582,8 +678,20 @@ const PartnerBenefitPage = ({
                 <section className={styles.contentSection} aria-labelledby="related-stores">
                   <h2 id="related-stores">관련 매장</h2>
                   <p className={styles.relatedDescription}>
-                    {detail.partnerName} 매장 위치를 확인할 수 있어요.
+                    강남역·홍대입구역 주변 공개 매장 미리보기예요. 매장 상세에서 주소와 위치를 확인할 수 있어요.
                   </p>
+                  {relatedStores.length > 0 ? (
+                    <ul className={styles.relatedStoreList} aria-label={`${detail.partnerName} 매장 목록`}>
+                      {relatedStores.map((store) => (
+                        <li key={store.storeId}>
+                          <Link to={store.href} className={styles.relatedStoreLink}>
+                            <span>{store.storeName}</span>
+                            <span>{store.address}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                   <NearbyStoresButton
                     partner={{
                       partnerId: detail.partnerId,

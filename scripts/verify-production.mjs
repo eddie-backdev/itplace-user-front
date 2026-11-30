@@ -404,7 +404,16 @@ const assertHomeSelection = (
   assert.match(content, new RegExp(`name="grade" value="${selectedGrade}"`));
   const intro = content.match(/<section(?=[^>]*aria-labelledby="home-title")[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
   assert.ok(intro, '홈 소개 영역이 SSR에 있어야 합니다');
-  assert.doesNotMatch(plainText(intro), /변경/);
+  const introParagraph = intro.match(/<p[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? '';
+  assert.match(introParagraph, /<a[^>]+href="\/membership\/skt"[^>]*>SKT<\/a>/);
+  assert.match(introParagraph, /<a[^>]+href="\/membership\/kt"[^>]*>KT<\/a>/);
+  assert.match(introParagraph, /<a[^>]+href="\/membership\/lguplus"[^>]*>LG U\+<\/a>/);
+  const introText = introParagraph.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  assert.ok(
+    introText.includes('잇플레이스(ITPLACE)에서 SKT·KT·LG U+ 멤버십 할인과 내 주변 제휴 매장을 찾아보세요.'),
+    '태그 제거 후에도 기존 소개 문장이 유지되어야 합니다'
+  );
+  assert.doesNotMatch(introText, /변경/);
 };
 const assertHomeListCalls = (
   requests,
@@ -540,9 +549,14 @@ const runChecks = async (origin, mockApi) => {
   );
   const rootContent = mainContent(rootHtml);
   assert.match(rootContent, /통신사 멤버십 혜택, 어디에서 쓰고 싶으세요\?/);
-  assert.match(
-    plainText(rootContent),
-    /잇플레이스\(ITPLACE\)에서 SKT·KT·LG U\+ 멤버십 할인과 내 주변 제휴 매장을 찾아보세요\./
+  const rootIntro = rootContent.match(/<section(?=[^>]*aria-labelledby="home-title")[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
+  const rootIntroParagraph = rootIntro.match(/<p[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? '';
+  assert.match(rootIntroParagraph, /<a[^>]+href="\/membership\/skt"[^>]*>SKT<\/a>/);
+  assert.match(rootIntroParagraph, /<a[^>]+href="\/membership\/kt"[^>]*>KT<\/a>/);
+  assert.match(rootIntroParagraph, /<a[^>]+href="\/membership\/lguplus"[^>]*>LG U\+<\/a>/);
+  assert.equal(
+    rootIntroParagraph.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(),
+    '잇플레이스(ITPLACE)에서 SKT·KT·LG U+ 멤버십 할인과 내 주변 제휴 매장을 찾아보세요.'
   );
   assert.match(
     rootContent,

@@ -39,6 +39,16 @@
   font-size: 13px;
   line-height: 1.6;
 }
+.carrierLink {
+  border-radius: 2px;
+  color: var(--itplace-color-accent, #6154d9);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.carrierLink:focus-visible {
+  outline: 2px solid var(--itplace-color-accent, #6154d9);
+  outline-offset: 3px;
+}
 .searchForm {
   display: flex;
   min-width: 0;

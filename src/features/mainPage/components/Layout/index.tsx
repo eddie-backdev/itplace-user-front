@@ -19,6 +19,7 @@ import styles from './Layout.module.css';
 import { useLocation, useSearchParams } from '@/lib/navigation';
 import { useLayoutEffect } from 'react';
 import { useResponsive } from '../../../../hooks/useResponsive';
+import { getStoreRegion } from '@/data/storeRegions';
 import { disableScroll, enableScroll } from '../../../../utils/scrollLock';
 import {
   getKakaoMapSdkStatus,
@@ -71,6 +72,9 @@ const getBottomSheetSnapPoints = (previewHeight: number, maxHeight: number) =>
  */
 
 const MainPageLayout: React.FC = () => {
+  const [routeSearchParams] = useSearchParams();
+  const regionSlug = routeSearchParams.get('region');
+  const region = getStoreRegion(regionSlug ?? '');
   const { data: referenceData } = useReferenceData();
   const categories = toCategoryOptions(referenceData);
   const [isMapUnavailable, setIsMapUnavailable] = useState(
@@ -131,7 +135,6 @@ const MainPageLayout: React.FC = () => {
   const [detailContainer, setDetailContainer] = useState<HTMLDivElement | null>(null);
 
   const location = useLocation();
-  const [routeSearchParams] = useSearchParams();
   const recoverySearchQuery =
     searchQuery.trim() ||
     (!hasEditedSearchQueryRef.current ? routeSearchParams.get('search')?.trim() : '') ||
@@ -181,9 +184,10 @@ const MainPageLayout: React.FC = () => {
   // 지도 관련 상태
   const [currentMapLevel, setCurrentMapLevel] = useState<number>(4); // 지도 확대/축소 레벨
   const [currentMapCenter, setCurrentMapCenter] = useState<{ lat: number; lng: number } | null>(
-    null
+    region ? { lat: region.latitude, lng: region.longitude } : null
   ); // 현재 지도 중심 좌표
   const [mapMoveTarget, setMapMoveTarget] = useState<{ lat: number; lng: number } | null>(null);
+  const previousRegionSlugRef = useRef(regionSlug);
   const mapMoveCenterLocation = useMemo(
     () => (mapMoveTarget ? { latitude: mapMoveTarget.lat, longitude: mapMoveTarget.lng } : null),
     [mapMoveTarget]
@@ -209,6 +213,16 @@ const MainPageLayout: React.FC = () => {
     cancelMapViewportRequest, // 줌 전환 전에 이전 viewport 요청 무효화
     clearPlatforms, // 플랫폼 데이터 즉시 초기화
   } = useStoreData(currentMapCenter);
+  useEffect(() => {
+    if (previousRegionSlugRef.current === regionSlug) return;
+    previousRegionSlugRef.current = regionSlug;
+    const center = region
+      ? { lat: region.latitude, lng: region.longitude }
+      : userCoords;
+    setCurrentMapCenter(center);
+    setMapMoveTarget(center);
+  }, [region, regionSlug, userCoords]);
+
   const initialMapCenterLocation = useMemo(() => {
     const center = currentMapCenter ?? userCoords;
     return center ? { latitude: center.lat, longitude: center.lng } : null;

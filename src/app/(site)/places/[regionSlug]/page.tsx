@@ -68,6 +68,7 @@ export default async function StoreRegionPage({ params }: Props) {
       <nav aria-label="현재 위치" className="mb-7 text-sm text-warmMuted"><Link href="/places" className="rounded-sm hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">지역별 매장</Link><span className="mx-2" aria-hidden="true">/</span>{region.name}</nav>
       <h1 className="text-3xl font-bold text-ink max-md:text-2xl">{region.name} 주변 멤버십 제휴 매장</h1>
       <p className="mt-3 max-w-2xl leading-7 text-warmMuted">{region.name} 중심 좌표에서 반경 {(region.radiusMeters / 1000).toFixed(1)}km 안의 현재 검색 결과입니다. 매장까지 거리는 중심점 기준 직선거리이며 도보 이동 거리가 아닙니다. 목록에서 매장을 선택하면 주소와 지도 위치를 확인할 수 있습니다. 검색 범위는 행정구역 경계와 다르며, 매장 정보는 제휴사 목록에 따라 달라질 수 있습니다.</p>
+      <Link href={`/map?region=${region.slug}`} className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-accent px-5 font-semibold text-white hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">{region.name} 중심으로 지도에서 보기</Link>
       <h2 className="mt-7 text-xl font-bold text-ink">검색된 매장</h2>
       {entries.length ? (
         <ul className="mt-7 grid max-w-4xl gap-3 sm:grid-cols-2">
@@ -85,7 +86,7 @@ export default async function StoreRegionPage({ params }: Props) {
         </ul>
       ) : <p className="mt-4 rounded-xl border border-warmBorder bg-warmSurface p-5 text-warmMuted">현재 이 검색 범위에서 표시할 제휴 매장이 없습니다.</p>}
       {entries.some(({ carriers }) => carriers.length > 0) && <p className="mt-4 max-w-4xl text-sm leading-6 text-warmMuted">표시된 통신사는 등록된 혜택 정보의 기준입니다. 개별 매장의 혜택 적용 여부나 이용 가능 여부를 보장하지 않으므로 제휴사 공식 안내를 확인해 주세요.</p>}
-      {batch.hasMore && <p className="mt-4 text-sm text-warmMuted">매장 목록을 20곳까지 표시했습니다. 더 많은 결과는 <Link href="/map" className="rounded-sm text-accent underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">지도에서 검색</Link>하세요.</p>}
+      {batch.hasMore && <p className="mt-4 text-sm text-warmMuted">매장 목록을 20곳까지 표시했습니다. 지도에서 더 많은 결과를 확인할 수 있습니다.</p>}
       <JsonLd data={[
         {
         '@context': 'https://schema.org', '@type': 'ItemList', name: `${region.name} 주변 멤버십 제휴 매장`,

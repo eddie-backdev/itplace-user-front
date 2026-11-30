@@ -8,6 +8,8 @@ import { getBenefitMembershipFilter, getCarrierLabel } from '@/utils/membership'
 import { getPublicReferenceData } from '@/server/userApi';
 import { getCarrierBenefitDisplayName } from '@/features/allBenefitsPage/apis/allBenefitsApi';
 import { createPartnerSlug } from '@/utils/partnerSeo';
+import { getPartnerStorePreviews } from '@/server/storeApi';
+import { getStorePath } from '@/utils/storeSeo';
 
 type PartnerPageProps = {
   params: Promise<{ partnerId: string; partnerSlug: string }>;
@@ -88,8 +90,12 @@ export async function generateMetadata({
   }
 
   return createPageMetadata({
-    title: `${partnerName} 통신사 멤버십 혜택 | 잇플레이스`,
-    description: getPartnerDescription(partnerName, comparisonResult.data?.carrierGroups),
+    title: numericPartnerId === 95
+      ? `${partnerName} 통신사 멤버십 혜택·주문 방법 | 잇플레이스`
+      : `${partnerName} 통신사 멤버십 혜택 | 잇플레이스`,
+    description: numericPartnerId === 95
+      ? `${getPartnerDescription(partnerName, comparisonResult.data?.carrierGroups)} 주문 전 이용 조건과 통신사 공식 안내를 함께 확인하세요.`
+      : getPartnerDescription(partnerName, comparisonResult.data?.carrierGroups),
     path: `/benefits/partners/${canonicalId}/${canonicalSlug}`,
     image: canonicalDetail?.image ?? undefined,
     noIndex: result.status !== 'success',
@@ -102,9 +108,13 @@ export default async function PartnerBenefitRoute({ params, searchParams }: Part
   const { membership, membershipOnly } = await readPartnerQuery(searchParams);
   if (!Number.isInteger(numericPartnerId) || numericPartnerId <= 0) notFound();
 
-  const [result, comparisonResult] = await Promise.all([
+  const relatedStoresPromise = [12, 17].includes(numericPartnerId)
+    ? getPartnerStorePreviews(numericPartnerId)
+    : Promise.resolve(null);
+  const [result, comparisonResult, storeResult] = await Promise.all([
     getPublicPartnerBenefitDetailResult(numericPartnerId, membership?.carrier, membership?.grade),
     getPublicPartnerBenefitDetailResult(numericPartnerId),
+    relatedStoresPromise,
   ]);
   if (result.status === 'not-found' && comparisonResult.status === 'not-found') notFound();
 
@@ -180,6 +190,12 @@ export default async function PartnerBenefitRoute({ params, searchParams }: Part
         comparisonDetail={comparisonDetail}
         membership={membership}
         membershipOnly={membershipOnly}
+        relatedStores={storeResult?.status === 'success' ? storeResult.data.map((store) => ({
+          storeId: store.storeId,
+          storeName: store.storeName,
+          address: store.roadAddress?.trim() || store.address?.trim() || '',
+          href: getStorePath(store.storeId, store.storeName),
+        })) : []}
       />
     </>
   );

@@ -1,4 +1,6 @@
 import 'server-only';
+import { storeRegions } from '@/data/storeRegions';
+import { selectPartnerStorePreviews } from './partnerStorePreviewSelection.mjs';
 
 export type StoreSeoDetail = {
   store: {
@@ -77,11 +79,17 @@ const isStorePreviewBatch = (value: unknown): value is StorePreviewBatch => {
           && (item.carrier === undefined || item.carrier === null || typeof item.carrier === 'string')))));
 };
 
-const getPublicData = async <T>(path: string, isData: (value: unknown) => value is T): Promise<StoreFetchResult<T>> => {
+const getPublicData = async <T>(
+  path: string,
+  isData: (value: unknown) => value is T,
+  revalidateSeconds = 0
+): Promise<StoreFetchResult<T>> => {
   try {
     const response = await fetch(new URL(path, apiBaseUrl), {
       headers: { Accept: 'application/json' },
-      cache: 'no-store',
+      ...(revalidateSeconds > 0
+        ? { next: { revalidate: revalidateSeconds } }
+        : { cache: 'no-store' as const }),
       signal: AbortSignal.timeout(5000),
     });
     if (response.status === 404) return { status: 'not-found', data: null };
@@ -101,14 +109,25 @@ export const getStoreSeoDetail = (storeId: number) => {
   return getPublicData<StoreSeoDetail>(`/api/v1/maps/stores/${storeId}`, isStoreSeoDetail);
 };
 
-export const getNearbyStorePreviewBatch = (lat: number, lng: number, radiusMeters = 2500) => {
+export const getNearbyStorePreviewBatch = (lat: number, lng: number, radiusMeters = 2500, revalidateSeconds = 0) => {
   const params = new URLSearchParams({
     lat: String(lat), lng: String(lng), radiusMeters: String(radiusMeters),
     userLat: String(lat), userLng: String(lng),
     pageSize: '20', afterStoreId: '0',
   });
-  return getPublicData<StorePreviewBatch>(`/api/v1/maps/nearby/previews/compact/page?${params}`, isStorePreviewBatch).then(
+  return getPublicData<StorePreviewBatch>(`/api/v1/maps/nearby/previews/compact/page?${params}`, isStorePreviewBatch, revalidateSeconds).then(
     (result): StoreFetchResult<StorePreviewBatch> =>
       result.status === 'not-found' ? { status: 'unavailable', data: null } : result
   );
+};
+
+/** Public, address-bearing stores already included in the curated region previews. */
+export const getPartnerStorePreviews = async (partnerId: number) => {
+  if (![12, 17].includes(partnerId)) {
+    return { status: 'not-found', data: [] } as const;
+  }
+  const results = await Promise.all(storeRegions.map((region) =>
+    getNearbyStorePreviewBatch(region.latitude, region.longitude, region.radiusMeters, 300)
+  ));
+  return selectPartnerStorePreviews(results, partnerId, 6);
 };

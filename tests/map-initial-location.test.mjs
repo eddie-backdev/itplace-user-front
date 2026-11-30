@@ -68,9 +68,9 @@ const loadStoreHook = (mocks) => {
     return value;
   }, exports);
 
-  const render = () => {
+  const render = (mapCenter) => {
     hookIndex = 0;
-    return exports.useStoreData();
+    return exports.useStoreData(mapCenter);
   };
   const result = render();
   return { result, effects, render };
@@ -144,6 +144,7 @@ test('initial location status changes as soon as delayed geolocation supplies re
   await flush();
   assert.equal(hook.render().initialLocationStatus, 'located');
   assert.deepEqual(hook.render().userCoords, coords);
+  assert.deepEqual(hook.render({ lat: 37.4979, lng: 127.0276 }).userCoords, coords);
   assert.deepEqual(requestedStoreParams, {
     lat: coords.lat,
     lng: coords.lng,
