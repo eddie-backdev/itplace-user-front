@@ -63,13 +63,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const staticEntries: MetadataRoute.Sitemap = [...staticPaths, ...storeRegions.map((region) => `/places/${region.slug}`)].map((path) => ({
     url: `${SITE_ORIGIN}${path}`,
-    changeFrequency: path === '/' || path === '/benefits' ? 'daily' : 'monthly',
-    priority: path === '/' ? 1 : path === '/benefits' || path === '/map' ? 0.9 : 0.7,
   }));
   const partnerEntries: MetadataRoute.Sitemap = [...partnersById.values()].map((partner) => ({
     url: `${SITE_ORIGIN}${getPartnerBenefitPath(partner.partnerId, partner.partnerName)}`,
-    changeFrequency: 'weekly',
-    priority: 0.8,
   }));
 
   const regionalBatches = await regionalBatchesPromise;
@@ -86,8 +82,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   });
   const storeEntries: MetadataRoute.Sitemap = [...storesById.values()].map((store) => ({
     url: `${SITE_ORIGIN}${getStorePath(store.storeId, store.storeName)}`,
-    changeFrequency: 'monthly',
-    priority: 0.6,
   }));
 
   return [...staticEntries, ...partnerEntries, ...storeEntries];
