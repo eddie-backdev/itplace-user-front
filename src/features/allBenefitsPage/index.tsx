@@ -9,6 +9,7 @@ import type { RootState } from '@/store';
 import { useClientReady } from '@/hooks/useClientReady';
 import SafeImage from '@/components/SafeImage';
 import MobileHeader from '@/components/MobileHeader';
+import GoogleAdsense from '@/components/GoogleAdsense';
 import MobileAppEntryLink from '@/components/MobileAppEntryLink';
 import MembershipSelectionDialog from '@/components/membership/MembershipSelectionDialog';
 import BenefitExplorerCard from './components/BenefitExplorerCard';
@@ -977,6 +978,12 @@ export default function AllBenefitsLayout({
             </div>
           </div>
         </section>
+        {dataIsForCurrentQuery &&
+        queryStatus === 'ready' &&
+        partners.length > 0 &&
+        !membershipOnly ? (
+          <GoogleAdsense />
+        ) : null}
       </div>
       <MembershipSelectionDialog
         isOpen={isMembershipDialogOpen}
