@@ -9,6 +9,7 @@ import { Link, useLocation, useNavigate, useParams } from '@/lib/navigation';
 import { TbChevronDown, TbExternalLink, TbMapPin, TbStar, TbStarFilled } from 'react-icons/tb';
 import NoResult from '../components/NoResult';
 import SafeImage from '../components/SafeImage';
+import GoogleAdsense from '@/components/GoogleAdsense';
 import NearbyStoresButton from '../features/allBenefitsPage/components/NearbyStoresButton';
 import SiteFooter from '../components/SiteFooter';
 import { showToast } from '../utils/toast';
@@ -768,6 +769,11 @@ const PartnerBenefitPage = ({
           </div>
         ) : null}
       </div>
+      {!membershipOnly && status === 'ready' && detail && selectedGroup && selectedBenefit ? (
+        <div className="workspace-container">
+          <GoogleAdsense />
+        </div>
+      ) : null}
       <MembershipSelectionDialog
         isOpen={isMembershipDialogOpen}
         carrier={dialogCarrier}

@@ -1,0 +1,2 @@
+export const ADSENSE_PUBLISHER_ID = 'ca-pub-4461526272501765';
+export const ADSENSE_MAIN_AD_SLOT_ID = '3836132097';

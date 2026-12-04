@@ -385,6 +385,60 @@ const assertRedirect = async (origin, path, status, destination) => {
 };
 
 const withoutScripts = (html) => html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+const headScriptTags = (html) => {
+  const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? '';
+  return [...head.matchAll(/<script\b[^>]*>/gi)].map(([tag]) => tag);
+};
+const getAdsensePublisher = (html, context) => {
+  const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? '';
+  const publisher = head.match(/<meta\b(?=[^>]*(?:^|\s)name=["']google-adsense-account["'])[^>]*(?:^|\s)content=["'](ca-pub-\d+)["'][^>]*>/i)?.[1];
+  assert.ok(publisher, `${context}: AdSense publisher meta가 있어야 합니다`);
+  return publisher;
+};
+const adsenseScriptTags = (html) =>
+  headScriptTags(html).filter((tag) => /(?:^|\s)src=["'][^"']*adsbygoogle\.js(?:\?[^"']*)?["']/i.test(tag));
+const assertAdsenseLoader = (html, context) => {
+  const publisher = getAdsensePublisher(html, context);
+  const scripts = adsenseScriptTags(html);
+  assert.equal(scripts.length, 1, `${context}: head에 실제 adsbygoogle.js script가 하나 있어야 합니다`);
+  const [script] = scripts;
+  const source = script.match(/(?:^|\s)src=["']([^"']+)["']/i)?.[1] ?? '';
+  const scriptUrl = new URL(source);
+  assert.equal(scriptUrl.origin, 'https://pagead2.googlesyndication.com', `${context}: AdSense script 출처`);
+  assert.equal(scriptUrl.pathname, '/pagead/js/adsbygoogle.js', `${context}: AdSense script 경로`);
+  assert.equal(scriptUrl.searchParams.get('client'), publisher, `${context}: publisher가 meta와 일치해야 합니다`);
+  assert.match(script, /(?:^|\s)async(?:\s|>|=)/i, `${context}: AdSense script는 async여야 합니다`);
+  assert.match(script, /(?:^|\s)crossorigin=["']anonymous["']/i, `${context}: crossorigin은 anonymous여야 합니다`);
+};
+const adSlotTags = (html) => {
+  const body = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? '';
+  const renderedBody = withoutScripts(body);
+  return [...renderedBody.matchAll(/<ins\b[^>]*>/gi)]
+    .map(([tag]) => tag)
+    .filter((tag) => /(?:^|\s)class=["'][^"']*\badsbygoogle\b[^"']*["']/i.test(tag));
+};
+const assertManualAdSlot = (html, context, afterText) => {
+  const publisher = getAdsensePublisher(html, context);
+  const slots = adSlotTags(html);
+  assert.equal(slots.length, 1, `${context}: 수동 AdSense 슬롯이 하나 있어야 합니다`);
+  const [slot] = slots;
+  const client = slot.match(/(?:^|\s)data-ad-client=["']([^"']+)["']/i)?.[1];
+  const unitId = slot.match(/(?:^|\s)data-ad-slot=["']([^"']+)["']/i)?.[1] ?? '';
+  assert.equal(client, publisher, `${context}: 슬롯 publisher가 meta와 일치해야 합니다`);
+  assert.match(unitId, /^\d{10}$/, `${context}: 광고 단위 ID는 10자리여야 합니다`);
+  assert.equal(unitId, '3836132097', `${context}: 메인 광고 단위 ID`);
+  if (afterText) {
+    const body = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? '';
+    const renderedBody = withoutScripts(body);
+    assert.ok(renderedBody.lastIndexOf(afterText) < renderedBody.indexOf(slot), `${context}: 광고는 마지막 혜택 뒤에 있어야 합니다`);
+  }
+};
+const assertNoAdsense = (html, context) => {
+  assert.equal(adsenseScriptTags(html).length, 0, `${context}: AdSense script가 없어야 합니다`);
+  assert.equal(adSlotTags(html).length, 0, `${context}: AdSense 슬롯이 없어야 합니다`);
+};
+const assertNoManualAdSlot = (html, context) =>
+  assert.equal(adSlotTags(html).length, 0, `${context}: AdSense 슬롯이 없어야 합니다`);
 const mainContent = (html) =>
   withoutScripts(html).match(/<main\b[^>]*>[\s\S]*?<\/main>/i)?.[0] ?? '';
 const plainText = (html) =>
@@ -572,8 +626,8 @@ const runChecks = async (origin, mockApi) => {
   assertAllHomePreviews(rootContent);
   assert.doesNotMatch(rootHtml, /cafe-scene\.png/, '홈 SSR에서 대표 카페 사진을 사용하지 않아야 합니다');
   assert.match(rootHtml, /<footer\b/);
-  assert.match(rootHtml, /name="google-adsense-account"/);
-  assert.doesNotMatch(rootHtml, /adsbygoogle\.js/);
+  assertAdsenseLoader(rootHtml, '홈');
+  assertManualAdSlot(rootHtml, '홈', 'SKT 인기 9');
 
   for (const path of [
     '/login',
@@ -604,6 +658,7 @@ const runChecks = async (origin, mockApi) => {
     '/mypage/favorites',
   ]) {
     const html = path === '/' ? rootHtml : await (await fetch(`${origin}${path}`)).text();
+    if (path === '/map') assertNoAdsense(html, path);
     const navigation =
       withoutScripts(html).match(/<nav(?=[^>]*aria-label="주요 메뉴")[^>]*>[\s\S]*?<\/nav>/g) ?? [];
     assert.equal(navigation.length, 1, `${path}에 공통 주요 메뉴가 하나 있어야 합니다`);
@@ -751,6 +806,8 @@ const runChecks = async (origin, mockApi) => {
   );
   assert.match(benefitsHtml, /"@type":"CollectionPage"/);
   assert.match(benefitsHtml, /https:\/\/itplace\.click\/benefits/);
+  assertAdsenseLoader(benefitsHtml, '/benefits');
+  assertManualAdSlot(benefitsHtml, '/benefits', '스타벅스');
 
   const gradeRequestsBefore = mockApi.requests.length;
   const gradeResponse = await fetch(`${origin}/benefits?carrier=SKT&grade=SKT_VIP`);
@@ -769,6 +826,8 @@ const runChecks = async (origin, mockApi) => {
     /href="\/benefits\/partners\/286\/[^\"]+\?carrier=SKT&amp;grade=SKT_VIP"/
   );
   assert.doesNotMatch(gradeContent, /membership=mine/);
+  assertAdsenseLoader(gradeHtml, '/benefits 등급 결과');
+  assertManualAdSlot(gradeHtml, '/benefits 등급 결과', 'SKT VIP 등급 테스트 제휴처');
   const gradeListRequest = mockApi.requests
     .slice(gradeRequestsBefore)
     .find((url) => url.pathname === '/api/v1/benefits/partners');
@@ -824,6 +883,8 @@ const runChecks = async (origin, mockApi) => {
   assert.match(plainText(mainContent(partnerHtml)), /매장에서 멤버십 바코드를 제시하세요/);
   assert.equal(countOccurrences(partnerHtml, 'id="benefit-502"'), 1);
   assert.equal(partnerHtml.includes('<script type="application/ld+json">'), true);
+  assertAdsenseLoader(partnerHtml, '/benefits/partners/');
+  assertManualAdSlot(partnerHtml, '/benefits/partners/', 'id="benefit-502"');
 
   const guestGradeDetailResponse = await fetch(
     `${origin}${canonicalPartnerPath}?carrier=SKT&grade=SKT_VIP`
@@ -831,6 +892,8 @@ const runChecks = async (origin, mockApi) => {
   const guestGradeDetailHtml = await guestGradeDetailResponse.text();
   assert.equal(guestGradeDetailResponse.status, 200);
   assert.ok(plainText(mainContent(guestGradeDetailHtml)).includes('VIP 전용 테스트 혜택'));
+  assertAdsenseLoader(guestGradeDetailHtml, '/benefits/partners/ 등급 결과');
+  assertManualAdSlot(guestGradeDetailHtml, '/benefits/partners/ 등급 결과', 'id="benefit-502"');
   assert.match(
     mainContent(guestGradeDetailHtml),
     /href="\/benefits\?carrier=SKT&amp;grade=SKT_VIP"[^>]*>[\s\S]*?혜택찾기/
@@ -843,6 +906,7 @@ const runChecks = async (origin, mockApi) => {
   const filteredHtml = await filteredResponse.text();
   assert.equal(filteredResponse.status, 200);
   assert.match(filteredResponse.headers.get('cache-control') ?? '', /private|no-store/);
+  assertNoAdsense(filteredHtml, '비공개 제휴처 멤버십 결과');
   const filteredContent = mainContent(filteredHtml);
   assert.ok(plainText(filteredContent).includes('VIP 전용 테스트 혜택'));
   assert.doesNotMatch(plainText(filteredContent), /내부용 혜택명/);
@@ -855,10 +919,12 @@ const runChecks = async (origin, mockApi) => {
     await fetch(`${origin}${canonicalPartnerPath}?carrier=SKT&grade=SKT_GOLD`)
   ).text();
   assert.match(emptyHtml, /선택한 등급의 혜택을 찾지 못했어요/);
+  assertNoManualAdSlot(emptyHtml, '빈 제휴처 등급 결과');
   const invalidGradeHtml = await (
     await fetch(`${origin}${canonicalPartnerPath}?carrier=SKT&grade=KT_VIP`)
   ).text();
   assert.equal(countOccurrences(invalidGradeHtml, 'id="benefit-502"'), 1);
+  assertManualAdSlot(invalidGradeHtml, '잘못된 등급 입력의 공개 혜택 fallback', 'id="benefit-502"');
   const filteredRedirect = await assertRedirect(
     origin,
     '/benefits/partners/0284/wrong?carrier=SKT&grade=SKT_VIP&membership=mine',
@@ -878,6 +944,7 @@ const runChecks = async (origin, mockApi) => {
   assert.equal(guestFilteredRedirect.searchParams.has('membership'), false);
   const personalListHtml = await (await fetch(`${origin}/benefits?membership=mine`)).text();
   assert.doesNotMatch(personalListHtml, /스타벅스/);
+  assertNoAdsense(personalListHtml, '/benefits?membership=mine');
   assert.doesNotMatch(rootHtml, /aria-label="질문형 AI 추천 열기"/);
 
   await assertRedirect(origin, '/benefits/partners/0284/wrong', 308, canonicalPartnerPath);
@@ -914,18 +981,23 @@ const runChecks = async (origin, mockApi) => {
     headers: { 'user-agent': 'Googlebot' },
   });
   assert.equal(missingPartnerResponse.status, 404);
-  assert.match(await missingPartnerResponse.text(), /페이지를 찾을 수 없습니다/);
+  const missingPartnerHtml = await missingPartnerResponse.text();
+  assert.match(missingPartnerHtml, /페이지를 찾을 수 없습니다/);
+  assertNoAdsense(missingPartnerHtml, '없는 제휴처 404');
 
   const missingRouteResponse = await fetch(`${origin}/definitely-missing`);
   assert.equal(missingRouteResponse.status, 404);
   const missingRouteHtml = await missingRouteResponse.text();
+  assertNoAdsense(missingRouteHtml, '404 경로');
   assert.match(missingRouteHtml, /페이지를 찾을 수 없습니다/);
   assert.match(missingRouteHtml, /noindex/);
   assert.doesNotMatch(missingRouteHtml, /rel="canonical"/);
 
   const missingMembershipResponse = await fetch(`${origin}/membership/unknown`);
   assert.equal(missingMembershipResponse.status, 404);
-  assert.match(await missingMembershipResponse.text(), /페이지를 찾을 수 없습니다/);
+  const missingMembershipHtml = await missingMembershipResponse.text();
+  assert.match(missingMembershipHtml, /페이지를 찾을 수 없습니다/);
+  assertNoAdsense(missingMembershipHtml, '없는 멤버십 경로 404');
 
   await assertRedirect(origin, '/main', 308, '/');
   const overviewResponse = await fetch(`${origin}/mypage`, { redirect: 'manual' });
@@ -945,19 +1017,65 @@ const runChecks = async (origin, mockApi) => {
   for (const privatePath of ['/login', '/mypage', '/mypage/info', '/oauth/callback/kakao']) {
     const html = await (await fetch(`${origin}${privatePath}`)).text();
     assert.match(html, /content="noindex, follow"/);
-    assert.doesNotMatch(html, /adsbygoogle\.js/);
+    assertNoAdsense(html, privatePath);
   }
 
+  const sitemapRequestsBefore = mockApi.requests.length;
   const sitemapResponse = await fetch(`${origin}/sitemap.xml`);
   const sitemapXml = await sitemapResponse.text();
   assert.equal(sitemapResponse.status, 200);
-  assert.match(sitemapXml, /benefits\/partners\/284\//);
+  assert.match(sitemapResponse.headers.get('content-type') ?? '', /^application\/xml\b/i);
+  const sitemapLocs = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc);
+  assert.ok(sitemapLocs.length > 0, 'sitemap에 loc 항목이 있어야 합니다');
+  assert.equal(new Set(sitemapLocs).size, sitemapLocs.length, 'sitemap loc는 중복되면 안 됩니다');
+  assert.doesNotMatch(sitemapXml, /<changefreq\b/i, 'sitemap에 changefreq를 만들지 않아야 합니다');
+  assert.doesNotMatch(sitemapXml, /<lastmod\b/i, '근거 없는 lastmod 날짜를 만들지 않아야 합니다');
+  const priorityEntries = [...sitemapXml.matchAll(/<url>([\s\S]*?)<\/url>/g)]
+    .map(([, entry]) => entry)
+    .filter((entry) => /<priority>/.test(entry));
+  assert.equal(priorityEntries.length, 1, 'priority는 홈페이지 항목에만 있어야 합니다');
+  assert.match(priorityEntries[0], /<loc>https:\/\/itplace\.click\/<\/loc>[\s\S]*<priority>1(?:\.0)?<\/priority>/);
+  const mockPartnerLoc = sitemapLocs.filter((loc) => loc.includes('/benefits/partners/284/'));
+  assert.equal(mockPartnerLoc.length, 1, 'mock 한국어 제휴처 loc가 하나 있어야 합니다');
+  assert.equal(
+    mockPartnerLoc[0],
+    `https://itplace.click/benefits/partners/284/${encodeURIComponent('스타벅스')}`
+  );
+  assert.doesNotMatch(mockPartnerLoc[0], /[^\x00-\x7F]/, '제휴처 loc는 UTF-8 URL 인코딩이어야 합니다');
+  const sitemapUpstreamRequests = mockApi.requests.slice(sitemapRequestsBefore).filter((url) =>
+    url.pathname === '/api/v1/benefits/partners'
+      || url.pathname === '/api/v1/maps/nearby/previews/compact/page'
+  );
+  assert.ok(
+    sitemapUpstreamRequests.some((url) => url.pathname === '/api/v1/benefits/partners'),
+    '첫 sitemap 요청에서 mock 제휴처 목록을 조회해야 합니다'
+  );
+  assert.ok(
+    sitemapUpstreamRequests.some((url) => url.pathname === '/api/v1/maps/nearby/previews/compact/page'),
+    '첫 sitemap 요청에서 mock 주변 제휴 매장을 조회해야 합니다'
+  );
+  const sitemapRequestsAfterFirst = mockApi.requests.length;
+  const sitemapAgainResponse = await fetch(`${origin}/sitemap.xml`);
+  const sitemapAgainXml = await sitemapAgainResponse.text();
+  assert.equal(sitemapAgainResponse.status, 200);
+  assert.equal(sitemapAgainXml, sitemapXml, '두 번째 sitemap 요청은 같은 mock 데이터 결과여야 합니다');
+  const repeatedSitemapUpstreamRequests = mockApi.requests.slice(sitemapRequestsAfterFirst).filter((url) =>
+    url.pathname === '/api/v1/benefits/partners'
+      || url.pathname === '/api/v1/maps/nearby/previews/compact/page'
+  );
+  assert.equal(repeatedSitemapUpstreamRequests.length, 0, '두 번째 sitemap 요청은 mock API를 다시 호출하면 안 됩니다');
 
   const allFailedRequestsBefore = mockApi.requests.length;
   mockApi.setListAvailable(false);
   try {
-    const allFailedContent = mainContent(await (await fetch(`${origin}/`)).text());
+    const allFailedHtml = await (await fetch(`${origin}/`)).text();
+    const allFailedContent = mainContent(allFailedHtml);
+    assertNoManualAdSlot(allFailedHtml, '홈 목록 오류');
     assertHomeListCalls(mockApi.requests.slice(allFailedRequestsBefore));
+    const failedBenefitsHtml = await (
+      await fetch(`${origin}/benefits?q=${encodeURIComponent('스타벅스')}`)
+    ).text();
+    assertNoManualAdSlot(failedBenefitsHtml, '혜택 목록 오류');
     assert.match(plainText(allFailedContent), /브랜드별로 둘러보기/);
     assertHomeSelection(allFailedContent, 'SKT');
     assert.doesNotMatch(allFailedContent, /SKT 인기 [123]|KT 인기 [123]|LGU 인기 [123]/);
@@ -969,7 +1087,9 @@ const runChecks = async (origin, mockApi) => {
   const partialFailureRequestsBefore = mockApi.requests.length;
   mockApi.setUnavailableCarriers(['SKT']);
   try {
-    const partialFailureContent = mainContent(await (await fetch(`${origin}/`)).text());
+    const partialFailureHtml = await (await fetch(`${origin}/`)).text();
+    const partialFailureContent = mainContent(partialFailureHtml);
+    assertNoManualAdSlot(partialFailureHtml, '홈 일부 목록 오류');
     assertHomeListCalls(mockApi.requests.slice(partialFailureRequestsBefore));
     assertHomeSelection(partialFailureContent, 'SKT');
     assert.doesNotMatch(getHomeBenefitsSection(partialFailureContent), /SKT 인기 [123]/);
@@ -986,7 +1106,9 @@ const runChecks = async (origin, mockApi) => {
   const emptyRequestsBefore = mockApi.requests.length;
   mockApi.setEmptyCarriers(['LGU']);
   try {
-    const emptyContent = mainContent(await (await fetch(`${origin}/?carrier=LGU`)).text());
+    const emptyHtml = await (await fetch(`${origin}/?carrier=LGU`)).text();
+    const emptyContent = mainContent(emptyHtml);
+    assertNoManualAdSlot(emptyHtml, '홈 빈 혜택 목록');
     assertHomeListCalls(mockApi.requests.slice(emptyRequestsBefore));
     assertHomeSelection(emptyContent, 'LGU');
     assert.doesNotMatch(getHomeBenefitsSection(emptyContent), /LGU 인기 [123]/);

@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache';
 import type { MetadataRoute } from 'next';
 import partnerCatalog from '@/data/partner-catalog.json';
 import { SITE_ORIGIN } from '@/lib/metadata';
@@ -6,6 +7,8 @@ import { getNearbyStorePreviewBatch } from '@/server/storeApi';
 import { getPartnerBenefitPath } from '@/utils/partnerSeo';
 import { getStorePath } from '@/utils/storeSeo';
 import { storeRegions } from '@/data/storeRegions';
+
+export const dynamic = 'force-dynamic';
 
 const staticPaths = [
   '/',
@@ -26,69 +29,77 @@ const staticPaths = [
   '/account-deletion',
 ];
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const regionalBatchesPromise = Promise.all(storeRegions.map((region) =>
-    getNearbyStorePreviewBatch(region.latitude, region.longitude, region.radiusMeters)
-  ));
-  const partnersById = new Map<number, { partnerId: number; partnerName: string }>();
-  const pageSize = 200;
-  let page = 0;
-  let totalPages = 1;
-  let liveCatalogComplete = true;
+const apiOrigin = process.env.USER_API_BASE_URL || process.env.NEXT_PUBLIC_APP_BASE_URL || '';
+const getCachedSitemapPartners = unstable_cache(
+  async () => {
+    const partners = new Map<number, { partnerId: number; partnerName: string }>();
+    const pageSize = 200;
+    let page = 0;
+    let totalPages = 1;
 
-  while (page < totalPages && page < 100) {
-    const partnerData = await getPublicPartnerBenefits({ page, size: pageSize });
-    if (!partnerData) {
-      liveCatalogComplete = false;
-      break;
+    while (page < totalPages && page < 100) {
+      const partnerData = await getPublicPartnerBenefits({ page, size: pageSize });
+      if (!partnerData) throw new Error('Sitemap partner catalog unavailable');
+      if (!Number.isSafeInteger(partnerData.totalPages) || partnerData.totalPages < 0
+        || (page > 0 && partnerData.totalPages !== totalPages)) {
+        throw new Error('Sitemap partner catalog invalid');
+      }
+      if (partnerData.totalPages === 0 && partnerData.content.length > 0) {
+        throw new Error('Sitemap partner catalog inconsistent');
+      }
+      totalPages = partnerData.totalPages;
+      partnerData.content.forEach(({ partnerId, partnerName }) => partners.set(partnerId, { partnerId, partnerName }));
+      page += 1;
     }
-    partnerData.content.forEach((partner) => partnersById.set(partner.partnerId, partner));
-    totalPages = Math.max(1, partnerData.totalPages);
-    page += 1;
-  }
 
-  if (page < totalPages) {
-    liveCatalogComplete = false;
-  }
+    if (page < totalPages) throw new Error('Sitemap partner catalog incomplete');
+    return [...partners.values()];
+  },
+  ['itplace-sitemap-partners-v1', apiOrigin],
+  { revalidate: 3600 }
+);
 
-  if (!liveCatalogComplete) {
-    partnersById.clear();
-    partnerCatalog.partners.forEach((partner) =>
-      partnersById.set(partner.partnerId, {
-        partnerId: partner.partnerId,
-        partnerName: partner.partnerName,
-      })
-    );
-  }
+const getCachedRegionalStores = unstable_cache(
+  async (latitude: number, longitude: number, radiusMeters: number) => {
+    const result = await getNearbyStorePreviewBatch(latitude, longitude, radiusMeters);
+    if (result.status !== 'success') throw new Error('Sitemap regional store catalog unavailable');
 
-  const staticEntries: MetadataRoute.Sitemap = [...staticPaths, ...storeRegions.map((region) => `/places/${region.slug}`)].map((path) => ({
-    url: `${SITE_ORIGIN}${path}`,
-    changeFrequency: path === '/' || path === '/benefits' ? 'daily' : 'monthly',
-    priority: path === '/' ? 1 : path === '/benefits' || path === '/map' ? 0.9 : 0.7,
-  }));
-  const partnerEntries: MetadataRoute.Sitemap = [...partnersById.values()].map((partner) => ({
-    url: `${SITE_ORIGIN}${getPartnerBenefitPath(partner.partnerId, partner.partnerName)}`,
-    changeFrequency: 'weekly',
-    priority: 0.8,
-  }));
-
-  const regionalBatches = await regionalBatchesPromise;
-  const storesById = new Map<number, { storeId: number; storeName: string }>();
-  regionalBatches.forEach((result) => {
-    if (result.status !== 'success') return;
+    const stores = new Map<number, { storeId: number; storeName: string }>();
     result.data.stores.slice(0, 20).forEach((store) => {
       const address = store.roadAddress?.trim() || store.address?.trim();
       if (!Number.isSafeInteger(store.storeId) || store.storeId <= 0 || !store.storeName.trim()
         || !Number.isFinite(store.latitude) || Math.abs(store.latitude) > 90
         || !Number.isFinite(store.longitude) || Math.abs(store.longitude) > 180 || !address) return;
-      storesById.set(store.storeId, { storeId: store.storeId, storeName: store.storeName.trim() });
+      stores.set(store.storeId, { storeId: store.storeId, storeName: store.storeName.trim() });
     });
-  });
-  const storeEntries: MetadataRoute.Sitemap = [...storesById.values()].map((store) => ({
-    url: `${SITE_ORIGIN}${getStorePath(store.storeId, store.storeName)}`,
-    changeFrequency: 'monthly',
-    priority: 0.6,
-  }));
+    return [...stores.values()];
+  },
+  ['itplace-sitemap-stores-v1', apiOrigin],
+  { revalidate: 3600 }
+);
 
-  return [...staticEntries, ...partnerEntries, ...storeEntries];
+const absoluteUrl = (path: string) => new URL(path, SITE_ORIGIN).toString();
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [livePartners, regionalStores] = await Promise.all([
+    getCachedSitemapPartners().catch(() => null),
+    Promise.all(storeRegions.map((region) =>
+      getCachedRegionalStores(region.latitude, region.longitude, region.radiusMeters).catch(() => [])
+    )),
+  ]);
+  const partners = livePartners ?? partnerCatalog.partners.map(({ partnerId, partnerName }) => ({ partnerId, partnerName }));
+  const stores = new Map<number, { storeId: number; storeName: string }>();
+  regionalStores.flat().forEach((store) => stores.set(store.storeId, store));
+
+  return [
+    ...staticPaths.map((path) => ({
+      url: absoluteUrl(path),
+      ...(path === '/' ? { priority: 1 } : {}),
+    })),
+    ...storeRegions.map((region) => ({ url: absoluteUrl(`/places/${region.slug}`) })),
+    ...partners.map((partner) => ({
+      url: absoluteUrl(getPartnerBenefitPath(partner.partnerId, partner.partnerName)),
+    })),
+    ...[...stores.values()].map((store) => ({ url: absoluteUrl(getStorePath(store.storeId, store.storeName)) })),
+  ];
 }
