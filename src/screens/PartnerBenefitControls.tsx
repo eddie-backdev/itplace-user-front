@@ -62,7 +62,10 @@ export function PartnerMembershipPicker({
     if (!open) {
       if (wasOpenRef.current) {
         if (dialog?.open) dialog.close();
-        requestAnimationFrame(() => triggerRef.current?.focus());
+        requestAnimationFrame(() => {
+          const trigger = triggerRef.current;
+          if (trigger?.getClientRects().length) trigger.focus();
+        });
       }
       wasOpenRef.current = false;
       return;
@@ -75,7 +78,10 @@ export function PartnerMembershipPicker({
     const onResize = () => {
       const query = window.matchMedia('(max-width: 767px)');
       setIsMobile(query.matches);
-      if (!query.matches) updatePosition();
+      if (!query.matches) {
+        if (!triggerRef.current?.getClientRects().length) latest.current.onOpenChange(false);
+        else updatePosition();
+      }
     };
     window.addEventListener('resize', onResize);
     window.addEventListener('scroll', updatePosition, true);

@@ -30,8 +30,8 @@
   line-height: 1.3;
 }
 
-.partnerIdentity > :last-child {
-  margin-inline-start: auto;
+.partnerHeaderPicker {
+  display: none;
 }
 
 .partnerLogo {
@@ -336,8 +336,8 @@
   .partnerIdentity {
     gap: 8px;
   }
-  .partnerIdentity > :last-child {
-    margin-inline-start: 0;
+  .partnerHeaderPicker {
+    display: block;
   }
   .partnerLogo {
     width: 28px;

@@ -378,13 +378,15 @@ const PartnerBenefitPage = ({
                   />
                 </div>
                 <h1 id="partner-name">{detail.partnerName}</h1>
-                <PartnerMembershipPicker
-                  carrier={selectedGroup.carrier}
-                  carriers={availableCarriers}
-                  onApply={changeMembership}
-                  open={isMembershipDialogOpen}
-                  onOpenChange={setIsMembershipDialogOpen}
-                />
+                <div className={styles.partnerHeaderPicker}>
+                  <PartnerMembershipPicker
+                    carrier={selectedGroup.carrier}
+                    carriers={availableCarriers}
+                    onApply={changeMembership}
+                    open={isMembershipDialogOpen}
+                    onOpenChange={setIsMembershipDialogOpen}
+                  />
+                </div>
               </div>
             </header>
             <div className={styles.contentGrid}>
