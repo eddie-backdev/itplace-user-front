@@ -1,58 +1,34 @@
 'use client';
 
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type SyntheticEvent,
-} from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { TbCheck, TbChevronDown, TbHeart, TbHeartFilled, TbShare2, TbX } from 'react-icons/tb';
-import { useReferenceData } from '@/components/ReferenceDataProvider';
-import {
-  getCarrierLabel,
-  getBenefitMembershipGradeOptions,
-  getMembershipGradeLabel,
-  type CarrierCode,
-} from '@/utils/membership';
-import type { MembershipGradeOption } from '@/utils/membership';
+import { getCarrierLabel, type CarrierCode } from '@/utils/membership';
 import styles from './PartnerBenefitControls.module.css';
 
 export type PartnerMembershipPickerProps = {
   carrier: CarrierCode;
-  grade: string | null;
   carriers: CarrierCode[];
-  initialCarrier?: CarrierCode;
-  onApply: (carrier: CarrierCode, grade: string | null) => void;
+  onApply: (carrier: CarrierCode) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
 
 export function PartnerMembershipPicker({
   carrier,
-  grade,
   carriers,
-  initialCarrier,
   onApply,
   open,
   onOpenChange,
 }: PartnerMembershipPickerProps) {
-  const { data } = useReferenceData();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
-  const [draftCarrier, setDraftCarrier] = useState(carrier);
-  const [draftGrade, setDraftGrade] = useState<string | null>(grade);
   const [isMobile, setIsMobile] = useState(false);
   const [panelPosition, setPanelPosition] = useState({ top: 0, left: 0 });
   const titleId = useId();
-  const grades = getBenefitMembershipGradeOptions(draftCarrier, data);
-  const latest = useRef({ onOpenChange, carriers, draftCarrier, draftGrade, data, open });
-  latest.current = { onOpenChange, carriers, draftCarrier, draftGrade, data, open };
+  const latest = useRef({ onOpenChange, open });
+  latest.current = { onOpenChange, open };
 
   const updatePosition = useCallback(() => {
     const trigger = triggerRef.current;
@@ -80,14 +56,6 @@ export function PartnerMembershipPicker({
     query.addEventListener('change', update);
     return () => query.removeEventListener('change', update);
   }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    const nextCarrier =
-      initialCarrier && carriers.includes(initialCarrier) ? initialCarrier : carrier;
-    setDraftCarrier(nextCarrier);
-    setDraftGrade(nextCarrier === carrier ? grade : null);
-  }, [carrier, grade, initialCarrier, carriers, open]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -122,42 +90,14 @@ export function PartnerMembershipPicker({
     event.preventDefault();
     onOpenChange(false);
   };
-
   const chooseCarrier = (nextCarrier: CarrierCode) => {
-    const nextGrade = getBenefitMembershipGradeOptions(nextCarrier, data).some(
-      (option) => option.code === draftGrade
-    )
-      ? draftGrade
-      : null;
-    setDraftCarrier(nextCarrier);
-    setDraftGrade(nextGrade);
-  };
-
-  const apply = () => {
-    onApply(draftCarrier, draftGrade);
+    onApply(nextCarrier);
     onOpenChange(false);
   };
 
-  const handleCarrierKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || !carriers.length) return;
-    event.preventDefault();
-    const currentIndex = carriers.indexOf(draftCarrier);
-    const nextIndex =
-      event.key === 'Home'
-        ? 0
-        : event.key === 'End'
-          ? carriers.length - 1
-          : (currentIndex + (event.key === 'ArrowRight' ? 1 : -1) + carriers.length) %
-            carriers.length;
-    const nextCarrier = carriers[nextIndex];
-    if (!nextCarrier) return;
-    chooseCarrier(nextCarrier);
-    requestAnimationFrame(() => {
-      dialogRef.current
-        ?.querySelector<HTMLButtonElement>(`[data-carrier="${nextCarrier}"]`)
-        ?.focus();
-    });
-  };
+  if (carriers.length < 2) {
+    return <span className={styles.membershipStatic}>{getCarrierLabel(carrier)}</span>;
+  }
 
   return (
     <>
@@ -167,11 +107,10 @@ export function PartnerMembershipPicker({
         className={styles.membershipTrigger}
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-label={`통신사 선택, 현재 ${getCarrierLabel(carrier)}`}
         onClick={() => onOpenChange(true)}
       >
-        <span>
-          {getCarrierLabel(carrier)} · {grade ? getMembershipGradeLabel(grade, data) : '등급 전체'}
-        </span>
+        <span>{getCarrierLabel(carrier)}</span>
         <TbChevronDown aria-hidden="true" size={15} />
       </button>
       {open &&
@@ -192,9 +131,8 @@ export function PartnerMembershipPicker({
               }}
             >
               <div className={styles.panelHeading}>
-                <h2 id={titleId}>멤버십 선택</h2>
+                <h2 id={titleId}>통신사 선택</h2>
                 <button
-                  ref={closeRef}
                   autoFocus
                   type="button"
                   className={styles.closeButton}
@@ -204,57 +142,18 @@ export function PartnerMembershipPicker({
                   <TbX aria-hidden="true" size={20} />
                 </button>
               </div>
-              <div className={styles.pickerSection}>
-                <h3>통신사</h3>
-                <div
-                  className={styles.carrierTabs}
-                  role="tablist"
-                  aria-label="통신사"
-                  onKeyDown={handleCarrierKeyDown}
-                >
-                  {carriers.map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      role="tab"
-                      data-carrier={item}
-                      aria-selected={item === draftCarrier}
-                      tabIndex={item === draftCarrier ? 0 : -1}
-                      onClick={() => chooseCarrier(item)}
-                    >
-                      {getCarrierLabel(item)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className={styles.pickerSection}>
-                <div className={styles.gradeHeading}>
-                  <h3>등급</h3>
+              <div className={styles.carrierOptions} role="group" aria-label="통신사 목록">
+                {carriers.map((item) => (
                   <button
+                    key={item}
                     type="button"
-                    aria-pressed={draftGrade === null}
-                    onClick={() => setDraftGrade(null)}
+                    aria-pressed={item === carrier}
+                    onClick={() => chooseCarrier(item)}
                   >
-                    등급 전체
+                    {getCarrierLabel(item)}
                   </button>
-                </div>
-                <div className={styles.gradeOptions}>
-                  {grades.map((option: MembershipGradeOption) => (
-                    <button
-                      key={option.code}
-                      type="button"
-                      aria-pressed={draftGrade === option.code}
-                      onClick={() => setDraftGrade(option.code)}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                  {!grades.length && <p>선택 가능한 등급이 없습니다.</p>}
-                </div>
+                ))}
               </div>
-              <button type="button" className={styles.applyButton} onClick={apply}>
-                적용
-              </button>
             </dialog>
           </div>,
           document.body

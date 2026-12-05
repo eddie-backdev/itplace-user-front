@@ -93,9 +93,9 @@ const mockPartnerDetail = {
         },
         {
           benefitId: 502,
-          benefitName: '별 적립 혜택',
+          benefitName: '내부용 혜택명',
           description: '월 1회 받을 수 있는 상세 혜택',
-          sourceBenefitName: '별 적립 혜택',
+          sourceBenefitName: 'VIP 전용 테스트 혜택',
           benefitLimit: '월 1회',
           manual: '매장에서 멤버십 바코드를 제시하세요.',
           url: 'https://example.com/starbucks',
@@ -105,6 +105,21 @@ const mockPartnerDetail = {
           ],
           isFavorite: false,
           favoriteCount: 2,
+        },
+        {
+          benefitId: 504,
+          benefitName: '골드 전용 혜택',
+          description: '골드 등급 상세 혜택',
+          sourceBenefitName: '골드 전용 혜택',
+          benefitLimit: '연 2회',
+          manual: '골드 회원 바코드를 제시하세요.',
+          url: 'https://example.com/starbucks-gold',
+          usageType: 'OFFLINE',
+          tierBenefits: [
+            { carrier: 'SKT', grade: 'SKT_GOLD', context: '아메리카노 무료', isAll: false },
+          ],
+          isFavorite: false,
+          favoriteCount: 0,
         },
       ],
     },
@@ -221,40 +236,8 @@ const startMockApi = async () => {
     }
 
     if (url.pathname === '/api/v1/benefits/partners/284') {
-      if (url.searchParams.get('carrier') === 'SKT') {
-        assert.equal(url.searchParams.has('mainCategory'), false);
-        const grade = url.searchParams.get('grade');
-        json(response, 200, {
-          data: {
-            ...mockPartnerDetail,
-            carrierGroups:
-              grade === 'SKT_GOLD'
-                ? []
-                : [
-                    {
-                      carrier: 'SKT',
-                      benefits: [
-                        {
-                          ...mockPartnerDetail.carrierGroups[0].benefits[1],
-                          benefitId: 503,
-                          benefitName: '내부용 혜택명',
-                          sourceBenefitName: 'VIP 전용 테스트 혜택',
-                          tierBenefits: [
-                            {
-                              carrier: 'SKT',
-                              grade: 'SKT_VIP',
-                              context: 'VIP 전용 조건',
-                              isAll: false,
-                            },
-                          ],
-                        },
-                      ],
-                    },
-                  ],
-          },
-        });
-        return;
-      }
+      assert.equal(url.searchParams.has('carrier'), false, '상세 SSR은 carrier 필터를 API에 전달하지 않아야 합니다');
+      assert.equal(url.searchParams.has('grade'), false, '상세 SSR은 grade 필터를 API에 전달하지 않아야 합니다');
       json(response, 200, { data: mockPartnerDetail });
       return;
     }
@@ -547,9 +530,9 @@ const assertAllHomePreviews = (content, selectedCarrier = 'SKT') => {
     assert.match(
       offerBlocks[rank - 1],
       new RegExp(
-        `href="/benefits/partners/${partnerId}/[^\"]+\\?carrier=${selectedCarrier}&amp;grade=${homeGrade[selectedCarrier]}"`
+        `href="/benefits/partners/${partnerId}/[^\"]+\\?carrier=${selectedCarrier}"`
       ),
-      `${partnerName} 상세 링크에 선택한 통신사와 등급 query가 있어야 합니다`
+      `${partnerName} 상세 링크에 선택한 통신사만 전달해야 합니다`
     );
   }
   assert.ok(
@@ -827,10 +810,7 @@ const runChecks = async (origin, mockApi) => {
   );
   assert.match(gradeContent, /VIP 조건의 혜택/);
   assert.match(gradeContent, /aria-label="적용 중인 필터"[^>]*><span>SKT<\/span><span>VIP<\/span>/);
-  assert.match(
-    gradeContent,
-    /href="\/benefits\/partners\/286\/[^\"]+\?carrier=SKT&amp;grade=SKT_VIP"/
-  );
+  assert.match(gradeContent, /href="\/benefits\/partners\/286\/[^\"]+\?carrier=SKT"/);
   assert.doesNotMatch(gradeContent, /membership=mine/);
   assertAdsenseLoader(gradeHtml, '/benefits 등급 결과');
   assertManualAdSlot(gradeHtml, '/benefits 등급 결과', 'SKT VIP 등급 테스트 제휴처');
@@ -899,6 +879,7 @@ const runChecks = async (origin, mockApi) => {
   const guestGradeDetailHtml = await guestGradeDetailResponse.text();
   assert.equal(guestGradeDetailResponse.status, 200);
   assert.ok(plainText(mainContent(guestGradeDetailHtml)).includes('VIP 전용 테스트 혜택'));
+  assert.ok(plainText(mainContent(guestGradeDetailHtml)).includes('골드 전용 혜택'));
   assertAdsenseLoader(guestGradeDetailHtml, '/benefits/partners/ 등급 결과');
   assertManualAdSlot(guestGradeDetailHtml, '/benefits/partners/ 등급 결과', 'id="benefit-502"');
   assert.match(mainContent(guestGradeDetailHtml), /<h1 id="partner-name">스타벅스<\/h1>/);
@@ -914,17 +895,17 @@ const runChecks = async (origin, mockApi) => {
   assertNoAdsense(filteredHtml, '비공개 제휴처 멤버십 결과');
   const filteredContent = mainContent(filteredHtml);
   assert.ok(plainText(filteredContent).includes('VIP 전용 테스트 혜택'));
+  assert.ok(plainText(filteredContent).includes('골드 전용 혜택'));
+  assert.match(filteredContent, /<span[^>]*membershipStatic[^>]*>SKT<\/span>/);
   assert.doesNotMatch(plainText(filteredContent), /내부용 혜택명/);
-  assert.match(plainText(filteredContent), /SKT\s*·\s*VIP/);
-  assert.match(filteredContent, /<button[^>]*aria-haspopup="dialog"/);
-  // Both applicable benefits have their own share target on the same page.
   assert.equal(countOccurrences(filteredHtml, 'id="benefit-502"'), 1);
-  assert.equal(countOccurrences(filteredHtml, 'id="benefit-503"'), 1);
+  assert.equal(countOccurrences(filteredHtml, 'id="benefit-504"'), 1);
   const emptyHtml = await (
     await fetch(`${origin}${canonicalPartnerPath}?carrier=SKT&grade=SKT_GOLD`)
   ).text();
-  assert.match(emptyHtml, /선택한 등급의 혜택을 찾지 못했어요/);
-  assertNoManualAdSlot(emptyHtml, '빈 제휴처 등급 결과');
+  assert.ok(plainText(mainContent(emptyHtml)).includes('VIP 전용 테스트 혜택'));
+  assert.ok(plainText(mainContent(emptyHtml)).includes('골드 전용 혜택'));
+  assertManualAdSlot(emptyHtml, '구 등급 URL의 전체 제휴처 결과', 'id="benefit-502"');
   const invalidGradeHtml = await (
     await fetch(`${origin}${canonicalPartnerPath}?carrier=SKT&grade=KT_VIP`)
   ).text();
@@ -964,7 +945,8 @@ const runChecks = async (origin, mockApi) => {
   const canonicalBody = mainContent(await renamedPartnerResponse.text());
   assert.match(canonicalBody, /<h1[^>]*>굽네치킨 리뉴얼<\/h1>/);
   const hero = canonicalBody.match(/<h1\b[\s\S]*?<\/header>/)?.[0] ?? '';
-  assert.match(plainText(hero), /LG U\+\s*·\s*등급 전체/);
+  assert.match(plainText(hero), /LG U\+/);
+  assert.doesNotMatch(plainText(hero), /등급 전체/);
   assert.doesNotMatch(plainText(hero), /VIP 쿠폰 1매|일반 전용 쿠폰/);
   assert.match(plainText(canonicalBody), /VIP 쿠폰 1매/);
   assert.match(plainText(canonicalBody), /일반 전용 쿠폰/);
@@ -973,7 +955,7 @@ const runChecks = async (origin, mockApi) => {
   assert.equal(vipResponse.status, 200);
   const vipBody = plainText(mainContent(await vipResponse.text()));
   assert.match(vipBody, /VIP 쿠폰 1매/);
-  assert.doesNotMatch(vipBody, /일반 전용 쿠폰/);
+  assert.match(vipBody, /일반 전용 쿠폰/);
   await assertRedirect(
     origin,
     `/benefits/partners/5/${encodeURIComponent('굽네치킨')}`,

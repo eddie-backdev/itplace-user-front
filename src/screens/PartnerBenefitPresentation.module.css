@@ -25,7 +25,7 @@
 .selectable .selectTarget {
   cursor: pointer;
 }
-.selected .offerLabel::after {
+.selected .offerLine:first-child .offerLabel::after {
   display: inline-block;
   width: 0.5em;
   height: 0.3em;

@@ -8,7 +8,6 @@ import {
 import { formatOfferFact } from '@/features/allBenefitsPage/apis/benefitFactFormatting.mjs';
 import {
   getCarrierBenefitDisplayName,
-  isOfferInGrade,
   type CarrierBenefitDetail,
 } from '@/features/allBenefitsPage/apis/partnerBenefitModel';
 import type { CarrierCode } from '@/utils/membership';
@@ -18,7 +17,6 @@ import styles from './PartnerBenefitPresentation.module.css';
 type Props = {
   benefits: CarrierBenefitDetail[];
   carrier: CarrierCode;
-  grade: string | null;
   selectedBenefitId: number;
   onSelect: (id: number) => void;
 };
@@ -32,17 +30,11 @@ function frequencyForOffer(offer: BenefitOffer) {
   return values.size === 1 ? [...values][0] : '';
 }
 
-export function PartnerBenefitSummary({
-  benefits,
-  carrier,
-  grade,
-  selectedBenefitId,
-  onSelect,
-}: Props) {
+export function PartnerBenefitSummary({ benefits, carrier, selectedBenefitId, onSelect }: Props) {
   const { data } = useReferenceData();
   const cards = benefits.map((benefit) => ({
     benefit,
-    rows: getPartnerOfferRows(benefit, carrier, grade, data),
+    rows: getPartnerOfferRows(benefit, carrier, data),
   }));
   const allRows = cards.flatMap(({ rows }) => rows);
   const commonBasis =
@@ -51,7 +43,6 @@ export function PartnerBenefitSummary({
       : '';
   const limits = benefits.flatMap((benefit) =>
     getBenefitOffers(benefit.conditions)
-      .filter((offer) => !grade || isOfferInGrade(offer, carrier, grade, data))
       .filter((offer) =>
         offer.facts?.some((fact) =>
           ['DISCOUNT_AMOUNT', 'DISCOUNT_RATE', 'REWARD_RATE', 'REWARD_POINTS'].includes(fact.type)
@@ -76,10 +67,7 @@ export function PartnerBenefitSummary({
           <span className={styles.offerList}>
             {rows.map((row) => {
               const hero = allRows.length === 1 && row.kind !== 'other' && !row.campaign;
-              const note = [
-                commonBasis ? '' : row.basis,
-                ...row.note.split(' · ').filter((text) => text !== '모바일카드/플라스틱카드'),
-              ]
+              const note = [commonBasis ? '' : row.basis, ...row.note.split(' · ')]
                 .filter(Boolean)
                 .join(' · ');
               return (

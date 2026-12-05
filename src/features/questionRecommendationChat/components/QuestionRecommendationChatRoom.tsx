@@ -357,9 +357,9 @@ const QuestionRecommendationChatRoom: React.FC<Props> = ({
         ? getBenefitMembershipFilter(summary.carrier, summary.grade, referenceData)
           ?? getBenefitMembershipFilter(summary.carrier, undefined, referenceData)
         : null;
-      const params = membership ? new URLSearchParams({ carrier: membership.carrier }) : null;
-      if (membership?.grade) params?.set('grade', membership.grade);
       const baseHref = first.partnerId ? getPartnerBenefitPath(first.partnerId, group.partnerName) : '/benefits';
+      const params = membership ? new URLSearchParams({ carrier: membership.carrier }) : null;
+      if (!first.partnerId && membership?.grade) params?.set('grade', membership.grade);
       const query = params?.toString();
       const href = query ? `${baseHref}?${query}` : baseHref;
       const grade = membership?.grade && referenceData?.grades.some(({ code }) => code === membership.grade)

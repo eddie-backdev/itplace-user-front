@@ -106,7 +106,7 @@
   display: grid;
   min-width: 0;
   min-height: 56px;
-  grid-template-columns: auto minmax(28px, 1fr) auto 14px;
+  grid-template-columns: minmax(0, 1fr) auto 14px;
   align-items: center;
   gap: 10px;
   padding: 0 10px;
@@ -134,11 +134,6 @@
 .comparisonCarrier {
   font-size: 12px;
   font-weight: 650;
-}
-
-.comparisonGrade {
-  color: var(--itplace-color-text-secondary, #686b73);
-  font-size: 11px;
 }
 
 .comparisonValue {

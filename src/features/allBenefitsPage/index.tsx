@@ -501,15 +501,11 @@ export default function AllBenefitsLayout({
   const detailHrefFor = (
     partnerId: number,
     partnerName: string,
-    carrier = effectiveCarrier,
-    grade = effectiveGrade
+    carrier = effectiveCarrier
   ) => {
     const detailQuery = new URLSearchParams();
     if (carrier) detailQuery.set('carrier', carrier);
-    if (grade) {
-      detailQuery.set('grade', grade);
-      if (membershipOnly) detailQuery.set('membership', 'mine');
-    }
+    if (membershipOnly) detailQuery.set('membership', 'mine');
     const path = getPartnerBenefitPath(partnerId, partnerName);
     return `${path}${detailQuery.size ? `?${detailQuery}` : ''}`;
   };
@@ -889,7 +885,7 @@ export default function AllBenefitsLayout({
                   inert={resultsLocked}
                 >
                   {partners.map((partner) => {
-                    const href = detailHrefFor(partner.partnerId, partner.partnerName, displayCarrier, displayGrade);
+                    const href = detailHrefFor(partner.partnerId, partner.partnerName, displayCarrier);
                     const previews = partner.previews ?? [];
                     const candidates = displayCarrier
                       ? previews.filter((preview) => preview.carrier === displayCarrier)

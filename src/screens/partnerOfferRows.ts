@@ -6,7 +6,6 @@ import { getBenefitOffers } from '@/features/allBenefitsPage/apis/benefitConditi
 import { cardContextForFact } from '@/features/allBenefitsPage/apis/benefitFactFormatting.mjs';
 import {
   getApplicableTierBenefits,
-  isOfferInGrade,
   getCarrierBenefitDisplayName,
   getMembershipOptionLabel,
   type CarrierBenefitDetail,
@@ -32,7 +31,13 @@ const rewards: Record<string, { unit: string; verb: string; kind: 'discount' | '
   REWARD_RATE: { unit: '%', verb: '적립', kind: 'points' },
 };
 
-export { isOfferInGrade };
+function offerGradeLabels(offer: BenefitOffer, referenceData: ReferenceData | null) {
+  const gradeCodes = Array.isArray(offer.gradeCodes) ? offer.gradeCodes : [];
+  if (gradeCodes.length) {
+    return [...new Set(gradeCodes.map((code) => getMembershipGradeLabel(code, referenceData)))];
+  }
+  return [offer.allGrades ? '전체 등급' : '등급 확인 필요'];
+}
 
 function getOfferPeriod(offer: BenefitOffer) {
   return offer.availability
@@ -42,6 +47,34 @@ function getOfferPeriod(offer: BenefitOffer) {
 
 export function isCampaignOffer(offer: BenefitOffer, period = getOfferPeriod(offer)) {
   return Boolean(period) || /쿠폰|이벤트|프로모션|기간 한정/.test(offer.title);
+}
+
+export function getPartnerTierRows(
+  benefit: CarrierBenefitDetail,
+  carrier: CarrierCode,
+  referenceData: ReferenceData | null
+) {
+  const tiers = getApplicableTierBenefits(benefit.tierBenefits ?? [], carrier, null);
+  const contextCount = new Set(tiers.map((tier) => tier.context.trim()).filter(Boolean)).size;
+  const grouped = new Map<string, { grades: Set<string>; allCount: number; rowCount: number }>();
+  for (const tier of tiers) {
+    const context = tier.context?.trim() ?? '';
+    if (!context) continue;
+    const row = grouped.get(context) ?? { grades: new Set<string>(), allCount: 0, rowCount: 0 };
+    row.rowCount += 1;
+    if (tier.isAll) row.allCount += 1;
+    row.grades.add(getMembershipGradeLabel(tier.grade, referenceData));
+    grouped.set(context, row);
+  }
+  return [...grouped].map(([context, row]) => ({
+    context,
+    grades:
+      row.allCount === 0 || row.rowCount > 1
+        ? [...row.grades]
+        : contextCount > 1
+          ? ['등급 범위 확인 필요']
+          : ['전체 등급'],
+  }));
 }
 
 function getRewardRow(
@@ -55,7 +88,9 @@ function getRewardRow(
   const period = getOfferPeriod(offer);
   const campaign = isCampaignOffer(offer, period);
   const option = getMembershipOptionLabel(benefit);
-  const baseLabel = /^상시(?:\s|$)/.test(title) ? `기본 ${reward.verb}` : title.split(/\s+—\s+/)[0];
+  const baseLabel = /^상시(?:\s|$)|^▶?\s*대상\s*[:：]/.test(title)
+    ? `기본 ${reward.verb}`
+    : title.split(/\s+—\s+/)[0];
   const label = campaign
     ? title || '기간 혜택'
     : option || baseLabel || getCarrierBenefitDisplayName(benefit);
@@ -84,7 +119,6 @@ function getRewardRow(
 export function getPartnerOfferRows(
   benefit: CarrierBenefitDetail,
   carrier: CarrierCode,
-  grade: string | null,
   referenceData: ReferenceData | null
 ): PartnerOfferRow[] {
   const option = getMembershipOptionLabel(benefit) || getCarrierBenefitDisplayName(benefit);
@@ -100,70 +134,70 @@ export function getPartnerOfferRows(
   });
   if (benefit.conditions?.offerResolution === 'UNRESOLVED') return [plain('공식 안내 확인')];
   const offers = getBenefitOffers(benefit.conditions);
-  const applicable = grade
-    ? offers.filter((offer) => isOfferInGrade(offer, carrier, grade, referenceData))
-    : offers;
-  const rows = new Map<string, PartnerOfferRow>();
-  const gradeRanges = new Map<
-    string,
-    { row: PartnerOfferRow; amounts: number[]; cardSpecific: boolean }
-  >();
+  const applicable = offers;
+  const rows = new Map<string, { row: PartnerOfferRow; scopes: Set<string> }>();
   for (const offer of applicable) {
     for (const fact of offer.facts ?? []) {
       const row = getRewardRow(benefit, offer, fact);
       if (!row || fact.value == null) continue;
-      if (!grade && offer.gradeCodes.length && fact.qualifier === 'EXACT' && !row.campaign) {
-        const card = cardContextForFact(fact);
-        const note = row.note
-          .split(' · ')
-          .filter((text) => text !== card)
-          .join(' · ');
-        // Compare only like rewards; keep different products, purchase thresholds, and units separate.
-        const group = JSON.stringify([row.label, fact.type, row.basis, note, offer.products]);
-        const range = gradeRanges.get(group) ?? {
-          row: { ...row, note },
-          amounts: [],
-          cardSpecific: false,
-        };
-        range.amounts.push(fact.value);
-        range.cardSpecific ||= Boolean(card);
-        gradeRanges.set(group, range);
+      const scope = offerGradeLabels(offer, referenceData);
+      const otherFacts = (offer.facts ?? [])
+        .filter((item) => !rewards[item.type])
+        .map(({ type, value, unit, period, basisAmount, basisUnit, qualifier, sharedLimitGroup }) =>
+          JSON.stringify([
+            type,
+            value,
+            unit,
+            period,
+            basisAmount,
+            basisUnit,
+            qualifier,
+            sharedLimitGroup,
+          ])
+        )
+        .sort();
+      // Merge only rows whose amount and every material condition are identical.
+      const group = JSON.stringify([
+        row.label,
+        fact.type,
+        fact.value,
+        fact.unit,
+        fact.qualifier,
+        otherFacts,
+        row.basis,
+        row.note,
+        offer.products ?? [],
+        offer.availability ?? [],
+        offer.limits ?? [],
+        offer.usage ?? [],
+        offer.exclusions ?? [],
+        offer.channelEvidence ?? [],
+        offer.usageType,
+        row.campaign,
+      ]);
+      const existing = rows.get(group);
+      if (existing) {
+        scope.forEach((label) => existing.scopes.add(label));
       } else {
-        if (!grade && offer.gradeCodes.length) {
-          row.note = [
-            offer.gradeCodes.map((code) => getMembershipGradeLabel(code, referenceData)).join('/'),
-            row.note,
-          ]
-            .filter(Boolean)
-            .join(' · ');
-        }
-        rows.set(row.key, row);
+        rows.set(group, { row: { ...row, key: group }, scopes: new Set(scope) });
       }
     }
   }
-  for (const { row, amounts, cardSpecific } of gradeRanges.values()) {
-    const low = Math.min(...amounts);
-    const high = Math.max(...amounts);
-    const unit = row.value.replace(/^[\d,]+(?:\.\d+)?/, '');
-    row.value =
-      (low === high ? '' : low.toLocaleString('ko-KR') + '~') + high.toLocaleString('ko-KR') + unit;
-    row.note = [cardSpecific ? '등급·카드별' : '대상 등급별', row.note].filter(Boolean).join(' · ');
-    rows.set(row.key, row);
-  }
-  const result = [...rows.values()].sort((a, b) => Number(a.campaign) - Number(b.campaign));
+  const result = [...rows.values()]
+    .map(({ row, scopes }) => ({
+      ...row,
+      note: [...scopes, row.note].filter(Boolean).join(' · '),
+    }))
+    .sort((a, b) => Number(a.campaign) - Number(b.campaign));
+  const tierRows = getPartnerTierRows(benefit, carrier, referenceData).map(
+    ({ context, grades }) => ({
+      ...plain(context),
+      key: `benefit-${benefit.benefitId}-${context}`,
+      note: grades.join(' · '),
+    })
+  );
   if (result.length) return result;
-  const tiers = getApplicableTierBenefits(benefit.tierBenefits, carrier, grade);
-  const contexts = [
-    ...new Set(
-      tiers
-        .filter((tier) => grade || tier.isAll)
-        .map((tier) => tier.context.trim())
-        .filter(Boolean)
-    ),
-  ];
-  if (contexts.length === 1 && (grade || tiers.every((tier) => tier.isAll)))
-    return [plain(contexts[0])];
-  if (!grade && (tiers.length || offers.length)) return [plain('등급별 혜택 보기')];
+  if (tierRows.length) return tierRows;
   const titles = applicable.map((offer) => (offer.title ?? '').trim()).filter(Boolean);
   return [plain(titles.length === 1 ? titles[0] : '이용 조건 확인')];
 }

@@ -18,11 +18,7 @@ import {
   PartnerBenefitDetailResponse,
   removeFavorite,
 } from '../features/allBenefitsPage/apis/allBenefitsApi';
-import {
-  hasEligibleStructuredOffer,
-  getApplicableTierBenefits,
-  mergePartnerBenefitDetails,
-} from '../features/allBenefitsPage/apis/partnerBenefitModel';
+
 import { hasKnownStores } from '../features/allBenefitsPage/apis/benefitChannelFacts.mjs';
 import { CarrierCode, getCarrierLabel } from '../utils/membership';
 import { getPartnerBenefitPath } from '../utils/partnerSeo';
@@ -35,54 +31,41 @@ import { PartnerMembershipPicker, PartnerBenefitActions } from './PartnerBenefit
 import { getPartnerOrderGuides } from '../features/allBenefitsPage/apis/partnerOrderGuide.mjs';
 import styles from './PartnerBenefitPage.module.css';
 import orderGuideStyles from './PapaJohnsOrderGuide.module.css';
-import { useReferenceData } from '@/components/ReferenceDataProvider';
 
 const PartnerBenefitPage = ({
   initialDetail = null,
-  comparisonDetail = null,
-  membership,
+  initialCarrier = null,
   membershipOnly = false,
   relatedStores = [],
 }: {
   initialDetail?: PartnerBenefitDetailResponse | null;
-  comparisonDetail?: PartnerBenefitDetailResponse | null;
-  membership?: { carrier: CarrierCode; grade?: string };
+  initialCarrier?: CarrierCode | null;
   membershipOnly?: boolean;
   relatedStores?: Array<{ storeId: number; storeName: string; address: string; href: string }>;
 }) => {
-  const { data: referenceData } = useReferenceData();
   const { partnerId: partnerIdParam, partnerSlug = '' } = useParams<{
     partnerId: string;
     partnerSlug: string;
   }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const membershipCarrier = membership?.carrier ?? null;
-  const membershipGrade = membership?.grade ?? null;
   const isClientReady = useClientReady();
   const partnerId = Number(partnerIdParam);
   const isLoggedIn = useSelector((state: RootState) => state.auth.isLoggedIn);
   const isAuthRehydrated = useSelector((state: RootState) => state._persist.rehydrated);
   const isAuthReady = isClientReady && isAuthRehydrated;
-  const [detail, setDetail] = useState<PartnerBenefitDetailResponse | null>(() =>
-    mergePartnerBenefitDetails(comparisonDetail, initialDetail)
-  );
-  const [allCarrierDetail, setAllCarrierDetail] = useState<PartnerBenefitDetailResponse | null>(
-    comparisonDetail ?? initialDetail
-  );
+  const [detail, setDetail] = useState<PartnerBenefitDetailResponse | null>(initialDetail);
   const [selectedCarrier, setSelectedCarrier] = useState<CarrierCode | null>(
-    membershipCarrier ??
-      initialDetail?.carrierGroups[0]?.carrier ??
-      comparisonDetail?.carrierGroups[0]?.carrier ??
-      null
+    initialDetail?.carrierGroups.some((group) => group.carrier === initialCarrier)
+      ? initialCarrier
+      : (initialDetail?.carrierGroups[0]?.carrier ?? null)
   );
   const [selectedBenefitId, setSelectedBenefitId] = useState<number | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(
-    initialDetail || comparisonDetail ? 'ready' : 'loading'
+    initialDetail ? 'ready' : 'loading'
   );
   const [pendingFavoriteId, setPendingFavoriteId] = useState<number | null>(null);
   const [isMembershipDialogOpen, setIsMembershipDialogOpen] = useState(false);
-  const [pickerInitialCarrier, setPickerInitialCarrier] = useState<CarrierCode | null>(null);
   const [isFavoriteStateReady, setIsFavoriteStateReady] = useState(false);
   const detailRequestIdRef = useRef(0);
 
@@ -97,20 +80,7 @@ const PartnerBenefitPage = ({
 
       if (showLoading) setStatus('loading');
       try {
-        const [selectedResponse, canonicalResponse] = await Promise.all([
-          getPartnerBenefitDetail(
-            partnerId,
-            membershipCarrier
-              ? { carrier: membershipCarrier, grade: membershipGrade ?? undefined }
-              : undefined
-          ),
-          membershipCarrier
-            ? getPartnerBenefitDetail(partnerId).catch(() => null)
-            : Promise.resolve(null),
-        ]);
-        const allResponse = canonicalResponse ?? selectedResponse;
-        const response =
-          mergePartnerBenefitDetails(allResponse, selectedResponse) ?? selectedResponse;
+        const response = await getPartnerBenefitDetail(partnerId);
         if (requestId !== detailRequestIdRef.current) return;
         const canonicalPath = getPartnerBenefitPath(response.partnerId, response.partnerName);
         if (
@@ -125,19 +95,18 @@ const PartnerBenefitPage = ({
           });
         }
         setDetail(response);
-        setAllCarrierDetail(allResponse);
         setSelectedCarrier((currentCarrier) => {
-          if (
-            membershipCarrier &&
-            response.carrierGroups.some((group) => group.carrier === membershipCarrier)
-          ) {
-            return membershipCarrier;
-          }
           if (
             currentCarrier &&
             response.carrierGroups.some((group) => group.carrier === currentCarrier)
           ) {
             return currentCarrier;
+          }
+          if (
+            initialCarrier &&
+            response.carrierGroups.some((group) => group.carrier === initialCarrier)
+          ) {
+            return initialCarrier;
           }
           return response.carrierGroups[0]?.carrier ?? null;
         });
@@ -146,22 +115,13 @@ const PartnerBenefitPage = ({
       } catch {
         if (requestId !== detailRequestIdRef.current) return;
         setIsFavoriteStateReady(false);
-        if (showLoading || (!initialDetail && !comparisonDetail)) {
+        if (showLoading || !initialDetail) {
           setDetail(null);
           setStatus('error');
         }
       }
     },
-    [
-      comparisonDetail,
-      initialDetail,
-      navigate,
-      partnerId,
-      partnerIdParam,
-      partnerSlug,
-      membershipCarrier,
-      membershipGrade,
-    ]
+    [initialDetail, navigate, partnerId, partnerIdParam, partnerSlug, initialCarrier]
   );
 
   useEffect(() => {
@@ -177,11 +137,18 @@ const PartnerBenefitPage = ({
     const selectLinkedBenefit = () => {
       const id = Number(window.location.hash.match(/^#benefit-(\d+)$/)?.[1]);
       if (!id) return;
-      const group = detail.carrierGroups.find(
-        (candidate) =>
-          (!membershipCarrier || candidate.carrier === membershipCarrier) &&
-          candidate.benefits.some((benefit) => benefit.benefitId === id)
-      );
+      const urlCarrier = new URLSearchParams(window.location.search).get('carrier');
+      const group =
+        detail.carrierGroups.find(
+          (candidate) =>
+            candidate.carrier === urlCarrier &&
+            candidate.benefits.some((benefit) => benefit.benefitId === id)
+        ) ??
+        (urlCarrier
+          ? undefined
+          : detail.carrierGroups.find((candidate) =>
+              candidate.benefits.some((benefit) => benefit.benefitId === id)
+            ));
       if (group) {
         setSelectedCarrier(group.carrier);
         setSelectedBenefitId(id);
@@ -190,7 +157,7 @@ const PartnerBenefitPage = ({
     selectLinkedBenefit();
     window.addEventListener('hashchange', selectLinkedBenefit);
     return () => window.removeEventListener('hashchange', selectLinkedBenefit);
-  }, [detail, membershipCarrier]);
+  }, [detail]);
 
   useEffect(() => {
     if (status !== 'ready' || !detail || !window.location.hash.startsWith('#benefit-')) return;
@@ -203,34 +170,13 @@ const PartnerBenefitPage = ({
       });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [detail, selectedCarrier, status]);
+  }, [detail, location.hash, status]);
 
   const selectedGroup = useMemo(
     () => detail?.carrierGroups.find((group) => group.carrier === selectedCarrier) ?? null,
     [detail, selectedCarrier]
   );
-  const selectedGrade = membershipCarrier === selectedGroup?.carrier ? membershipGrade : null;
-  const matchingBenefits = useMemo(
-    () =>
-      selectedGroup?.benefits.filter((benefit) => {
-        if (!selectedGrade) return true;
-        if (benefit.conditions?.offerResolution === 'UNRESOLVED') return true;
-        if (benefit.conditions?.offers?.length) {
-          return hasEligibleStructuredOffer(
-            benefit.conditions,
-            selectedGroup.carrier,
-            selectedGrade,
-            referenceData
-          );
-        }
-        return (
-          (benefit.tierBenefits.length === 0 && !benefit.conditions?.offerResolution) ||
-          getApplicableTierBenefits(benefit.tierBenefits, selectedGroup.carrier, selectedGrade)
-            .length > 0
-        );
-      }) ?? [],
-    [referenceData, selectedGrade, selectedGroup]
-  );
+  const matchingBenefits = useMemo(() => selectedGroup?.benefits ?? [], [selectedGroup]);
 
   useEffect(() => {
     if (!selectedGroup) {
@@ -254,33 +200,44 @@ const PartnerBenefitPage = ({
   const canonicalPath = detail
     ? getPartnerBenefitPath(detail.partnerId, detail.partnerName)
     : `/benefits/partners/${partnerIdParam}/${partnerSlug}`;
-  const changeMembership = (carrier: CarrierCode, grade?: string | null) => {
-    const query = new URLSearchParams({ carrier });
-    if (grade) query.set('grade', grade);
-    const hash =
-      carrier === selectedGroup?.carrier && (grade ?? null) === selectedGrade ? location.hash : '';
-    navigate(`${canonicalPath}?${query}${hash}`, { replace: true });
-  };
-  const handlePickerOpenChange = (open: boolean) => {
-    setIsMembershipDialogOpen(open);
-    setPickerInitialCarrier(null);
-  };
-  const openComparisonPicker = (carrier: CarrierCode) => {
-    setPickerInitialCarrier(carrier);
-    setIsMembershipDialogOpen(true);
-  };
-  const selectBenefit = (benefitId: number) => {
-    setSelectedBenefitId(benefitId);
+  const changeMembership = (carrier: CarrierCode) => {
+    setSelectedCarrier(carrier);
+    const query = new URLSearchParams(window.location.search);
+    query.delete('grade');
+    query.set('carrier', carrier);
+    const nextGroup = detail?.carrierGroups.find((group) => group.carrier === carrier);
+    const anchoredId = Number(window.location.hash.match(/^#benefit-(\d+)$/)?.[1]);
+    const hash = nextGroup?.benefits.some((benefit) => benefit.benefitId === anchoredId)
+      ? `#benefit-${anchoredId}`
+      : '';
     window.history.replaceState(
       window.history.state,
       '',
-      `${location.pathname}${location.search}#benefit-${benefitId}`
+      `${window.location.pathname}?${query}${hash}`
+    );
+  };
+  const selectBenefit = (benefitId: number) => {
+    setSelectedBenefitId(benefitId);
+    const query = new URLSearchParams(window.location.search);
+    query.delete('grade');
+    if (selectedGroup) query.set('carrier', selectedGroup.carrier);
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${window.location.pathname}${query.size ? `?${query}` : ''}#benefit-${benefitId}`
     );
   };
   const toggleFavorite = async (benefit: CarrierBenefitDetail) => {
     if (!isAuthReady || pendingFavoriteId !== null) return;
     if (!isLoggedIn) {
-      navigate(getLoginHref(`${location.pathname}${location.search}#benefit-${benefit.benefitId}`));
+      const returnQuery = new URLSearchParams(window.location.search);
+      returnQuery.delete('grade');
+      if (selectedGroup) returnQuery.set('carrier', selectedGroup.carrier);
+      navigate(
+        getLoginHref(
+          `${window.location.pathname}${returnQuery.size ? `?${returnQuery}` : ''}#benefit-${benefit.benefitId}`
+        )
+      );
       return;
     }
     if (!isFavoriteStateReady) return;
@@ -323,14 +280,9 @@ const PartnerBenefitPage = ({
   };
 
   const papaJohnsOrderGuides =
-    detail?.partnerId === 95 && !membershipCarrier && !membershipGrade
-      ? getPartnerOrderGuides(detail.carrierGroups)
-      : [];
+    detail?.partnerId === 95 && !initialCarrier ? getPartnerOrderGuides(detail.carrierGroups) : [];
   const papaJohnsSelectedGuide =
-    detail?.partnerId === 95 &&
-    (membershipCarrier || membershipGrade) &&
-    selectedBenefit &&
-    selectedGroup
+    detail?.partnerId === 95 && initialCarrier && selectedBenefit && selectedGroup
       ? (getPartnerOrderGuides([
           {
             carrier: selectedGroup.carrier,
@@ -342,18 +294,12 @@ const PartnerBenefitPage = ({
     () => detail?.carrierGroups.map((group) => group.carrier) ?? [],
     [detail]
   );
-  const shareQuery = new URLSearchParams();
-  if (selectedGrade && selectedGroup) {
-    shareQuery.set('carrier', selectedGroup.carrier);
-    shareQuery.set('grade', selectedGrade);
-  }
-  const sharePath = `${canonicalPath}${shareQuery.size ? `?${shareQuery.toString()}` : ''}${selectedBenefit ? `#benefit-${selectedBenefit.benefitId}` : ''}`;
+  const sharePath = `${canonicalPath}${selectedGroup ? `?carrier=${selectedGroup.carrier}` : ''}${selectedBenefit ? `#benefit-${selectedBenefit.benefitId}` : ''}`;
   const presentationProps =
     selectedGroup && selectedBenefit
       ? {
           benefits: matchingBenefits,
           carrier: selectedGroup.carrier,
-          grade: selectedGrade,
           selectedBenefitId: selectedBenefit.benefitId,
           onSelect: selectBenefit,
         }
@@ -388,30 +334,32 @@ const PartnerBenefitPage = ({
       {status === 'ready' && detail?.carrierGroups.length === 0 ? (
         <div className={styles.workspace}>
           <NoResult
-            message1="선택한 등급의 혜택을 찾지 못했어요"
-            message2="혜택 조건이 바뀌었을 수 있어요. 모든 등급의 조건을 확인해 주세요."
-            buttonText="모든 등급 보기"
-            onButtonClick={() => navigate(canonicalPath)}
+            message1="제휴처 혜택을 찾지 못했어요"
+            message2="현재 이용할 수 있는 혜택이 없습니다."
+            buttonText="전체 혜택 보기"
+            onButtonClick={() => navigate('/benefits')}
           />
         </div>
       ) : null}
       {status === 'ready' && detail && selectedGroup && !selectedBenefit ? (
         <div className={styles.workspace}>
           <NoResult
-            message1="선택한 등급의 혜택을 찾지 못했어요"
-            message2="다른 등급이나 혜택 유형을 선택해 보세요."
-            buttonText="다른 등급 선택"
-            onButtonClick={() => handlePickerOpenChange(true)}
+            message1="이 통신사의 혜택이 없어요"
+            message2={availableCarriers.length > 1 ? '다른 통신사를 선택해 보세요.' : '현재 이용할 수 있는 혜택이 없습니다.'}
+            buttonText={availableCarriers.length > 1 ? '통신사 선택' : '전체 혜택 보기'}
+            onButtonClick={() =>
+              availableCarriers.length > 1 ? setIsMembershipDialogOpen(true) : navigate('/benefits')
+            }
           />
-          <PartnerMembershipPicker
-            carrier={selectedGroup.carrier}
-            grade={selectedGrade}
-            carriers={availableCarriers}
-            initialCarrier={pickerInitialCarrier ?? undefined}
-            onApply={(carrier, grade) => changeMembership(carrier, grade)}
-            open={isMembershipDialogOpen}
-            onOpenChange={handlePickerOpenChange}
-          />
+          {availableCarriers.length > 1 ? (
+            <PartnerMembershipPicker
+              carrier={selectedGroup.carrier}
+              carriers={availableCarriers}
+              onApply={changeMembership}
+              open={isMembershipDialogOpen}
+              onOpenChange={setIsMembershipDialogOpen}
+            />
+          ) : null}
         </div>
       ) : null}
       {status === 'ready' && detail && selectedGroup && selectedBenefit && presentationProps ? (
@@ -432,12 +380,10 @@ const PartnerBenefitPage = ({
                 <h1 id="partner-name">{detail.partnerName}</h1>
                 <PartnerMembershipPicker
                   carrier={selectedGroup.carrier}
-                  grade={selectedGrade}
                   carriers={availableCarriers}
-                  initialCarrier={pickerInitialCarrier ?? undefined}
-                  onApply={(carrier, grade) => changeMembership(carrier, grade)}
+                  onApply={changeMembership}
                   open={isMembershipDialogOpen}
-                  onOpenChange={handlePickerOpenChange}
+                  onOpenChange={setIsMembershipDialogOpen}
                 />
               </div>
             </header>
@@ -446,14 +392,11 @@ const PartnerBenefitPage = ({
               <PartnerBenefitTerms
                 benefit={selectedBenefit}
                 carrier={selectedGroup.carrier}
-                grade={selectedGrade}
               />
               <PartnerBenefitComparison
-                detail={allCarrierDetail}
+                detail={detail}
                 selectedCarrier={selectedGroup.carrier}
-                selectedGrade={selectedGrade}
-                selectedBenefit={selectedBenefit}
-                onSelectCarrier={openComparisonPicker}
+                onSelectCarrier={changeMembership}
               />
             </div>
             <div className={styles.detailFooter}>
@@ -461,7 +404,6 @@ const PartnerBenefitPage = ({
                 <PartnerBenefitSource
                   benefit={selectedBenefit}
                   carrier={selectedGroup.carrier}
-                  grade={selectedGrade}
                 />
                 {papaJohnsOrderGuides.length ? (
                   <details className={styles.extraDetails}>

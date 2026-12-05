@@ -1,16 +1,13 @@
 'use client';
 
-import {
-  getApplicableTierBenefits,
-  type CarrierBenefitDetail,
-} from '@/features/allBenefitsPage/apis/partnerBenefitModel';
+import type { CarrierBenefitDetail } from '@/features/allBenefitsPage/apis/partnerBenefitModel';
 import {
   formatSourceCapturedDate,
   getBenefitConditionRows,
   getBenefitOffers,
 } from '@/features/allBenefitsPage/apis/benefitConditions.mjs';
 import benefitDisplay from '@/content/benefit-display.json';
-import { isOfferInGrade } from './partnerOfferRows';
+import { getPartnerTierRows } from './partnerOfferRows';
 import { getPartnerTermRows } from './partnerTermRows';
 import { getMembershipGradeLabel, type CarrierCode } from '@/utils/membership';
 import { useReferenceData } from '@/components/ReferenceDataProvider';
@@ -19,32 +16,9 @@ import styles from './PartnerBenefitPresentation.module.css';
 type Props = {
   benefit: CarrierBenefitDetail;
   carrier: CarrierCode;
-  grade: string | null;
 };
 
-function getTierRows(
-  benefit: CarrierBenefitDetail,
-  carrier: CarrierCode,
-  grade: string | null,
-  referenceData: ReturnType<typeof useReferenceData>['data']
-) {
-  const tiers = getApplicableTierBenefits(benefit.tierBenefits ?? [], carrier, grade);
-  const grouped = new Map<string, { context: string; grades: Set<string>; all: boolean }>();
-  for (const tier of tiers) {
-    const context = tier.context.trim();
-    if (!context) continue;
-    const row = grouped.get(context) ?? { context, grades: new Set<string>(), all: false };
-    if (tier.isAll) row.all = true;
-    else row.grades.add(getMembershipGradeLabel(tier.grade, referenceData));
-    grouped.set(context, row);
-  }
-  return [...grouped.values()].map((row) => ({
-    context: row.context,
-    grades: grade ? [] : row.all && !row.grades.size ? ['전체 등급'] : [...row.grades],
-  }));
-}
-
-export function PartnerBenefitTerms({ benefit, carrier, grade }: Props) {
+export function PartnerBenefitTerms({ benefit, carrier }: Props) {
   const { data } = useReferenceData();
   const safeSourceUrl = [
     benefit.sourceUrl,
@@ -58,7 +32,7 @@ export function PartnerBenefitTerms({ benefit, carrier, grade }: Props) {
       return false;
     }
   });
-  const termRows = getPartnerTermRows(benefit, carrier, grade, data);
+  const termRows = getPartnerTermRows(benefit, carrier, data);
 
   return (
     <section className={styles.terms} aria-labelledby="partner-benefit-terms-title">
@@ -85,15 +59,19 @@ export function PartnerBenefitTerms({ benefit, carrier, grade }: Props) {
   );
 }
 
-export function PartnerBenefitSource({ benefit, carrier, grade }: Props) {
+export function PartnerBenefitSource({ benefit, carrier }: Props) {
   const { data } = useReferenceData();
-  const scopedOffers = getBenefitOffers(benefit.conditions).filter(
-    (offer) => !grade || isOfferInGrade(offer, carrier, grade, data)
-  );
-  const manual = !grade && benefit.manual?.trim();
+  const scopedOffers = getBenefitOffers(benefit.conditions);
+  const manual = benefit.manual?.trim();
   const paragraphs = new Set<string>();
   if (manual) paragraphs.add(manual);
   for (const offer of scopedOffers) {
+    const gradeCodes = Array.isArray(offer.gradeCodes) ? offer.gradeCodes : [];
+    const grades = gradeCodes.length
+      ? [...new Set(gradeCodes.map((code) => getMembershipGradeLabel(code, data)))].join(' · ')
+      : offer.allGrades
+        ? '전체 등급'
+        : '등급 확인 필요';
     const evidence =
       offer.sourceText?.trim() ||
       [
@@ -106,22 +84,24 @@ export function PartnerBenefitSource({ benefit, carrier, grade }: Props) {
         .filter(Boolean)
         .join('\n');
     if (evidence && (!manual || !manual.includes(evidence))) {
-      paragraphs.add([offer.title, evidence].filter(Boolean).join('\n'));
+      paragraphs.add(
+        [[grades, offer.title].filter(Boolean).join(' · '), evidence].filter(Boolean).join('\n')
+      );
     }
   }
-  if (!grade && !scopedOffers.length) {
+  if (!scopedOffers.length) {
     for (const row of getBenefitConditionRows(benefit.conditions, benefit.benefitLimit)) {
       if (!row.isUnknown) paragraphs.add([row.label, ...row.values].join('\n'));
     }
   }
-  for (const tier of getTierRows(benefit, carrier, grade, data)) {
+  const tierRows = getPartnerTierRows(benefit, carrier, data);
+  for (const tier of tierRows) {
     if (!manual || !manual.includes(tier.context))
       paragraphs.add([...tier.grades, tier.context].join(' · '));
   }
   for (const issue of benefit.conditions?.normalizationIssues ?? []) {
     const evidence = issue.sourceText?.trim();
-    if (evidence && (!grade || scopedOffers.some((offer) => offer.sourceText?.includes(evidence))))
-      paragraphs.add(evidence);
+    if (evidence) paragraphs.add(evidence);
   }
   if (benefit.conditions?.offerResolution === 'UNRESOLVED')
     paragraphs.add('등급별 적용 여부는 공식 안내에서 확인해 주세요.');

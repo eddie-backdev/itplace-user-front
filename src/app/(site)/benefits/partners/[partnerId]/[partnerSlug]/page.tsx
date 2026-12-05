@@ -4,8 +4,7 @@ import JsonLd from '@/components/JsonLd';
 import PartnerBenefitPage from '@/screens/PartnerBenefitPage';
 import { createPageMetadata, SITE_ORIGIN } from '@/lib/metadata';
 import { getPublicPartnerBenefitDetailResult } from '@/server/userApi';
-import { getBenefitMembershipFilter, getCarrierLabel } from '@/utils/membership';
-import { getPublicReferenceData } from '@/server/userApi';
+import { getCarrierLabel, isCarrierCode, type CarrierCode } from '@/utils/membership';
 import { getCarrierBenefitDisplayName } from '@/features/allBenefitsPage/apis/allBenefitsApi';
 import { createPartnerSlug } from '@/utils/partnerSeo';
 import { getPartnerStorePreviews } from '@/server/storeApi';
@@ -19,21 +18,22 @@ type PartnerPageProps = {
 const readPartnerQuery = async (searchParams: PartnerPageProps['searchParams']) => {
   const query = await searchParams;
   const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
-  const referenceData = await getPublicReferenceData();
+  const carrier = first(query.carrier);
+  const initialCarrier = isCarrierCode(carrier) ? carrier : null;
   return {
-    membership: getBenefitMembershipFilter(first(query.carrier), first(query.grade), referenceData),
+    initialCarrier,
     membershipOnly: first(query.membership) === 'mine',
   };
 };
 
 const withMembershipQuery = (
   path: string,
-  membership: ReturnType<typeof getBenefitMembershipFilter>,
+  carrier: CarrierCode | null,
   membershipOnly: boolean
 ) => {
-  if (!membership) return encodeURI(path);
-  const query = new URLSearchParams({ carrier: membership.carrier });
-  if (membership.grade) query.set('grade', membership.grade);
+  if (!carrier && !membershipOnly) return encodeURI(path);
+  const query = new URLSearchParams();
+  if (carrier) query.set('carrier', carrier);
   if (membershipOnly) query.set('membership', 'mine');
   return `${encodeURI(path)}?${query}`;
 };
@@ -64,15 +64,10 @@ export async function generateMetadata({
 }: PartnerPageProps): Promise<Metadata> {
   const { partnerId, partnerSlug } = await params;
   const numericPartnerId = Number(partnerId);
-  const { membership, membershipOnly } = await readPartnerQuery(searchParams);
-  const [result, comparisonResult] = await Promise.all([
-    getPublicPartnerBenefitDetailResult(numericPartnerId, membership?.carrier, membership?.grade),
-    getPublicPartnerBenefitDetailResult(numericPartnerId),
-  ]);
-  if (result.status === 'not-found' && comparisonResult.status === 'not-found') notFound();
-  const detail = result.data;
-  const comparisonDetail = comparisonResult.data;
-  const canonicalDetail = detail ?? comparisonDetail;
+  const { initialCarrier, membershipOnly } = await readPartnerQuery(searchParams);
+  const result = await getPublicPartnerBenefitDetailResult(numericPartnerId);
+  if (result.status === 'not-found') notFound();
+  const canonicalDetail = result.data;
   const partnerName = canonicalDetail?.partnerName ?? labelFromSlug(partnerSlug) ?? '제휴처';
   const canonicalSlug = canonicalDetail
     ? createPartnerSlug(canonicalDetail.partnerName)
@@ -83,7 +78,7 @@ export async function generateMetadata({
     permanentRedirect(
       withMembershipQuery(
         `/benefits/partners/${canonicalId}/${canonicalSlug}`,
-        membership,
+        initialCarrier,
         membershipOnly
       )
     );
@@ -94,8 +89,8 @@ export async function generateMetadata({
       ? `${partnerName} 통신사 멤버십 혜택·주문 방법 | 잇플레이스`
       : `${partnerName} 통신사 멤버십 혜택 | 잇플레이스`,
     description: numericPartnerId === 95
-      ? `${getPartnerDescription(partnerName, comparisonResult.data?.carrierGroups)} 주문 전 이용 조건과 통신사 공식 안내를 함께 확인하세요.`
-      : getPartnerDescription(partnerName, comparisonResult.data?.carrierGroups),
+      ? `${getPartnerDescription(partnerName, canonicalDetail?.carrierGroups)} 주문 전 이용 조건과 통신사 공식 안내를 함께 확인하세요.`
+      : getPartnerDescription(partnerName, canonicalDetail?.carrierGroups),
     path: `/benefits/partners/${canonicalId}/${canonicalSlug}`,
     image: canonicalDetail?.image ?? undefined,
     noIndex: result.status !== 'success',
@@ -105,22 +100,20 @@ export async function generateMetadata({
 export default async function PartnerBenefitRoute({ params, searchParams }: PartnerPageProps) {
   const { partnerId, partnerSlug } = await params;
   const numericPartnerId = Number(partnerId);
-  const { membership, membershipOnly } = await readPartnerQuery(searchParams);
+  const { initialCarrier, membershipOnly } = await readPartnerQuery(searchParams);
   if (!Number.isInteger(numericPartnerId) || numericPartnerId <= 0) notFound();
 
   const relatedStoresPromise = [12, 17].includes(numericPartnerId)
     ? getPartnerStorePreviews(numericPartnerId)
     : Promise.resolve(null);
-  const [result, comparisonResult, storeResult] = await Promise.all([
-    getPublicPartnerBenefitDetailResult(numericPartnerId, membership?.carrier, membership?.grade),
+  const [result, storeResult] = await Promise.all([
     getPublicPartnerBenefitDetailResult(numericPartnerId),
     relatedStoresPromise,
   ]);
-  if (result.status === 'not-found' && comparisonResult.status === 'not-found') notFound();
+  if (result.status === 'not-found') notFound();
 
   const detail = result.data;
-  const comparisonDetail = comparisonResult.data;
-  const canonicalDetail = detail ?? comparisonDetail;
+  const canonicalDetail = detail;
   const partnerName = canonicalDetail?.partnerName ?? labelFromSlug(partnerSlug) ?? '제휴처';
   const canonicalSlug = canonicalDetail
     ? createPartnerSlug(canonicalDetail.partnerName)
@@ -131,14 +124,14 @@ export default async function PartnerBenefitRoute({ params, searchParams }: Part
     canonicalDetail &&
     (partnerId !== String(numericPartnerId) || decodeSlug(partnerSlug) !== canonicalSlug)
   ) {
-    permanentRedirect(withMembershipQuery(canonicalPath, membership, membershipOnly));
+    permanentRedirect(withMembershipQuery(canonicalPath, initialCarrier, membershipOnly));
   }
   const description = getPartnerDescription(
     partnerName,
-    comparisonDetail?.carrierGroups ?? detail?.carrierGroups
+    detail?.carrierGroups
   );
   const structuredBenefits =
-    comparisonDetail?.carrierGroups.flatMap((group) =>
+    detail?.carrierGroups.flatMap((group) =>
       group.benefits.map((benefit) => ({ benefit, carrier: group.carrier }))
     ) ?? [];
   const structuredData = {
@@ -185,10 +178,9 @@ export default async function PartnerBenefitRoute({ params, searchParams }: Part
     <>
       {detail ? <JsonLd data={structuredData} /> : null}
       <PartnerBenefitPage
-        key={`${numericPartnerId}:${membership?.carrier ?? ''}:${membership?.grade ?? ''}`}
+        key={`${numericPartnerId}:${initialCarrier ?? ''}`}
         initialDetail={detail}
-        comparisonDetail={comparisonDetail}
-        membership={membership}
+        initialCarrier={initialCarrier}
         membershipOnly={membershipOnly}
         relatedStores={storeResult?.status === 'success' ? storeResult.data.map((store) => ({
           storeId: store.storeId,
