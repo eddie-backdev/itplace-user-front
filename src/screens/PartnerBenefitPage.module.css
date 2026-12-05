@@ -1,5 +1,4 @@
 .page {
-  min-height: 100vh;
   background: var(--itplace-color-surface, #fff);
   color: var(--itplace-color-text, #202124);
 }

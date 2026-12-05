@@ -10,7 +10,6 @@ import NoResult from '../components/NoResult';
 import SafeImage from '../components/SafeImage';
 import GoogleAdsense from '@/components/GoogleAdsense';
 import NearbyStoresButton from '../features/allBenefitsPage/components/NearbyStoresButton';
-import SiteFooter from '../components/SiteFooter';
 import { showToast } from '../utils/toast';
 import {
   addFavorite,
@@ -606,7 +605,6 @@ const PartnerBenefitPage = ({
           <GoogleAdsense />
         </div>
       ) : null}
-      <SiteFooter />
     </div>
   );
 };

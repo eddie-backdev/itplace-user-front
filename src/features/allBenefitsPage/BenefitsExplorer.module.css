@@ -1,17 +1,6 @@
-.benefitsShell {
-  display: flex;
-  min-height: 100vh;
-  flex-direction: column;
-  background: var(--itplace-color-canvas, #f7f8fa);
-}
-
 .benefitsWorkspace {
-  flex: 1 0 auto;
   min-height: 0;
-}
-.benefitsFooter {
-  flex: 0 0 auto;
-  margin-top: auto;
+  background: var(--itplace-color-canvas, #f7f8fa);
 }
 
 .page {

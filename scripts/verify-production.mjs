@@ -441,6 +441,11 @@ const assertNoManualAdSlot = (html, context) =>
   assert.equal(adSlotTags(html).length, 0, `${context}: AdSense 슬롯이 없어야 합니다`);
 const mainContent = (html) =>
   withoutScripts(html).match(/<main\b[^>]*>[\s\S]*?<\/main>/i)?.[0] ?? '';
+
+const assertShellFooter = (html) => {
+  assert.equal(countOccurrences(withoutScripts(html), 'id="site-footer"'), 1);
+  assert.doesNotMatch(mainContent(html), /id="site-footer"/);
+};
 const plainText = (html) =>
   html
     .replace(/<[^>]*>/g, ' ')
@@ -625,7 +630,7 @@ const runChecks = async (origin, mockApi) => {
   assert.match(rootContent, /aria-label="혜택 카테고리"/);
   assertAllHomePreviews(rootContent);
   assert.doesNotMatch(rootHtml, /cafe-scene\.png/, '홈 SSR에서 대표 카페 사진을 사용하지 않아야 합니다');
-  assert.match(rootHtml, /<footer\b/);
+  assertShellFooter(rootHtml);
   assertAdsenseLoader(rootHtml, '홈');
   assertManualAdSlot(rootHtml, '홈', 'SKT 인기 9');
 
@@ -795,6 +800,7 @@ const runChecks = async (origin, mockApi) => {
 
   const benefitsResponse = await fetch(`${origin}/benefits?q=${encodeURIComponent('스타벅스')}`);
   const benefitsHtml = await benefitsResponse.text();
+  assertShellFooter(benefitsHtml);
   assert.equal(benefitsResponse.status, 200);
   assert.match(benefitsHtml, /스타벅스/);
   assert.match(mainContent(benefitsHtml), /스타벅스/);
@@ -878,6 +884,7 @@ const runChecks = async (origin, mockApi) => {
   const canonicalPartnerPath = `/benefits/partners/284/${encodeURIComponent('스타벅스')}`;
   const partnerResponse = await fetch(`${origin}${canonicalPartnerPath}`);
   const partnerHtml = await partnerResponse.text();
+  assertShellFooter(partnerHtml);
   assert.equal(partnerResponse.status, 200);
   assert.match(plainText(mainContent(partnerHtml)), /음료 10% 할인/);
   assert.match(plainText(mainContent(partnerHtml)), /매장에서 멤버십 바코드를 제시하세요/);

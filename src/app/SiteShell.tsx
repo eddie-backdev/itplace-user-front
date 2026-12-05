@@ -18,14 +18,41 @@ const hasMobileTabs = (pathname: string) =>
   pathname.startsWith('/benefits') ||
   pathname.startsWith('/mypage');
 
-export default function SiteShell({ children }: { children: ReactNode }) {
+const hasSiteFooter = (pathname: string) =>
+  pathname === '/' ||
+  pathname.startsWith('/benefits') ||
+  pathname.startsWith('/places') ||
+  pathname.startsWith('/membership') ||
+  pathname === '/about' ||
+  pathname === '/account-deletion' ||
+  pathname === '/contact' ||
+  pathname === '/download' ||
+  pathname === '/faq' ||
+  pathname === '/guide' ||
+  pathname === '/privacy' ||
+  pathname === '/terms';
+
+const mayRenderNotFoundWithoutFooter = (pathname: string) =>
+  pathname.startsWith('/stores') || pathname === '/dev/signup';
+
+export default function SiteShell({
+  children,
+  includeFooter = false,
+}: {
+  children: ReactNode;
+  includeFooter?: boolean;
+}) {
   const pathname = usePathname();
   const showTabBar = hasMobileTabs(pathname);
+  const showFooter = includeFooter || hasSiteFooter(pathname);
+  const footerNotFoundCandidate = mayRenderNotFoundWithoutFooter(pathname);
   const benefitChatEnabled = BENEFIT_CHAT_ENABLED && isBenefitChatRouteEnabled(pathname);
 
   return (
     <div
-      className={`itplace-site-shell min-h-screen ${showTabBar && pathname !== '/map' ? 'pb-[var(--itplace-mobile-tab-bar-offset)] md:pb-0' : ''}`}
+      className={`itplace-site-shell min-h-screen ${showFooter ? 'flex flex-col' : ''} ${showTabBar && pathname !== '/map' ? 'pb-[var(--itplace-mobile-tab-bar-offset)] md:pb-0' : ''}`}
+      data-footer-enabled={showFooter ? '' : undefined}
+      data-footer-not-found-candidate={footerNotFoundCandidate ? '' : undefined}
       data-benefit-chat-enabled={benefitChatEnabled ? '' : undefined}
     >
       <a href="#site-content" className="skip-link">
@@ -37,14 +64,10 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       <ThemeToggle />
       <MobileAppChoice pathname={pathname} />
       {(pathname === '/' || pathname === '/benefits') && <AppDownloadLauncher />}
-      <main
-        id="site-content"
-        tabIndex={-1}
-        className="min-w-0"
-      >
+      <main id="site-content" tabIndex={-1} className={`min-w-0 ${showFooter ? 'flex flex-1 flex-col' : ''}`}>
         {children}
       </main>
-      {pathname === '/' || pathname.startsWith('/places') ? <SiteFooter /> : null}
+      {showFooter || footerNotFoundCandidate ? <SiteFooter /> : null}
       {showTabBar ? <MobileAppTabBar /> : null}
     </div>
   );
