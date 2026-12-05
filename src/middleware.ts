@@ -1,45 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { CARRIER_PAGE_CONFIGS } from '@/config/membershipPages';
-import { createPartnerSlug } from '@/utils/partnerSeo';
-
-const configuredUserApiBaseUrl =
-  process.env.USER_API_BASE_URL?.trim() ||
-  process.env.NEXT_PUBLIC_APP_BASE_URL?.trim() ||
-  'http://localhost:8080/';
+import { isCarrierCode } from '@/utils/membership';
 
 const membershipSlugs = new Set<string>(CARRIER_PAGE_CONFIGS.map((carrier) => carrier.slug));
-
-const decodePathSegment = (segment: string) => {
-  try {
-    return decodeURIComponent(segment);
-  } catch {
-    return segment;
-  }
-};
 
 const rewriteToNotFound = (request: NextRequest) => {
   const destination = request.nextUrl.clone();
   destination.pathname = '/__itplace-partner-not-found';
   return NextResponse.rewrite(destination, { status: 404 });
-};
-
-const fetchCurrentPartnerName = async (partnerId: number) => {
-  try {
-    const url = new URL(`/api/v1/benefits/partners/${partnerId}`, configuredUserApiBaseUrl);
-    const response = await fetch(url, {
-      headers: { Accept: 'application/json' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(3000),
-    });
-    if (response.status === 404) return { status: 'not-found' as const };
-    if (!response.ok) return { status: 'unavailable' as const };
-    const body = (await response.json()) as { data?: { partnerName?: unknown } };
-    return typeof body.data?.partnerName === 'string'
-      ? { status: 'success' as const, partnerName: body.data.partnerName }
-      : { status: 'not-found' as const };
-  } catch {
-    return { status: 'unavailable' as const };
-  }
 };
 
 // OpenNext supports Edge middleware; Node.js proxy support is experimental.
@@ -51,36 +19,23 @@ export async function middleware(request: NextRequest) {
       : rewriteToNotFound(request);
   }
 
-  if (
-    segments.length !== 4 ||
-    segments[0] !== 'benefits' ||
-    segments[1] !== 'partners'
-  ) {
+  if (segments[0] !== 'benefits' || segments[1] !== 'partners' || ![3, 4].includes(segments.length)) {
     return NextResponse.next();
   }
 
   const partnerIdSegment = segments[2];
-  const partnerSlugSegment = segments[3];
+  if (!/^\d+$/.test(partnerIdSegment)) return rewriteToNotFound(request);
   const partnerId = Number(partnerIdSegment);
-  if (!Number.isInteger(partnerId) || partnerId <= 0) return rewriteToNotFound(request);
-
-  const requestedSlug = decodePathSegment(partnerSlugSegment);
-  // Canonical routing must use the current API name. A build-time catalog can
-  // become stale after a partner rename or deletion and cause redirect loops.
-  const result = await fetchCurrentPartnerName(partnerId);
-  if (result.status === 'not-found') return rewriteToNotFound(request);
-  if (result.status === 'unavailable') return NextResponse.next();
-
-  const canonicalSlug = createPartnerSlug(result.partnerName);
-  if (
-    partnerIdSegment === String(partnerId) &&
-    requestedSlug === canonicalSlug
-  ) {
-    return NextResponse.next();
-  }
+  if (!Number.isSafeInteger(partnerId) || partnerId <= 0) return rewriteToNotFound(request);
 
   const destination = request.nextUrl.clone();
-  destination.pathname = `/benefits/partners/${partnerId}/${canonicalSlug}`;
+  destination.pathname = '/benefits';
+  destination.search = '';
+  destination.searchParams.set('partner', String(partnerId));
+  const carrier = request.nextUrl.searchParams.get('carrier');
+  const membership = request.nextUrl.searchParams.get('membership');
+  if (isCarrierCode(carrier)) destination.searchParams.set('carrier', carrier);
+  if (membership === 'mine') destination.searchParams.set('membership', 'mine');
   return NextResponse.redirect(destination, 308);
 }
 

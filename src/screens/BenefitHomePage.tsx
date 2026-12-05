@@ -60,8 +60,7 @@ function eligiblePreview(partner: PartnerBenefitItem, carrier: CarrierCode, grad
 }
 
 function getOfferPath(partner: PartnerBenefitItem, carrier: CarrierCode) {
-  const params = new URLSearchParams({ carrier });
-  return `${getPartnerBenefitPath(partner.partnerId, partner.partnerName)}?${params.toString()}`;
+  return `${getPartnerBenefitPath(partner.partnerId)}&carrier=${encodeURIComponent(carrier)}`;
 }
 
 function getPreviewDetails(condition?: string, limit?: string, fallback?: string) {

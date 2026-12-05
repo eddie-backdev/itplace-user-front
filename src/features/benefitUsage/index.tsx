@@ -683,7 +683,7 @@ export default function BenefitUsagePage() {
               className="divide-y divide-warmBorder overflow-hidden rounded-2xl border border-warmBorder bg-warmSurface px-5 max-md:px-4"
             >
               {sortedRecords.map((record) => {
-                const detailHref = `${getPartnerBenefitPath(record.partnerId, record.partnerName)}#benefit-${record.benefitId}`;
+                const detailHref = `${getPartnerBenefitPath(record.partnerId)}#benefit-${record.benefitId}`;
                 const isDeleting = deletingRecordId === record.recordId;
                 const isDeleteConfirmOpen = deleteCandidateId === record.recordId;
 

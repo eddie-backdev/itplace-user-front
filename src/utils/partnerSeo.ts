@@ -9,8 +9,7 @@ export const createPartnerSlug = (partnerName: string) => {
   return slug || 'partner';
 };
 
-export const getPartnerBenefitPath = (partnerId: number, partnerName: string) =>
-  `/benefits/partners/${partnerId}/${createPartnerSlug(partnerName)}`;
+export const getPartnerBenefitPath = (partnerId: number) => `/benefits?partner=${partnerId}`;
 
 export const getCarrierMembershipPath = (carrier: string) => {
   if (carrier === 'SKT') return '/membership/skt';

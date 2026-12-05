@@ -29,6 +29,18 @@ test('filtered benefit collection variants stay out of the index', () => {
   assert.equal(getBenefitsSeoPolicy({ page: 'bad' }).noIndex, true);
 });
 
+test('공유할 제휴처 주소가 검색 대표 주소이고 개인 필터는 대표 주소에 포함하지 않는다', () => {
+  const canonicalPath = '/benefits?partner=5';
+  const partner = getBenefitsSeoPolicy({ partner: '5' });
+  assert.equal(partner.canonicalPath, canonicalPath);
+  assert.equal(partner.noIndex, false);
+  for (const query of [{ carrier: 'LGU' }, { membership: 'mine' }, { q: '굽네', page: '2' }]) {
+    const variant = getBenefitsSeoPolicy({ partner: '5', ...query });
+    assert.equal(variant.canonicalPath, canonicalPath);
+    assert.equal(variant.noIndex, true);
+  }
+});
+
 test('explicit Outback tiers beat a stale isAll row for every selected grade', () => {
   const tiers = [
     { carrier: 'SKT', grade: 'SKT_VIP', context: '15% 할인 또는 적립', isAll: true },
