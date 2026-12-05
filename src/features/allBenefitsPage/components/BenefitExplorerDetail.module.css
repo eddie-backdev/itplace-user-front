@@ -15,6 +15,7 @@
   position: sticky;
   top: 0;
   z-index: 2;
+  box-shadow: 0 -24px var(--itplace-color-surface, #fff);
   display: flex;
   min-height: 60px;
   align-items: center;
@@ -221,36 +222,48 @@
 
 .offerSection,
 .terms { margin-top: 16px; }
+.offerHeading,
 .offerSection h4,
-.terms h4 { margin: 0; font-size: 14px; font-weight: 650; }
-.offerList { display: grid; margin: 4px 0 0; padding: 0; list-style: none; }
+.terms h4 { margin: 0; font-size: 17px; font-weight: 650; line-height: 1.4; }
+.offerBasis,
+.offerQualifier { margin: 0; color: var(--itplace-color-text-secondary, #686b73); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; word-break: keep-all; }
+.offerBasis { margin-top: 3px; }
+.offerText { display: grid; align-content: start; gap: 2px; }
+.offerScope { font-weight: 600; }
+.termScope { margin: 12px 0 0; color: var(--itplace-color-text, #202124); font-size: 14px; font-weight: 650; line-height: 1.55; overflow-wrap: anywhere; word-break: keep-all; }
+.offerList { display: grid; margin: 9px 0 0; padding: 2px 14px; list-style: none; border: 1px solid var(--itplace-color-border, #e8e9ee); border-radius: 12px; background: var(--itplace-color-canvas, #f7f8fa); }
 
 .offerRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(max-content, auto);
   align-items: baseline;
-  gap: 4px 12px;
-  padding: 11px 0;
+  gap: 5px 12px;
+  padding: 13px 0;
   border-bottom: 1px solid var(--itplace-color-border, #e8e9ee);
 }
+.offerRow:last-child { border-bottom: 0; }
 
-.offerLabel { color: var(--itplace-color-text-secondary, #555963); font-size: 12px; line-height: 1.5; }
-.offerRow strong { font-size: 17px; line-height: 1.35; text-align: end; overflow-wrap: anywhere; }
-.offerRow strong small { font-size: 12px; font-weight: 550; }
-.offerNote { grid-column: 1 / -1; color: var(--itplace-color-text-secondary, #686b73); font-size: 11px; line-height: 1.5; }
+.offerLabel,
+.offerText { min-width: 0; color: var(--itplace-color-text, #202124); font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; word-break: keep-all; }
+.offerValue { min-width: 0; color: var(--itplace-color-text, #202124); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.35; text-align: end; overflow-wrap: anywhere; word-break: keep-all; }
+.offerValue small { font-size: 14px; font-weight: 600; }
+.offerNote { grid-column: 1 / -1; color: var(--itplace-color-text-secondary, #686b73); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; word-break: keep-all; }
+
+.terms { border-top: 1px solid var(--itplace-color-border, #e8e9ee); padding-top: 16px; }
+.termGroup + .termGroup { margin-top: 14px; }
 
 .factList { margin: 4px 0 0; }
 .factRow {
   display: grid;
-  grid-template-columns: minmax(6rem, 0.25fr) minmax(0, 1fr);
+  grid-template-columns: minmax(6rem, 0.3fr) minmax(0, 1fr);
   gap: 12px;
-  padding: 9px 0;
+  padding: 11px 0;
   border-bottom: 1px solid var(--itplace-color-border, #e8e9ee);
-  font-size: 12px;
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 1.65;
 }
-.factRow dt { color: var(--itplace-color-text-secondary, #686b73); }
-.factRow dd { min-width: 0; margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.factRow dt { color: var(--itplace-color-text-secondary, #686b73); font-size: 14px; line-height: 1.55; }
+.factRow dd { min-width: 0; margin: 0; white-space: pre-line; overflow-wrap: anywhere; word-break: keep-all; }
 .conditionFacts { margin-top: 12px; }
 
 .errorMessage { margin: 7px 0; color: var(--itplace-color-danger, #b42318); font-size: 12px; line-height: 1.5; }
@@ -312,7 +325,13 @@
 @media (max-width: 560px) {
   .panel { padding: 16px; }
   .identity { gap: 12px; }
-  .factRow { grid-template-columns: minmax(72px, 0.32fr) minmax(0, 1fr); gap: 10px; }
-  .offerRow { gap: 4px 8px; }
-  .offerRow strong { font-size: 15px; }
+  .factRow { grid-template-columns: 4.25rem minmax(0, 1fr); gap: 12px; }
+  .factRow dt { font-size: 13px; }
+  .offerList { padding-right: 12px; padding-left: 12px; }
+  .offerRow { grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 5px 8px; }
+  .offerLabel, .offerText { font-size: 15px; }
+  .offerValue { font-size: 19px; }
+}
+@media (max-width: 359px) {
+  .factRow { grid-template-columns: minmax(0, 1fr); gap: 3px; }
 }

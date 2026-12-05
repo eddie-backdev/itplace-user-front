@@ -260,7 +260,27 @@ export default function BenefitExplorerDetail({
   const renderBenefit = (benefit: CarrierBenefitDetail, benefitCarrier: CarrierCode) => {
     const officialUrl = validHttpUrl(benefit.sourceUrl) ?? validHttpUrl(benefit.url);
     const offerRows = getPartnerOfferRows(benefit, benefitCarrier, referenceData);
-    const termRows = getPartnerTermRows(benefit, benefitCarrier, referenceData);
+    const termRows = getPartnerTermRows(benefit, benefitCarrier, referenceData, offerRows);
+    const rawLimit = benefit.benefitLimit?.trim() ?? '';
+    const legacyLimit = rawLimit
+      && !['제한없음', '이용 방법에서 횟수·한도 확인', '횟수·제외 조건은 상세 확인'].includes(rawLimit)
+      && !termRows.some((row) => row.value.includes(rawLimit)) ? rawLimit : '';
+    const termGroups = new Map<string, typeof termRows>();
+    const supplementaryTermRows = termRows.filter((row) => row.supplementary);
+    for (const row of termRows) {
+      if (row.supplementary) continue;
+      const group = termGroups.get(row.scope);
+      if (group) group.push(row);
+      else termGroups.set(row.scope, [row]);
+    }
+    const hasStructuredTerms = Boolean(benefit.conditions?.offerResolution !== 'UNRESOLVED' && termGroups.size);
+    const showLimitInSource = hasStructuredTerms && (legacyLimit.includes('\n') || legacyLimit.length > 100);
+    if (showLimitInSource) {
+      supplementaryTermRows.unshift({ label: '이용 한도·예외', value: legacyLimit, scope: '' });
+    }
+    const firstBasis = offerRows[0]?.basis;
+    const sharedBasis = firstBasis && offerRows.every((row) => row.basis === firstBasis) ? firstBasis : '';
+    const optionLabel = getMembershipOptionLabel(benefit);
     const name = getCarrierBenefitDisplayName(benefit);
     const isSelected = (selectedBenefit?.benefitId ?? hashBenefitId ?? orderedBenefits[0]?.benefitId) === benefit.benefitId;
 
@@ -269,8 +289,8 @@ export default function BenefitExplorerDetail({
         <header className={styles.benefitHeader}>
           <div className={styles.titleBlock}>
             <h3>{name}</h3>
-            {getMembershipOptionLabel(benefit) ? (
-              <span className={styles.optionLabel}>{getMembershipOptionLabel(benefit)}</span>
+            {optionLabel ? (
+              <span className={styles.optionLabel}>{optionLabel}</span>
             ) : null}
             {getSourceOptionLabel(benefit) ? (
               <p className={styles.sourceOptionLabel}>원본 선택명: {getSourceOptionLabel(benefit)}</p>
@@ -289,29 +309,55 @@ export default function BenefitExplorerDetail({
         {benefit.description?.trim() ? <p className={styles.description}>{benefit.description}</p> : null}
 
         <section className={styles.offerSection} aria-label={`${name} 제공 내용`}>
+          <h4 className={styles.offerHeading}>혜택</h4>
+          {sharedBasis ? <p className={styles.offerBasis}>{sharedBasis}</p> : null}
           <ul className={styles.offerList}>
-            {offerRows.map((row) => (
-              <li className={styles.offerRow} key={row.key}>
-                {row.label !== getMembershipOptionLabel(benefit) && row.label !== name ? <span className={styles.offerLabel}>{row.label}</span> : null}
-                <strong>{row.value}{row.verb ? <small> {row.verb}</small> : null}</strong>
-                {[row.basis, row.note].filter(Boolean).join(' · ') ? <span className={styles.offerNote}>{[row.basis, row.note].filter(Boolean).join(' · ')}</span> : null}
-              </li>
-            ))}
+            {offerRows.map((row) => {
+              const showLabel = row.campaign || (row.label !== name && row.label !== optionLabel);
+              const scope = [...row.grades, !sharedBasis && row.basis].filter(Boolean).join(' · ');
+              return (
+                <li className={styles.offerRow} key={row.key}>
+                  <div className={styles.offerText}>
+                    {showLabel ? <span className={styles.offerLabel}>{row.label}</span> : null}
+                    {scope ? <span className={styles.offerScope}>{scope}</span> : null}
+                    {!row.campaign && row.detailNote ? (
+                      <span className={styles.offerQualifier}>{row.detailNote}</span>
+                    ) : null}
+                  </div>
+                  {row.kind === 'other' ? (
+                    <span className={styles.offerNote}>{row.value}</span>
+                  ) : (
+                    <strong className={styles.offerValue}>{row.value} <small>{row.verb}</small></strong>
+                  )}
+                  {row.campaign && row.detailNote ? <span className={styles.offerNote}>{row.detailNote}</span> : null}
+                </li>
+              );
+            })}
           </ul>
         </section>
 
         <section className={styles.terms} aria-label={`${name} 이용 조건`}>
           <h4>이용 조건</h4>
-          <dl className={styles.factList}>
-            {termRows.map((row, index) => (
-              <div className={styles.factRow} key={`${row.label}|${row.value}|${index}`}>
-                <dt>{row.label}</dt><dd>{row.value}</dd>
-              </div>
-            ))}
-            {benefit.benefitLimit?.trim() && !['제한없음', '이용 방법에서 횟수·한도 확인', '횟수·제외 조건은 상세 확인'].includes(benefit.benefitLimit.trim()) && !termRows.some((row) => row.value.includes(benefit.benefitLimit!.trim())) ? (
-              <div className={styles.factRow} key="legacy-limit"><dt>이용 한도</dt><dd>{benefit.benefitLimit}</dd></div>
-            ) : null}
-          </dl>
+          {!termGroups.size && !legacyLimit ? (
+            <p className={styles.description}>적용 조건은 제휴사 안내를 확인해 주세요.</p>
+          ) : null}
+          {[...termGroups].map(([scope, rows]) => (
+            <div className={styles.termGroup} key={scope || 'common'}>
+              {(scope || termGroups.size > 1) ? <h5 className={styles.termScope}>{scope || '공통 조건'}</h5> : null}
+              <dl className={styles.factList}>
+                {rows.map((row, index) => (
+                  <div className={styles.factRow} key={`${row.label}|${row.value}|${index}`}>
+                    <dt>{row.label}</dt><dd>{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))}
+          {legacyLimit && !showLimitInSource ? (
+            <dl className={styles.factList}>
+              <div className={styles.factRow}><dt>이용 한도·예외</dt><dd>{legacyLimit}</dd></div>
+            </dl>
+          ) : null}
         </section>
 
         <BenefitConditions
@@ -321,6 +367,8 @@ export default function BenefitExplorerDetail({
           manual={benefit.manual}
           usageType={benefit.usageType}
           showAllOffers
+          singleSourceDetails
+          supplementaryDetails={supplementaryTermRows}
           className={styles.conditionFacts}
         />
 

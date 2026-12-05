@@ -20,6 +20,8 @@ export type PartnerOfferRow = {
   verb: string;
   basis: string;
   note: string;
+  grades: string[];
+  detailNote: string;
   kind: 'discount' | 'points' | 'other';
   campaign: boolean;
 };
@@ -112,6 +114,8 @@ function getRewardRow(
     kind: reward.kind,
     basis,
     note: notes.filter(Boolean).join(' · '),
+    grades: [],
+    detailNote: notes.filter(Boolean).join(' · '),
     campaign,
   };
 }
@@ -129,6 +133,8 @@ export function getPartnerOfferRows(
     verb: '',
     basis: '',
     note: '',
+    grades: [],
+    detailNote: '',
     kind: 'other',
     campaign: false,
   });
@@ -186,13 +192,16 @@ export function getPartnerOfferRows(
   const result = [...rows.values()]
     .map(({ row, scopes }) => ({
       ...row,
-      note: [...scopes, row.note].filter(Boolean).join(' · '),
+      grades: [...scopes],
+      note: [...scopes, row.detailNote].filter(Boolean).join(' · '),
     }))
     .sort((a, b) => Number(a.campaign) - Number(b.campaign));
   const tierRows = getPartnerTierRows(benefit, carrier, referenceData).map(
     ({ context, grades }) => ({
       ...plain(context),
       key: `benefit-${benefit.benefitId}-${context}`,
+      grades,
+      detailNote: '',
       note: grades.join(' · '),
     })
   );

@@ -13,7 +13,7 @@ import type { ReferenceData } from '@/utils/referenceData';
 import { getPartnerOfferRows, getPartnerTierRows, isCampaignOffer } from './partnerOfferRows';
 import { getMembershipGradeLabel } from '@/utils/membership';
 
-export type PartnerTermRow = { label: string; value: string };
+export type PartnerTermRow = { label: string; value: string; scope: string; supplementary?: boolean };
 
 const rewardTypes = new Set(['DISCOUNT_AMOUNT', 'DISCOUNT_RATE', 'REWARD_RATE', 'REWARD_POINTS']);
 const conditionTypes = new Set(['MIN_SPEND', 'USAGE_LIMIT', 'SPEND_CAP', 'DISCOUNT_CAP']);
@@ -61,7 +61,9 @@ const getRequirementText = (offer: BenefitOffer) =>
     ...relevantFacts(offer, conditionTypes).map((fact) =>
       formatOfferFact(fact)
         .replace(/^최소 ([\d,]+원 이상 결제)$/, '$1')
-        .replace(/([\d,]+)회\/일$/, '1일 $1회')
+        .replace(/([\d,]+)회\/일(?=\s|$)/, '1일 $1회')
+        .replace(/([\d,]+)회\/월(?=\s|$)/, '월 $1회')
+        .replace(/([\d,]+)회\/년(?=\s|$)/, '연 $1회')
     ),
     ...cleanLines(offer.limits).filter((line) => /통합\s*월\s*\d+\s*회/.test(line)),
   ]).join(' · ');
@@ -81,41 +83,42 @@ const getOverlapText = (offer: BenefitOffer) =>
     .filter((line) => /중복|동시 적용|함께 적용/i.test(line))
     .sort((left, right) => left.length - right.length)[0] ?? '';
 
-function rowsForOffer(offer: BenefitOffer, prefix: string): PartnerTermRow[] {
+function rowsForOffer(offer: BenefitOffer): PartnerTermRow[] {
   const rows: PartnerTermRow[] = [];
-  const scopedLabel = (label: string) => (prefix ? `${prefix} ${label}` : label);
   const requirements = getRequirementText(offer);
   if (requirements) {
     rows.push({
-      label: scopedLabel('이용 기준'),
+      label: '이용 기준',
       value: requirements,
+      scope: '',
     });
   }
   const monthlyCap = cleanLines(offer.limits).find((line) =>
     /월\s*최대\s*[\d,]+\s*(?:만원|원|P|포인트)/.test(line)
   );
-  if (monthlyCap) rows.push({ label: scopedLabel('이용 한도'), value: monthlyCap });
+  if (monthlyCap) rows.push({ label: '이용 한도', value: monthlyCap, scope: '' });
   const cards = getApplicableCardText(offer);
-  if (cards) rows.push({ label: scopedLabel('적용 카드'), value: cards });
+  if (cards) rows.push({ label: '적용 카드', value: cards, scope: '' });
   const usage = getUsageText(offer);
-  if (usage) rows.push({ label: scopedLabel('이용 방법'), value: usage });
+  if (usage) rows.push({ label: '이용 방법', value: usage, scope: '' });
   const overlap = getOverlapText(offer);
-  if (overlap) rows.push({ label: scopedLabel('중복 이용'), value: overlap });
-  const products = unique(offer.products ?? [])
+  if (overlap) rows.push({ label: '중복 이용', value: overlap, scope: '' });
+  const products = unique(cleanLines(offer.products))
     .filter((value) => !/:/.test(value) && !/할인|적립|혜택|원당|포인트/.test(value))
     .join(' · ');
-  if (products) rows.push({ label: scopedLabel('적용 상품'), value: products });
+  if (products) rows.push({ label: '적용 상품', value: products, scope: '' });
   const periods = unique(
     cleanLines(offer.availability)
+      .filter((line) => line !== overlap)
       .filter((line) => /\d{4}[.\-/]\d|매주|매월|상시|기간|부터|까지/.test(line))
       .map((line) =>
-        line.replace(
+        line.replace(/^기간\s*[:：]\s*/, '').replace(
           /^(?:(?:VVIP|VIP|GOLD|SILVER|WHITE|일반|우수|BASIC)(?:\s*[\/,]\s*(?:VVIP|VIP|GOLD|SILVER|WHITE|일반|우수|BASIC))*)\s*:\s*/i,
           ''
         )
       )
   );
-  if (periods.length) rows.push({ label: scopedLabel('이용 기간'), value: periods.join(' · ') });
+  if (periods.length) rows.push({ label: '이용 기간', value: periods.join(' · '), scope: '' });
   if (offer.usageType && offer.usageType !== 'UNKNOWN') {
     const channel =
       offer.usageType === 'BOTH'
@@ -123,11 +126,12 @@ function rowsForOffer(offer: BenefitOffer, prefix: string): PartnerTermRow[] {
         : offer.usageType === 'ONLINE'
           ? '온라인'
           : '오프라인';
-    rows.push({ label: scopedLabel('이용 채널'), value: channel });
+    rows.push({ label: '이용 채널', value: channel, scope: '' });
   } else if (offer.channelEvidence?.length) {
     rows.push({
-      label: scopedLabel('이용 채널'),
+      label: '이용 채널',
       value: unique(cleanLines(offer.channelEvidence)).join(' · '),
+      scope: '',
     });
   }
   return rows;
@@ -136,7 +140,8 @@ function rowsForOffer(offer: BenefitOffer, prefix: string): PartnerTermRow[] {
 export function getPartnerTermRows(
   benefit: CarrierBenefitDetail,
   carrier: CarrierCode,
-  data: ReferenceData | null
+  data: ReferenceData | null,
+  summaryRows = getPartnerOfferRows(benefit, carrier, data)
 ): PartnerTermRow[] {
   const unresolved = benefit.conditions?.offerResolution === 'UNRESOLVED';
   const offers = unresolved ? [] : getBenefitOffers(benefit.conditions);
@@ -146,55 +151,53 @@ export function getPartnerTermRows(
       .filter((offer) => offer.facts?.some((fact) => rewardTypes.has(fact.type)))
       .map(programLabel)
   );
-  const allScopes = new Set(
-    visible.flatMap((offer) => {
-      const gradeCodes = Array.isArray(offer.gradeCodes) ? offer.gradeCodes : [];
-      return gradeCodes.length
-        ? gradeCodes.map((code) => getMembershipGradeLabel(code, data))
-        : [offer.allGrades ? '전체 등급' : '등급 확인 필요'];
-    })
-  );
-  const groupedRows = new Map<string, { row: PartnerTermRow; scopes: Set<string> }>();
+  const groupedRows = new Map<string, {
+    row: PartnerTermRow;
+    program: string;
+    grades: Set<string>;
+  }>();
   for (const offer of visible) {
     const gradeCodes = Array.isArray(offer.gradeCodes) ? offer.gradeCodes : [];
-    const scope = gradeCodes.length
-      ? [...new Set(gradeCodes.map((code) => getMembershipGradeLabel(code, data)))]
-      : [offer.allGrades ? '전체 등급' : '등급 확인 필요'];
     const title = programs.size > 1 || isCampaignOffer(offer) ? programLabel(offer) : '';
-    for (const row of rowsForOffer(offer, title)) {
-      const key = `${row.label}|${row.value}`;
-      const current = groupedRows.get(key) ?? { row, scopes: new Set<string>() };
-      scope.forEach((label) => current.scopes.add(label));
+    const grades = gradeCodes.length
+      ? gradeCodes.map((code) => getMembershipGradeLabel(code, data))
+      : [offer.allGrades ? '전체 등급' : '등급 확인 필요'];
+    for (const row of rowsForOffer(offer)) {
+      const key = JSON.stringify([title, row.label, row.value]);
+      const current = groupedRows.get(key) ?? {
+        row, program: title, grades: new Set<string>(),
+      };
+      grades.forEach((grade) => current.grades.add(grade));
       groupedRows.set(key, current);
     }
   }
-  const rows = [...groupedRows.values()].map(({ row, scopes }) => {
-    const coversAllGrades =
-      allScopes.size > 0 && [...allScopes].every((scope) => scopes.has(scope));
-    const gradePrefix = !coversAllGrades ? [...scopes].join(' · ') : '';
-    return { ...row, label: [gradePrefix, row.label].filter(Boolean).join(' ') };
-  });
+  const rows = [...groupedRows.values()].map(({ row, program, grades }) => ({
+    ...row,
+    scope: [program, ...grades].filter(Boolean).join(' · '),
+  }));
 
   if (unresolved) {
     rows.unshift({
       label: '이용 조건',
       value: '등급 적용 여부와 이용 조건은 제휴사 공식 안내에서 확인해 주세요.',
+      scope: '',
     });
   }
-  const summaryRows = getPartnerOfferRows(benefit, carrier, data);
   for (const tier of getPartnerTierRows(benefit, carrier, data)) {
-    const alreadyShown = summaryRows.some((row) =>
-      [row.label, row.value, row.note, `${row.label} ${row.value}`].some(
+    const duplicated = summaryRows.some((row) =>
+      [row.label, row.value, row.note, row.detailNote, `${row.label} ${row.value}`].some(
         (text) => text.trim() === tier.context
       )
     );
-    if (!alreadyShown)
-      rows.push({ label: '혜택 안내', value: [...tier.grades, tier.context].join(' · ') });
+    rows.push({
+      label: '혜택 안내',
+      value: tier.context,
+      scope: tier.grades.join(' · '),
+      supplementary: duplicated,
+    });
   }
 
-  const uniqueRows = [...new Map(rows.map((row) => [`${row.label}|${row.value}`, row])).values()];
+  const uniqueRows = [...new Map(rows.map((row) => [JSON.stringify([row.label, row.value, row.scope]), row])).values()];
 
-  return uniqueRows.length
-    ? uniqueRows
-    : [{ label: '이용 조건', value: '적용 조건은 제휴사 공식 안내에서 확인해 주세요.' }];
+  return uniqueRows;
 }

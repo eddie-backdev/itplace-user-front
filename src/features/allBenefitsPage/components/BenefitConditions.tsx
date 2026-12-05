@@ -18,6 +18,8 @@ type BenefitConditionsProps = {
   includeTierDetails?: boolean;
   collapsibleConditions?: boolean;
   offerHeadingLevel?: 3 | 4 | 5;
+  singleSourceDetails?: boolean;
+  supplementaryDetails?: Array<{ label: string; value: string; scope: string }>;
 };
 
 const validHttpUrl = (value?: string | null) => {
@@ -41,6 +43,8 @@ export default function BenefitConditions({
   className,
   tierConditions = [],
   includeTierDetails = true,
+  singleSourceDetails = false,
+  supplementaryDetails = [],
 }: BenefitConditionsProps) {
   const { data: referenceData } = useReferenceData();
   const offers = getBenefitOffers(conditions);
@@ -72,9 +76,38 @@ export default function BenefitConditions({
   const safeSourceUrl = validHttpUrl(sourceUrl);
   const capturedDate = formatSourceCapturedDate(sourceCapturedAt);
   const rawManual = manual?.trim() ?? '';
+  const hasSourceDetails = sourceSnippets.length > 0 || Boolean(rawManual) || supplementaryDetails.length > 0;
 
   return (
     <div className={className}>
+      {singleSourceDetails ? (
+        hasSourceDetails ? (
+          <details className="mt-3 rounded-lg border border-[var(--itplace-color-border)] px-3">
+            <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-medium text-[var(--itplace-color-text-secondary)]">
+              {supplementaryDetails.some((item) => item.label === '이용 한도·예외')
+                ? '이용 한도·예외 및 공식 안내 원문'
+                : '제휴사 공식 안내 원문'}
+            </summary>
+            <div className="space-y-3 pb-3">
+              {supplementaryDetails.map((item, index) => (
+                <p key={`${item.scope}|${item.label}|${index}`} className="whitespace-pre-line break-words text-sm leading-6 text-[var(--itplace-color-text)]">
+                  {item.scope ? <strong className="mr-1">{item.scope} ·</strong> : null}{item.label}: {item.value}
+                </p>
+              ))}
+              {sourceSnippets.map((snippet) => (
+                <blockquote key={snippet.key} className="whitespace-pre-line break-words text-sm leading-6 text-[var(--itplace-color-text)]">
+                  {snippet.grades.length ? <span className="mb-1 block text-xs text-[var(--itplace-color-text-secondary)]">적용 등급 · {snippet.grades.join(' · ')}</span> : null}
+                  {snippet.text}
+                </blockquote>
+              ))}
+              {rawManual ? <p className="whitespace-pre-line break-words text-sm leading-6 text-[var(--itplace-color-text-secondary)]">{rawManual}</p> : null}
+            </div>
+          </details>
+        ) : !tiers.length ? (
+          <p className="text-sm leading-6 text-[var(--itplace-color-text-secondary)]">공식 안내 링크에서 혜택과 이용 조건을 확인해 주세요.</p>
+        ) : null
+      ) : (
+        <>
       {tiers.length ? (
         <dl className="divide-y divide-[var(--itplace-color-border)] border-y border-[var(--itplace-color-border)]">
           {tiers.map((tier, index) => (
@@ -122,6 +155,8 @@ export default function BenefitConditions({
           <p className="whitespace-pre-line break-words pb-3 text-sm leading-6 text-[var(--itplace-color-text-secondary)]">{rawManual}</p>
         </details>
       ) : null}
+        </>
+      )}
       {safeSourceUrl || capturedDate ? (
         <p className="mt-2 flex flex-wrap items-center gap-x-2 text-xs text-[var(--itplace-color-text-secondary)]">
           {safeSourceUrl ? <a href={safeSourceUrl} target="_blank" rel="noreferrer" className="underline">공식 안내 원문</a> : null}
