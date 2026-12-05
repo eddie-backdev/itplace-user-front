@@ -66,7 +66,10 @@ export function PartnerMembershipPicker({
     const top = belowTop <= maxTop ? belowTop : aboveTop >= 12 ? aboveTop : maxTop;
     setPanelPosition({
       top: Math.max(12, Math.min(top, maxTop)),
-      left: Math.max(12, Math.min(rect.left, window.innerWidth - panelRect.width - 12)),
+      left: Math.max(
+        12,
+        Math.min(rect.right - panelRect.width, window.innerWidth - panelRect.width - 12)
+      ),
     });
   }, []);
 
