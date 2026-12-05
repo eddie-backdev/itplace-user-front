@@ -1,0 +1,346 @@
+.membershipTrigger {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 9px;
+  padding: 0 10px;
+  background: var(--itplace-color-surface-subtle, #f1f2f4);
+  color: var(--itplace-color-text, #202124);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.membershipTrigger:hover,
+.membershipTrigger[aria-expanded='true'] {
+  background: var(--itplace-color-brand-subtle, #efedfc);
+}
+
+.membershipTrigger:focus-visible,
+.closeButton:focus-visible,
+.carrierTabs button:focus-visible,
+.gradeOptions button:focus-visible,
+.gradeHeading button:focus-visible,
+.applyButton:focus-visible,
+.actions button:focus-visible,
+.fallbackField input:focus-visible {
+  outline: 2px solid var(--itplace-color-accent, #6154d9);
+  outline-offset: 2px;
+}
+
+.popoverLayer,
+.sheetLayer {
+  position: fixed;
+  z-index: var(--itplace-layer-transient-dialog, 1200);
+  inset: 0;
+}
+
+.popoverLayer {
+  pointer-events: none;
+}
+
+.pickerPanel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 324px;
+  max-width: calc(100vw - 24px);
+  border: 1px solid var(--itplace-color-border, #e5e6eb);
+  border-radius: 14px;
+  padding: 18px;
+  background: var(--itplace-color-surface, #fff);
+  color: var(--itplace-color-text, #202124);
+  box-shadow: 0 8px 30px rgb(25 28 38 / 16%);
+  pointer-events: auto;
+}
+
+.pickerPanel::backdrop {
+  background: transparent;
+}
+
+.popover {
+  position: fixed;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+
+.panelHeading,
+.gradeHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panelHeading h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.closeButton {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--itplace-color-text-secondary, #686b73);
+  cursor: pointer;
+}
+
+.closeButton:hover {
+  background: var(--itplace-color-surface-subtle, #f1f2f4);
+  color: var(--itplace-color-text, #202124);
+}
+
+.pickerSection {
+  margin-top: 16px;
+}
+
+.pickerSection h3 {
+  margin: 0;
+  color: var(--itplace-color-text-secondary, #686b73);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.carrierTabs {
+  display: flex;
+  margin-top: 4px;
+  border-bottom: 1px solid var(--itplace-color-border, #e5e6eb);
+}
+
+.carrierTabs button {
+  position: relative;
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--itplace-color-text-secondary, #686b73);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.carrierTabs button[aria-selected='true'] {
+  color: var(--itplace-color-text, #202124);
+  font-weight: 700;
+}
+
+.carrierTabs button[aria-selected='true']::after {
+  position: absolute;
+  right: 3px;
+  bottom: -1px;
+  left: 3px;
+  height: 2px;
+  background: var(--itplace-color-accent, #6154d9);
+  content: '';
+}
+
+.gradeHeading button {
+  min-height: 32px;
+  border: 0;
+  padding: 0 4px;
+  background: transparent;
+  color: var(--itplace-color-text-secondary, #686b73);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.gradeHeading button[aria-pressed='true'] {
+  color: var(--itplace-color-accent, #6154d9);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.gradeOptions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 7px;
+}
+
+.gradeOptions button {
+  min-height: 42px;
+  border: 1px solid var(--itplace-color-border, #e5e6eb);
+  border-radius: 9px;
+  padding: 4px 6px;
+  background: var(--itplace-color-surface, #fff);
+  color: var(--itplace-color-text, #202124);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.gradeOptions button:hover,
+.gradeOptions button[aria-pressed='true'] {
+  border-color: var(--itplace-color-accent, #6154d9);
+  background: var(--itplace-color-brand-subtle, #efedfc);
+}
+
+.gradeOptions button[aria-pressed='true'] {
+  font-weight: 700;
+}
+
+.gradeOptions p {
+  grid-column: 1 / -1;
+  margin: 4px 0;
+  color: var(--itplace-color-text-secondary, #686b73);
+  font-size: 13px;
+}
+
+.applyButton {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 18px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--itplace-color-brand, #292a2e);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.actionsWrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.actions button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--itplace-color-border, #d3d5db);
+  border-radius: 8px;
+  padding: 0 14px;
+  background: var(--itplace-color-surface, #fff);
+  color: var(--itplace-color-text, #202124);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.actions .favoriteButton {
+  border-color: var(--itplace-color-text, #202124);
+  background: var(--itplace-color-text, #202124);
+  color: var(--itplace-color-surface, #fff);
+}
+
+.actions .favoriteButton[aria-pressed='true'] {
+  border-color: var(--itplace-color-accent, #6154d9);
+  background: var(--itplace-color-accent, #6154d9);
+}
+
+.actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.shareStatus {
+  min-height: 18px;
+  margin: 4px 0 0;
+  color: var(--itplace-color-text-secondary, #686b73);
+  font-size: 12px;
+  text-align: right;
+}
+
+.fallbackField {
+  display: grid;
+  width: min(320px, 100%);
+  gap: 5px;
+  margin-top: 3px;
+  color: var(--itplace-color-text-secondary, #686b73);
+  font-size: 12px;
+}
+
+.fallbackField input {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--itplace-color-border, #e5e6eb);
+  border-radius: 7px;
+  padding: 0 9px;
+  background: var(--itplace-color-surface, #fff);
+  color: var(--itplace-color-text, #202124);
+  font: inherit;
+  user-select: all;
+}
+
+@media (max-width: 767px) {
+  .sheetLayer {
+    pointer-events: none;
+  }
+
+  .sheet::backdrop {
+    background: rgb(20 22 29 / 42%);
+  }
+
+  .sheet {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 560px;
+    max-height: min(82dvh, 640px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 18px 18px 0 0;
+    margin: 0 auto;
+    padding: 12px 20px max(22px, env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 32px rgb(20 22 29 / 16%);
+  }
+
+  .sheet::before {
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 12px;
+    border-radius: 5px;
+    background: var(--itplace-color-border, #d3d5db);
+    content: '';
+  }
+
+  .actionsWrap {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .actions {
+    width: 100%;
+  }
+
+  .actions button {
+    min-height: 48px;
+    flex: 1;
+    font-size: 14px;
+  }
+
+  .shareStatus {
+    text-align: center;
+  }
+
+  .fallbackField {
+    width: 100%;
+  }
+}

@@ -910,11 +910,11 @@ const runChecks = async (origin, mockApi) => {
   const filteredContent = mainContent(filteredHtml);
   assert.ok(plainText(filteredContent).includes('VIP 전용 테스트 혜택'));
   assert.doesNotMatch(plainText(filteredContent), /내부용 혜택명/);
-  assert.match(filteredContent, /<option value="503"[^>]*>VIP 전용 테스트 혜택<\/option>/);
-  assert.ok(plainText(filteredContent).includes('내 멤버십 혜택'));
-  // SSR combines canonical and filtered offers, but initially selects canonical benefit 502; filtered 503 remains selectable.
+  assert.match(plainText(filteredContent), /SKT\s*·\s*VIP/);
+  assert.match(filteredContent, /<button[^>]*aria-haspopup="dialog"/);
+  // Both applicable benefits have their own share target on the same page.
   assert.equal(countOccurrences(filteredHtml, 'id="benefit-502"'), 1);
-  assert.equal(countOccurrences(filteredHtml, 'id="benefit-503"'), 0);
+  assert.equal(countOccurrences(filteredHtml, 'id="benefit-503"'), 1);
   const emptyHtml = await (
     await fetch(`${origin}${canonicalPartnerPath}?carrier=SKT&grade=SKT_GOLD`)
   ).text();
@@ -958,8 +958,8 @@ const runChecks = async (origin, mockApi) => {
   assert.equal(renamedPartnerResponse.headers.get('location'), null);
   const canonicalBody = mainContent(await renamedPartnerResponse.text());
   assert.match(canonicalBody, /<h1[^>]*>굽네치킨 리뉴얼<\/h1>/);
-  const hero = canonicalBody.match(/<h1\b[\s\S]*?<\/section>/)?.[0] ?? '';
-  assert.match(plainText(hero), /굽네치킨 멤버십/);
+  const hero = canonicalBody.match(/<h1\b[\s\S]*?<\/header>/)?.[0] ?? '';
+  assert.match(plainText(hero), /LG U\+\s*·\s*등급 전체/);
   assert.doesNotMatch(plainText(hero), /VIP 쿠폰 1매|일반 전용 쿠폰/);
   assert.match(plainText(canonicalBody), /VIP 쿠폰 1매/);
   assert.match(plainText(canonicalBody), /일반 전용 쿠폰/);

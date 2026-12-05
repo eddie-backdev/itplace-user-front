@@ -23,6 +23,27 @@ export { getApplicableTierBenefits };
 export const hasStructuredOffers = (value?: { offers?: BenefitOffer[]; offerResolution?: string | null } | null) =>
   value?.offers !== undefined || value?.offerResolution != null;
 
+export function isOfferInGrade(
+  offer: BenefitOffer,
+  carrier: CarrierCode,
+  grade?: string | null,
+  referenceData?: ReferenceData | null
+) {
+  if (offer.allGrades === true && !offer.gradeCodes.length) return true;
+  return Boolean(
+    grade &&
+      offer.gradeCodes.some((benefitGrade) =>
+        isGradeApplicableToProfile({
+          benefitCarrier: carrier,
+          benefitGrade,
+          userCarrier: carrier,
+          userGrade: grade,
+          referenceData,
+        })
+      )
+  );
+}
+
 export const hasEligibleStructuredOffer = (
   value: { offers?: BenefitOffer[]; offerResolution?: string | null } | null | undefined,
   carrier: CarrierCode,
@@ -30,17 +51,7 @@ export const hasEligibleStructuredOffer = (
   referenceData?: ReferenceData | null
 ) => {
   if (!value || value.offerResolution === 'UNRESOLVED') return false;
-  return (value.offers ?? []).some((offer) =>
-    (offer.allGrades === true && offer.gradeCodes.length === 0) || Boolean(grade && offer.gradeCodes.some((benefitGrade) =>
-      isGradeApplicableToProfile({
-        benefitCarrier: carrier,
-        benefitGrade,
-        userCarrier: carrier,
-        userGrade: grade,
-        referenceData,
-      })
-    ))
-  );
+  return (value.offers ?? []).some((offer) => isOfferInGrade(offer, carrier, grade, referenceData));
 };
 
 export interface CarrierBenefitDetail {
