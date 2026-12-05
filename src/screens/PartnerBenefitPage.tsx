@@ -60,11 +60,6 @@ const PartnerBenefitPage = ({
   const membershipCarrier = membership?.carrier ?? null;
   const membershipGrade = membership?.grade ?? null;
   const isClientReady = useClientReady();
-  const benefitsListQuery = new URLSearchParams();
-  if (membershipCarrier) benefitsListQuery.set('carrier', membershipCarrier);
-  if (membershipGrade) benefitsListQuery.set('grade', membershipGrade);
-  if (membershipOnly) benefitsListQuery.set('membership', 'mine');
-  const benefitsListHref = benefitsListQuery.size ? `/benefits?${benefitsListQuery}` : '/benefits';
   const partnerId = Number(partnerIdParam);
   const isLoggedIn = useSelector((state: RootState) => state.auth.isLoggedIn);
   const isAuthRehydrated = useSelector((state: RootState) => state._persist.rehydrated);
@@ -421,15 +416,6 @@ const PartnerBenefitPage = ({
       ) : null}
       {status === 'ready' && detail && selectedGroup && selectedBenefit && presentationProps ? (
         <>
-          <div className={styles.breadcrumbBand}>
-            <nav aria-label="현재 위치" className={styles.breadcrumbs}>
-              <Link to="/">발견하기</Link>
-              <span aria-hidden="true">/</span>
-              <Link to={benefitsListHref}>혜택찾기</Link>
-              <span aria-hidden="true">/</span>
-              <span aria-current="page">{detail.partnerName}</span>
-            </nav>
-          </div>
           <div className={styles.workspace}>
             <header className={styles.partnerHeader}>
               <div className={styles.partnerIdentity}>

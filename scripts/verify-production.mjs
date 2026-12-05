@@ -901,10 +901,8 @@ const runChecks = async (origin, mockApi) => {
   assert.ok(plainText(mainContent(guestGradeDetailHtml)).includes('VIP 전용 테스트 혜택'));
   assertAdsenseLoader(guestGradeDetailHtml, '/benefits/partners/ 등급 결과');
   assertManualAdSlot(guestGradeDetailHtml, '/benefits/partners/ 등급 결과', 'id="benefit-502"');
-  assert.match(
-    mainContent(guestGradeDetailHtml),
-    /href="\/benefits\?carrier=SKT&amp;grade=SKT_VIP"[^>]*>[\s\S]*?혜택찾기/
-  );
+  assert.match(mainContent(guestGradeDetailHtml), /<h1 id="partner-name">스타벅스<\/h1>/);
+  assert.doesNotMatch(mainContent(guestGradeDetailHtml), /aria-label="현재 위치"/);
   assert.doesNotMatch(mainContent(guestGradeDetailHtml), /href="\/benefits\?[^\"]*membership=mine/);
 
   const filteredResponse = await fetch(
