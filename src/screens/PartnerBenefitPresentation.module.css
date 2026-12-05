@@ -1,119 +1,223 @@
 .summary {
-  padding: 20px 28px;
-  min-height: 212px;
-  border-radius: 14px;
-  background: var(--itplace-color-surface-subtle, #f4f5f7);
+  min-width: 0;
+  color: var(--itplace-color-text, #202124);
 }
 .summaryCard {
   min-width: 0;
   scroll-margin-top: 80px;
 }
-.summaryCard + .summaryCard,
-.offerLine + .offerLine {
-  border-top: 1px solid var(--itplace-color-border, #dedfe3);
+.rewardTable th[id] {
+  scroll-margin-top: 80px;
 }
-.selectTarget {
-  display: block;
+.summaryHeading {
+  margin-bottom: 12px;
+}
+.summaryHeading h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.basis,
+.summaryFootnote {
+  color: var(--itplace-color-text-secondary, #686b73);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.basis {
+  margin: 3px 0 0;
+}
+.summaryFootnote {
+  margin: 12px 0 0;
+}
+.rewardTable {
   width: 100%;
-  padding: 0;
-  border: none;
-  background: transparent;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+}
+.rewardTable th,
+.rewardTable td {
+  min-width: 0;
+  padding: 9px 8px;
+  border-bottom: 1px solid var(--itplace-color-border, #dedfe3);
+  text-align: start;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.rewardTable thead th {
+  background: var(--itplace-color-surface-subtle, #f4f5f7);
+  color: var(--itplace-color-text-secondary, #686b73);
+  font-size: 12px;
+  font-weight: 600;
+}
+.rewardTable thead th:first-child {
+  width: 40%;
+  border-radius: 7px 0 0 0;
+}
+.rewardTable thead th:last-child {
+  border-radius: 0 7px 0 0;
+}
+.rewardTable tbody th {
+  font-weight: 600;
+}
+.columnSelect {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
   color: inherit;
   font: inherit;
   text-align: start;
-}
-.selectable .selectTarget {
   cursor: pointer;
 }
-.selected .offerLine:first-child .offerLabel::after {
+.selectedColumn .columnSelect {
+  color: var(--itplace-color-text, #202124);
+  font-weight: 700;
+  box-shadow: inset 0 -2px var(--itplace-color-accent, #6154d9);
+}
+.columnSelect:hover {
+  color: var(--itplace-color-text, #202124);
+}
+.selectedCheck {
   display: inline-block;
-  width: 0.5em;
-  height: 0.3em;
-  margin: 0 0 0.25em 0.5em;
-  transform: rotate(-45deg);
-  border-bottom: 1.5px solid currentColor;
-  border-left: 1.5px solid currentColor;
-  content: '';
+  flex: none;
+  vertical-align: -0.15em;
 }
-.selectable .selectTarget:hover .offerLabel,
-.selected .selectTarget:hover .offerLabel {
-  text-decoration: underline;
-}
-.selectable .selectTarget:focus-visible,
+.columnSelect:focus-visible,
+button.groupSelect:focus-visible,
 .sourceDisclosure summary:focus-visible,
 .termsHeading a:focus-visible {
   outline: 2px solid var(--itplace-color-accent, #6154d9);
   outline-offset: 2px;
+}
+.gradeList,
+.rowCondition {
+  display: block;
+}
+.rowCondition {
+  margin-top: 3px;
+  color: var(--itplace-color-text-secondary, #686b73);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.tableValue,
+.offerValue {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+.tableValue {
+  display: block;
+  font-size: 22px;
+  line-height: 1.2;
+  text-align: end;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tableValue small,
+.offerValue small {
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0;
+}
+.offerGroups {
+  display: grid;
+}
+.summaryCard + .summaryCard {
+  border-top: 1px solid var(--itplace-color-border, #dedfe3);
+}
+.summaryCard:first-child {
+  border-top: 1px solid var(--itplace-color-border, #dedfe3);
+}
+.groupTitle {
+  margin: 0;
+  padding: 10px 0 7px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.groupSelect {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 0 7px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: start;
+}
+button.groupSelect {
+  cursor: pointer;
+}
+button.groupSelect:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.groupBasis {
+  margin: -2px 0 4px;
+  color: var(--itplace-color-text-secondary, #686b73);
+  font-size: 12px;
 }
 .offerList {
   display: grid;
 }
 .offerLine {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  min-height: 54px;
-  gap: 4px 8px;
-  padding-block: 6px;
+  grid-template-columns: minmax(0, 1fr) minmax(max-content, auto);
+  align-items: start;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--itplace-color-border, #dedfe3);
+}
+.offerDescription {
+  min-width: 0;
 }
 .offerLabel {
+  display: block;
   font-size: 14px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.offerLine strong {
-  font-size: 28px;
-  font-weight: 700;
+.offerValue {
+  max-width: 100%;
+  font-size: 19px;
   line-height: 1.25;
-  letter-spacing: -0.03em;
   text-align: end;
-}
-.offerLine strong small {
-  margin-left: 2px;
-  font-size: 13px;
-  font-weight: 550;
-  letter-spacing: 0;
-}
-.gradeScope,
-.basis,
-.summaryFootnote {
-  font-size: 12px;
-  color: var(--itplace-color-text-secondary, #686b73);
-  line-height: 1.55;
-}
-.basis {
-  margin: 0 0 6px;
-}
-.summaryFootnote {
-  margin: 18px 0 0;
+  overflow-wrap: anywhere;
 }
 .gradeScope {
-  grid-column: 1 / -1;
-  padding-bottom: 7px;
+  color: var(--itplace-color-text-secondary, #686b73);
+  font-size: 12px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.offerLine:has(.gradeScope) {
-  padding-block: 12px;
-}
-.heroOffer {
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 76px;
-}
-.heroOffer strong {
-  justify-self: start;
-  font-size: 40px;
-  text-align: start;
-}
-.heroOffer .offerLabel {
-  display: none;
-}
-.otherOffer {
+.offerLine.otherOffer {
   grid-template-columns: minmax(0, 1fr);
 }
-.otherOffer strong {
-  font-size: 16px;
+.offerLine.otherOffer .offerValue {
+  font-size: 14px;
   text-align: start;
-  overflow-wrap: anywhere;
+}
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 .terms {
   min-width: 0;
@@ -206,24 +310,14 @@
 }
 
 @media (max-width: 767px) {
-  .summary {
-    min-height: 182px;
-    padding: 14px 20px;
-  }
   .summaryCard {
     scroll-margin-top: 12px;
   }
-  .offerLine {
-    min-height: 48px;
+  .rewardTable th[id] {
+    scroll-margin-top: 12px;
   }
-  .offerLine strong {
-    font-size: 24px;
-  }
-  .otherOffer strong {
-    font-size: 16px;
-  }
-  .heroOffer strong {
-    font-size: 40px;
+  .tableValue {
+    font-size: 18px;
   }
   .factRow {
     grid-template-columns: minmax(72px, 0.32fr) minmax(0, 1fr);

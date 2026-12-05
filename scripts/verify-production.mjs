@@ -151,6 +151,61 @@ const mockRenamedPartnerDetail = {
   }],
 };
 
+const rewardPairPartner = (partnerId, partnerName, pointsGrade = 'SKT_VIP') => {
+  const benefit = (benefitId, membershipOptionType, grade, entries) => ({
+    benefitId,
+    benefitName: membershipOptionType === 'DISCOUNT' ? '할인형 혜택' : '적립형 혜택',
+    membershipOptionType,
+    description: '',
+    benefitLimit: '',
+    manual: '',
+    url: '',
+    usageType: 'OFFLINE',
+    tierBenefits: [{ carrier: 'SKT', grade, context: '동일 등급 혜택', isAll: false }],
+    conditions: {
+      offerResolution: 'SCOPED',
+      offers: entries.map(([key, gradeCode, factType, value]) => ({
+        key,
+        title: '상시',
+        usageType: 'OFFLINE',
+        gradeCodes: [gradeCode],
+        allGrades: false,
+        products: [],
+        availability: [],
+        limits: [],
+        usage: [],
+        exclusions: [],
+        channelEvidence: [],
+        facts: [
+          { type: factType, value, unit: factType === 'REWARD_POINTS' ? 'POINT' : 'PERCENT', qualifier: 'EXACT' },
+          { type: 'MIN_SPEND', value: 20000, unit: 'KRW', qualifier: 'EXACT' },
+        ],
+      })),
+    },
+    isFavorite: false,
+    favoriteCount: 0,
+  });
+  return {
+    partnerId,
+    partnerName,
+    category: '푸드',
+    image: null,
+    carrierGroups: [{
+      carrier: 'SKT',
+      benefits: [
+        benefit(601, 'DISCOUNT', 'SKT_VIP', [
+          ['vip-discount', 'SKT_VIP', 'DISCOUNT_RATE', 10],
+          ['gold-discount', 'SKT_GOLD', 'DISCOUNT_RATE', 5],
+        ]),
+        benefit(602, 'POINT_ACCRUAL', pointsGrade, [
+          ['gold-points', 'SKT_GOLD', 'REWARD_POINTS', 100],
+          ['vip-points', pointsGrade, 'REWARD_POINTS', 200],
+        ]),
+      ],
+    }],
+  };
+};
+
 const json = (response, status, body) => {
   response.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
   response.end(JSON.stringify(body));
@@ -244,6 +299,16 @@ const startMockApi = async () => {
 
     if (url.pathname === '/api/v1/benefits/partners/5') {
       json(response, 200, { data: mockRenamedPartnerDetail });
+      return;
+    }
+
+    if (url.pathname === '/api/v1/benefits/partners/6') {
+      json(response, 200, { data: rewardPairPartner(6, '혜택 정렬 검증점') });
+      return;
+    }
+
+    if (url.pathname === '/api/v1/benefits/partners/7') {
+      json(response, 200, { data: rewardPairPartner(7, '등급 불일치 검증점', 'SKT_GOLD') });
       return;
     }
 
@@ -963,6 +1028,31 @@ const runChecks = async (origin, mockApi) => {
     renamedPartnerPath
   );
   await assertRedirect(origin, '/benefits/partners/5/wrong', 308, renamedPartnerPath);
+
+  const sortedRewardHtml = await (await fetch(
+    `${origin}/benefits/partners/6/${encodeURIComponent('혜택 정렬 검증점')}`
+  )).text();
+  const sortedRewardBody = mainContent(sortedRewardHtml);
+  assert.equal(countOccurrences(sortedRewardBody, 'id="benefit-601"'), 1, '할인 혜택 앵커를 유지해야 합니다');
+  assert.equal(countOccurrences(sortedRewardBody, 'id="benefit-602"'), 1, '적립 혜택 앵커를 유지해야 합니다');
+  assert.match(sortedRewardBody, /<section(?=[^>]*aria-labelledby="partner-benefit-summary-title")/i, '혜택 요약 영역이 SSR에 있어야 합니다');
+  const rewardTable = sortedRewardBody.match(/<table\b[^>]*>[\s\S]*?<\/table>/i)?.[0] ?? '';
+  assert.ok(rewardTable, '동일 등급 할인·적립 혜택은 semantic table로 SSR해야 합니다');
+  const rewardRows = [...rewardTable.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)]
+    .map(([row]) => plainText(row));
+  assert.ok(rewardRows.some((row) => /VIP/.test(row) && /10%/.test(row) && /200\s*P/.test(row)), 'VIP 행은 정렬이 바뀌어도 10% 할인과 200P를 대응해야 합니다');
+  assert.ok(rewardRows.some((row) => /골드/.test(row) && /5%/.test(row) && /100\s*P/.test(row)), '골드 행은 5% 할인과 100P를 대응해야 합니다');
+
+  const mismatchedRewardResponse = await fetch(
+    `${origin}/benefits/partners/7/${encodeURIComponent('등급 불일치 검증점')}`
+  );
+  const mismatchedRewardBody = mainContent(await mismatchedRewardResponse.text());
+  assert.equal(mismatchedRewardResponse.status, 200);
+  assert.doesNotMatch(mismatchedRewardBody, /<table\b/i, '서로 다른 등급 혜택은 대응 표를 만들지 않아야 합니다');
+  assert.match(plainText(mismatchedRewardBody), /10%/);
+  assert.match(plainText(mismatchedRewardBody), /200\s*P/);
+  assert.equal(countOccurrences(mismatchedRewardBody, 'id="benefit-601"'), 1);
+  assert.equal(countOccurrences(mismatchedRewardBody, 'id="benefit-602"'), 1);
 
   const missingPartnerResponse = await fetch(`${origin}/benefits/partners/999/missing`, {
     headers: { 'user-agent': 'Googlebot' },
