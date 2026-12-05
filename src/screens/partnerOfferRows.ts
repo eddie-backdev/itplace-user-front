@@ -19,9 +19,7 @@ export type PartnerOfferRow = {
   value: string;
   verb: string;
   basis: string;
-  grades: string[];
   note: string;
-  pairingKey: string | null;
   kind: 'discount' | 'points' | 'other';
   campaign: boolean;
 };
@@ -57,8 +55,7 @@ export function getPartnerTierRows(
   referenceData: ReferenceData | null
 ) {
   const tiers = getApplicableTierBenefits(benefit.tierBenefits ?? [], carrier, null);
-  const contextCount = new Set(tiers.map((tier) => tier.context?.trim() ?? '').filter(Boolean))
-    .size;
+  const contextCount = new Set(tiers.map((tier) => tier.context.trim()).filter(Boolean)).size;
   const grouped = new Map<string, { grades: Set<string>; allCount: number; rowCount: number }>();
   for (const tier of tiers) {
     const context = tier.context?.trim() ?? '';
@@ -114,9 +111,7 @@ function getRewardRow(
     verb: reward.verb,
     kind: reward.kind,
     basis,
-    grades: [],
     note: notes.filter(Boolean).join(' · '),
-    pairingKey: null,
     campaign,
   };
 }
@@ -133,9 +128,7 @@ export function getPartnerOfferRows(
     value,
     verb: '',
     basis: '',
-    grades: [],
     note: '',
-    pairingKey: null,
     kind: 'other',
     campaign: false,
   });
@@ -144,52 +137,42 @@ export function getPartnerOfferRows(
   const applicable = offers;
   const rows = new Map<string, { row: PartnerOfferRow; scopes: Set<string> }>();
   for (const offer of applicable) {
-    const otherFacts = (offer.facts ?? [])
-      .filter((item) => !rewards[item.type])
-      .map(({ type, value, unit, period, basisAmount, basisUnit, qualifier, sharedLimitGroup }) =>
-        JSON.stringify([
-          type,
-          value,
-          unit,
-          period,
-          basisAmount,
-          basisUnit,
-          qualifier,
-          sharedLimitGroup,
-        ])
-      )
-      .sort();
-    const pairingKey = JSON.stringify([
-      otherFacts,
-      [...(offer.products ?? [])].sort(),
-      [...(offer.availability ?? [])].sort(),
-      [...(offer.limits ?? [])].sort(),
-      [...(offer.usage ?? [])].sort(),
-      [...(offer.exclusions ?? [])].sort(),
-      [...(offer.channelEvidence ?? [])].sort(),
-      offer.usageType,
-    ]);
     for (const fact of offer.facts ?? []) {
       const row = getRewardRow(benefit, offer, fact);
       if (!row || fact.value == null) continue;
-      row.pairingKey = JSON.stringify([
-        pairingKey,
-        fact.basisAmount,
-        fact.basisUnit,
-        fact.period,
-        fact.sharedLimitGroup,
-        fact.qualifier,
-      ]);
       const scope = offerGradeLabels(offer, referenceData);
+      const otherFacts = (offer.facts ?? [])
+        .filter((item) => !rewards[item.type])
+        .map(({ type, value, unit, period, basisAmount, basisUnit, qualifier, sharedLimitGroup }) =>
+          JSON.stringify([
+            type,
+            value,
+            unit,
+            period,
+            basisAmount,
+            basisUnit,
+            qualifier,
+            sharedLimitGroup,
+          ])
+        )
+        .sort();
       // Merge only rows whose amount and every material condition are identical.
       const group = JSON.stringify([
         row.label,
         fact.type,
         fact.value,
         fact.unit,
+        fact.qualifier,
+        otherFacts,
         row.basis,
         row.note,
-        row.pairingKey,
+        offer.products ?? [],
+        offer.availability ?? [],
+        offer.limits ?? [],
+        offer.usage ?? [],
+        offer.exclusions ?? [],
+        offer.channelEvidence ?? [],
+        offer.usageType,
         row.campaign,
       ]);
       const existing = rows.get(group);
@@ -203,55 +186,18 @@ export function getPartnerOfferRows(
   const result = [...rows.values()]
     .map(({ row, scopes }) => ({
       ...row,
-      grades: [...scopes],
+      note: [...scopes, row.note].filter(Boolean).join(' · '),
     }))
     .sort((a, b) => Number(a.campaign) - Number(b.campaign));
   const tierRows = getPartnerTierRows(benefit, carrier, referenceData).map(
     ({ context, grades }) => ({
       ...plain(context),
       key: `benefit-${benefit.benefitId}-${context}`,
-      grades,
+      note: grades.join(' · '),
     })
   );
   if (result.length) return result;
   if (tierRows.length) return tierRows;
   const titles = applicable.map((offer) => (offer.title ?? '').trim()).filter(Boolean);
   return [plain(titles.length === 1 ? titles[0] : '이용 조건 확인')];
-}
-
-/** Pair discount and points rows only when every displayed condition maps one-to-one. */
-export function matchPartnerRewardRows(
-  discounts: PartnerOfferRow[],
-  points: PartnerOfferRow[]
-): Array<{ discount: PartnerOfferRow; points: PartnerOfferRow }> | null {
-  if (!discounts.length || discounts.length !== points.length) return null;
-  const conditionsOf = (row: PartnerOfferRow) => {
-    const grades = row.grades
-      .map((grade) => grade.trim())
-      .filter(Boolean)
-      .sort();
-    if (!grades.length || grades.some((grade) => /확인 필요|범위 확인/.test(grade))) return null;
-    if (!row.pairingKey) return null;
-    return JSON.stringify([grades, row.basis.trim(), row.note.trim(), row.pairingKey]);
-  };
-  const discountByCondition = new Map<string, PartnerOfferRow>();
-  const pointsByCondition = new Map<string, PartnerOfferRow>();
-  for (const [rows, target, kind] of [
-    [discounts, discountByCondition, 'discount'],
-    [points, pointsByCondition, 'points'],
-  ] as const) {
-    for (const row of rows) {
-      if (row.kind !== kind || row.campaign) return null;
-      const key = conditionsOf(row);
-      if (!key || target.has(key)) return null;
-      target.set(key, row);
-    }
-  }
-  const result: Array<{ discount: PartnerOfferRow; points: PartnerOfferRow }> = [];
-  for (const [key, discount] of discountByCondition) {
-    const point = pointsByCondition.get(key);
-    if (!point) return null;
-    result.push({ discount, points: point });
-  }
-  return result;
 }

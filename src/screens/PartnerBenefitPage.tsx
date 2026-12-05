@@ -390,7 +390,7 @@ const PartnerBenefitPage = ({
               </div>
             </header>
             <div className={styles.contentGrid}>
-              <PartnerBenefitSummary partnerName={detail.partnerName} {...presentationProps} />
+              <PartnerBenefitSummary {...presentationProps} />
               <PartnerBenefitTerms
                 benefit={selectedBenefit}
                 carrier={selectedGroup.carrier}

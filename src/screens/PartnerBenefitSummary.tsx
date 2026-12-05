@@ -1,7 +1,5 @@
 'use client';
 
-import { Fragment } from 'react';
-import { TbCheck } from 'react-icons/tb';
 import { useReferenceData } from '@/components/ReferenceDataProvider';
 import {
   getBenefitOffers,
@@ -10,19 +8,13 @@ import {
 import { formatOfferFact } from '@/features/allBenefitsPage/apis/benefitFactFormatting.mjs';
 import {
   getCarrierBenefitDisplayName,
-  getMembershipOptionLabel,
   type CarrierBenefitDetail,
 } from '@/features/allBenefitsPage/apis/partnerBenefitModel';
-import { getCarrierLabel, type CarrierCode } from '@/utils/membership';
-import {
-  getPartnerOfferRows,
-  matchPartnerRewardRows,
-  type PartnerOfferRow,
-} from './partnerOfferRows';
+import type { CarrierCode } from '@/utils/membership';
+import { getPartnerOfferRows } from './partnerOfferRows';
 import styles from './PartnerBenefitPresentation.module.css';
 
 type Props = {
-  partnerName: string;
   benefits: CarrierBenefitDetail[];
   carrier: CarrierCode;
   selectedBenefitId: number;
@@ -38,41 +30,8 @@ function frequencyForOffer(offer: BenefitOffer) {
   return values.size === 1 ? [...values][0] : '';
 }
 
-function rowNote(row: PartnerOfferRow, commonBasis: string) {
-  return [commonBasis === row.basis ? '' : row.basis, row.note].filter(Boolean).join(' · ');
-}
-
-function RewardValue({ row }: { row: PartnerOfferRow }) {
-  return (
-    <>
-      {row.value}
-      {row.verb && <small> {row.verb}</small>}
-    </>
-  );
-}
-
-function ConditionText({ value }: { value: string }) {
-  return value.split('/').map((part, index) => (
-    <Fragment key={`${index}-${part}`}>
-      {index > 0 && (
-        <>
-          /<wbr />
-        </>
-      )}
-      {part}
-    </Fragment>
-  ));
-}
-
-export function PartnerBenefitSummary({
-  partnerName,
-  benefits,
-  carrier,
-  selectedBenefitId,
-  onSelect,
-}: Props) {
+export function PartnerBenefitSummary({ benefits, carrier, selectedBenefitId, onSelect }: Props) {
   const { data } = useReferenceData();
-  const genericBenefitName = (partnerName + getCarrierLabel(carrier) + '멤버십').replace(/\s/g, '');
   const cards = benefits.map((benefit) => ({
     benefit,
     rows: getPartnerOfferRows(benefit, carrier, data),
@@ -98,188 +57,69 @@ export function PartnerBenefitSummary({
       ? '가입한 멤버십 유형에 따라 적용'
       : '';
   const footnote = [membershipNote, commonLimit].filter(Boolean).join(' · ');
-  const discountCards = cards.filter(({ benefit }) => benefit.membershipOptionType === 'DISCOUNT');
-  const pointCards = cards.filter(
-    ({ benefit }) => benefit.membershipOptionType === 'POINT_ACCRUAL'
-  );
-  const rewardPairs =
-    cards.length === 2 && discountCards.length === 1 && pointCards.length === 1
-      ? matchPartnerRewardRows(discountCards[0].rows, pointCards[0].rows)
-      : null;
   const selectable = cards.length > 1;
-
   return (
-    <section className={styles.summary} aria-labelledby="partner-benefit-summary-title">
-      <header className={styles.summaryHeading}>
-        <h2 id="partner-benefit-summary-title">{getCarrierLabel(carrier)} 혜택</h2>
-        {commonBasis && <p className={styles.basis}>{commonBasis}</p>}
-      </header>
-      {rewardPairs ? (
-        <table className={styles.rewardTable}>
-          <caption className={styles.visuallyHidden}>
-            {getCarrierLabel(carrier)} 등급별 할인 및 적립 비교
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">대상</th>
-              {[
-                { card: discountCards[0], label: '할인형' },
-                { card: pointCards[0], label: '적립형' },
-              ].map(({ card, label }) => {
-                const selected = card.benefit.benefitId === selectedBenefitId;
-                return (
-                  <th
-                    key={card.benefit.benefitId}
-                    id={`benefit-${card.benefit.benefitId}`}
-                    scope="col"
-                    className={selected ? styles.selectedColumn : undefined}
-                  >
-                    <button
-                      className={styles.columnSelect}
-                      type="button"
-                      aria-label={`${getCarrierBenefitDisplayName(card.benefit)} 선택`}
-                      aria-pressed={selected}
-                      onClick={() => onSelect(card.benefit.benefitId)}
-                    >
-                      {label}
-                      {selected && (
-                        <TbCheck
-                          className={styles.selectedCheck}
-                          size={15}
-                          strokeWidth={2.2}
-                          aria-hidden="true"
-                        />
-                      )}
-                    </button>
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {rewardPairs.map(({ discount, points }) => (
-              <tr key={discount.key}>
-                <th scope="row">
-                  <span className={styles.gradeList}>{discount.grades.join(' · ')}</span>
-                  {rowNote(discount, commonBasis) && (
-                    <small className={styles.rowCondition}>
-                      <ConditionText value={rowNote(discount, commonBasis)} />
-                    </small>
-                  )}
-                </th>
-                {[discount, points].map((row) => (
-                  <td key={row.key}>
-                    <strong className={styles.tableValue}>{row.value}</strong>
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <div className={styles.offerGroups}>
-          {cards.map(({ benefit, rows }) => {
-            const selected = benefit.benefitId === selectedBenefitId;
-            const groups = new Map<
-              string,
-              {
-                key: string;
-                label: string;
-                basis: string;
-                rows: PartnerOfferRow[];
-              }
-            >();
-            for (const row of rows) {
-              const key = JSON.stringify([row.label, row.basis, row.kind, row.campaign]);
-              const group = groups.get(key) ?? {
-                key,
-                label: row.label,
-                basis: row.basis,
-                rows: [],
-              };
-              group.rows.push(row);
-              groups.set(key, group);
-            }
-            const displayName = getCarrierBenefitDisplayName(benefit);
-            const genericName = displayName.replace(/\s/g, '') === genericBenefitName;
-            const benefitHeading =
-              getMembershipOptionLabel(benefit) ?? (genericName && !selectable ? '' : displayName);
-            const GroupHeading = benefitHeading && !selectable ? 'h4' : 'h3';
-            const content = (
-              <>
-                {[...groups.values()].map((group) => (
-                  <section className={styles.offerGroup} key={group.key}>
-                    {group.label !== benefitHeading &&
-                      !(genericName && group.label === displayName) && (
-                        <GroupHeading className={styles.groupTitle}>{group.label}</GroupHeading>
-                      )}
-                    {group.basis && group.basis !== commonBasis && (
-                      <p className={styles.groupBasis}>{group.basis}</p>
-                    )}
-                    <div className={styles.offerList}>
-                      {group.rows.map((row) => {
-                        const note = row.note;
-                        return (
-                          <div
-                            key={row.key}
-                            className={[styles.offerLine, row.kind === 'other' && styles.otherOffer]
-                              .filter(Boolean)
-                              .join(' ')}
-                          >
-                            <span className={styles.offerDescription}>
-                              {row.grades.length > 0 && (
-                                <span className={styles.offerLabel}>{row.grades.join(' · ')}</span>
-                              )}
-                              {note && (
-                                <small className={styles.gradeScope}>
-                                  <ConditionText value={note} />
-                                </small>
-                              )}
-                            </span>
-                            <strong className={styles.offerValue}>
-                              <RewardValue row={row} />
-                            </strong>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </section>
-                ))}
-              </>
-            );
-            return (
-              <article
-                key={benefit.benefitId}
-                id={`benefit-${benefit.benefitId}`}
-                className={styles.summaryCard}
+    <section className={styles.summary} aria-label="통신사 혜택 요약">
+      {commonBasis && <p className={styles.basis}>{commonBasis}</p>}
+      {cards.map(({ benefit, rows }) => {
+        const selected = benefit.benefitId === selectedBenefitId;
+        const content = (
+          <span className={styles.offerList}>
+            {rows.map((row) => {
+              const hero = allRows.length === 1 && row.kind !== 'other' && !row.campaign;
+              const note = [commonBasis ? '' : row.basis, ...row.note.split(' · ')]
+                .filter(Boolean)
+                .join(' · ');
+              return (
+                <span
+                  key={row.key}
+                  className={[
+                    styles.offerLine,
+                    hero && styles.heroOffer,
+                    row.kind === 'other' && styles.otherOffer,
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                >
+                  <span className={styles.offerLabel}>{row.label}</span>
+                  <strong>
+                    {row.value}
+                    {row.verb && <small> {row.verb}</small>}
+                  </strong>
+                  {note && <span className={styles.gradeScope}>{note}</span>}
+                </span>
+              );
+            })}
+          </span>
+        );
+        return (
+          <article
+            key={benefit.benefitId}
+            id={'benefit-' + benefit.benefitId}
+            className={[
+              styles.summaryCard,
+              selectable && styles.selectable,
+              selectable && selected && styles.selected,
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          >
+            {selectable ? (
+              <button
+                className={styles.selectTarget}
+                type="button"
+                aria-label={getCarrierBenefitDisplayName(benefit)}
+                aria-pressed={selected}
+                onClick={() => onSelect(benefit.benefitId)}
               >
-                {selectable ? (
-                  <button
-                    className={styles.groupSelect}
-                    type="button"
-                    aria-label={`${getCarrierBenefitDisplayName(benefit)} 선택`}
-                    aria-pressed={selected}
-                    onClick={() => onSelect(benefit.benefitId)}
-                  >
-                    {benefitHeading || getMembershipOptionLabel(benefit) || '혜택'}
-                    {selected && (
-                      <TbCheck
-                        className={styles.selectedCheck}
-                        size={15}
-                        strokeWidth={2.2}
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                ) : benefitHeading ? (
-                  <h3 className={styles.groupSelect}>{benefitHeading}</h3>
-                ) : null}
                 {content}
-              </article>
-            );
-          })}
-        </div>
-      )}
+              </button>
+            ) : (
+              <div className={styles.selectTarget}>{content}</div>
+            )}
+          </article>
+        );
+      })}
       {footnote && <p className={styles.summaryFootnote}>{footnote}</p>}
     </section>
   );
