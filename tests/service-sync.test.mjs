@@ -22,8 +22,8 @@ const load = (path, api, modules = new Map()) => {
   }).outputText;
   const dependency = (name) => {
     if (name.endsWith('/axiosInstance')) return api;
-    if (!name.startsWith('.')) return require(name);
-    const local = resolve(dirname(filename), name);
+    if (!name.startsWith('.') && !name.startsWith('@/')) return require(name);
+    const local = name.startsWith('@/') ? resolve('src', name.slice(2)) : resolve(dirname(filename), name);
     if (local.endsWith('.json')) return JSON.parse(readFileSync(local, 'utf8'));
     const dependencyPath = /\.(?:mjs|ts)$/.test(local)
       ? local
@@ -52,6 +52,59 @@ const previewReferenceData = {
     { carrier: 'LGU', profileGrade: 'VVIP', benefitGrade: 'VIP콕' },
   ],
 };
+
+test('상단에 표시한 카드별 할인·적립만 조건에서 생략하고 독립 조건과 원문은 보존한다', () => {
+  const { getPartnerOfferRows } = load('src/screens/partnerOfferRows.ts');
+  const { getPartnerTermRows } = load('src/screens/partnerTermRows.ts');
+  for (const [type, unit, verb, suffix] of [
+    ['DISCOUNT_AMOUNT', 'KRW', '할인', '원'],
+    ['REWARD_POINTS', 'POINT', '적립', 'P'],
+  ]) {
+    const wording = `천원당 100${suffix} ${verb}(모바일카드) / 천원당 50${suffix} ${verb}(플라스틱카드)`;
+    const extra = '포인트 사용가능 (100%, 10P 단위)';
+    const restricted = `${wording} (기념일에 한함)`;
+    const offer = {
+      key: 'mobile-and-plastic', title: verb, gradeCodes: ['SKT_VIP', 'SKT_GOLD'],
+      allGrades: false, usage: ['결제 전 멤버십 카드 제시'],
+      facts: [100, 50].map(value => ({
+        type, value, unit, qualifier: 'EXACT', basisAmount: 1000, basisUnit: 'KRW',
+        sourceText: `VIP/GOLD: ${wording}`,
+      })),
+    };
+    for (const offerKey of [undefined, offer.key]) {
+      const tier = { carrier: 'SKT', grade: 'SKT_VIP', context: wording, isAll: false, offerKey };
+      const benefit = {
+        benefitId: 1, membershipOptionType: verb === '할인' ? 'DISCOUNT' : 'POINT_ACCRUAL',
+        conditions: { offerResolution: 'SCOPED', offers: [offer] },
+        tierBenefits: [tier, { ...tier, grade: 'SKT_GOLD' }, { ...tier, context: extra },
+          { ...tier, context: restricted }],
+      };
+      const summary = getPartnerOfferRows(benefit, 'SKT', previewReferenceData);
+      const terms = getPartnerTermRows(benefit, 'SKT', previewReferenceData, summary);
+      const visible = terms.filter(row => !row.supplementary);
+      assert.deepEqual(summary.map(row => [row.value, row.detailNote]), [
+        [`100${suffix}`, '모바일카드'], [`50${suffix}`, '플라스틱카드'],
+      ]);
+      assert.ok(!visible.some(row => row.label === '적용 카드' || row.value === wording));
+      for (const value of [extra, restricted, '결제 전 멤버십 카드 제시'])
+        assert.ok(visible.some(row => row.value === value), value);
+
+      for (const unrepresented of [
+        { ...tier, grade: 'SKT_SILVER' }, { ...tier, offerKey: 'another-offer' },
+        { ...tier, context: wording.replace('50', '60') },
+        { ...tier, context: wording.replace('모바일카드)', '모바일카드, 일부 매장 제외)') },
+      ]) {
+        const other = getPartnerTermRows({ ...benefit, tierBenefits: [unrepresented] }, 'SKT', previewReferenceData);
+        assert.ok(other.some(row => !row.supplementary && row.value === unrepresented.context));
+      }
+      const partial = getPartnerTermRows({
+        ...benefit, conditions: { ...benefit.conditions, offers: [{ ...offer, facts: offer.facts.slice(0, 1) }] },
+      }, 'SKT', previewReferenceData);
+      assert.ok(partial.some(row => !row.supplementary && row.value === wording),
+        '원문에 함께 적힌 두 카드 중 한 카드의 금액만 표시됐으면 등급별 안내가 필요하다');
+    }
+  }
+});
 
 test('legacy repeated allGrades keeps shared source wording and the selected tier addition only', () => {
   const tiers = [

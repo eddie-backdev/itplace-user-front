@@ -21,6 +21,7 @@ export type PartnerOfferRow = {
   basis: string;
   note: string;
   grades: string[];
+  sourceFacts: BenefitFact[];
   detailNote: string;
   kind: 'discount' | 'points' | 'other';
   campaign: boolean;
@@ -58,20 +59,21 @@ export function getPartnerTierRows(
 ) {
   const tiers = getApplicableTierBenefits(benefit.tierBenefits ?? [], carrier, null);
   const contextCount = new Set(tiers.map((tier) => tier.context.trim()).filter(Boolean)).size;
-  const grouped = new Map<string, { grades: Set<string>; allCount: number; rowCount: number }>();
+  const grouped = new Map<string, { grades: Set<string>; allCount: number; tiers: typeof tiers }>();
   for (const tier of tiers) {
     const context = tier.context?.trim() ?? '';
     if (!context) continue;
-    const row = grouped.get(context) ?? { grades: new Set<string>(), allCount: 0, rowCount: 0 };
-    row.rowCount += 1;
+    const row = grouped.get(context) ?? { grades: new Set<string>(), allCount: 0, tiers: [] };
+    row.tiers.push(tier);
     if (tier.isAll) row.allCount += 1;
     row.grades.add(getMembershipGradeLabel(tier.grade, referenceData));
     grouped.set(context, row);
   }
   return [...grouped].map(([context, row]) => ({
     context,
+    tiers: row.tiers,
     grades:
-      row.allCount === 0 || row.rowCount > 1
+      row.allCount === 0 || row.tiers.length > 1
         ? [...row.grades]
         : contextCount > 1
           ? ['등급 범위 확인 필요']
@@ -115,6 +117,7 @@ function getRewardRow(
     basis,
     note: notes.filter(Boolean).join(' · '),
     grades: [],
+    sourceFacts: [fact],
     detailNote: notes.filter(Boolean).join(' · '),
     campaign,
   };
@@ -134,6 +137,7 @@ export function getPartnerOfferRows(
     basis: '',
     note: '',
     grades: [],
+    sourceFacts: [],
     detailNote: '',
     kind: 'other',
     campaign: false,
@@ -184,6 +188,7 @@ export function getPartnerOfferRows(
       const existing = rows.get(group);
       if (existing) {
         scope.forEach((label) => existing.scopes.add(label));
+        existing.row.sourceFacts.push(fact);
       } else {
         rows.set(group, { row: { ...row, key: group }, scopes: new Set(scope) });
       }

@@ -16,6 +16,7 @@ export interface TierBenefit {
   grade: string;
   context: string;
   isAll: boolean;
+  offerKey?: string | null;
 }
 
 export { getApplicableTierBenefits };
@@ -108,6 +109,7 @@ const mergeTierBenefits = (
       tierBenefit.grade,
       tierBenefit.context,
       tierBenefit.isAll,
+      tierBenefit.offerKey ?? '',
     ].join('|');
     uniqueTierBenefits.set(key, tierBenefit);
   });

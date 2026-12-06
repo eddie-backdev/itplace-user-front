@@ -7,10 +7,10 @@ import {
   cardContextForFact,
   formatOfferFact,
 } from '@/features/allBenefitsPage/apis/benefitFactFormatting.mjs';
-import type { CarrierBenefitDetail } from '@/features/allBenefitsPage/apis/partnerBenefitModel';
+import type { CarrierBenefitDetail, TierBenefit } from '@/features/allBenefitsPage/apis/partnerBenefitModel';
 import type { CarrierCode } from '@/utils/membership';
 import type { ReferenceData } from '@/utils/referenceData';
-import { getPartnerOfferRows, getPartnerTierRows, isCampaignOffer } from './partnerOfferRows';
+import { getPartnerOfferRows, getPartnerTierRows, isCampaignOffer, type PartnerOfferRow } from './partnerOfferRows';
 import { getMembershipGradeLabel } from '@/utils/membership';
 
 export type PartnerTermRow = { label: string; value: string; scope: string; supplementary?: boolean };
@@ -68,11 +68,6 @@ const getRequirementText = (offer: BenefitOffer) =>
     ...cleanLines(offer.limits).filter((line) => /통합\s*월\s*\d+\s*회/.test(line)),
   ]).join(' · ');
 
-const getApplicableCardText = (offer: BenefitOffer) =>
-  unique(
-    (offer.facts ?? []).filter((fact) => rewardTypes.has(fact.type)).map(cardContextForFact)
-  ).join(' · ');
-
 const getUsageText = (offer: BenefitOffer) =>
   cleanLines(offer.usage)
     .filter((line) => /제시|쿠폰|키오스크|바코드/i.test(line))
@@ -83,7 +78,50 @@ const getOverlapText = (offer: BenefitOffer) =>
     .filter((line) => /중복|동시 적용|함께 적용/i.test(line))
     .sort((left, right) => left.length - right.length)[0] ?? '';
 
-function rowsForOffer(offer: BenefitOffer): PartnerTermRow[] {
+// Compare only complete clauses. Text carrying a different basis, card, or an
+// additional restriction must remain visible even when the offer key matches.
+const rewardClause = (value: string) => value.toLowerCase()
+  .replace(/\s+/gu, '')
+  .replace(/(?<=\d),(?=\d{3}(?:\D|$))/g, '')
+  .replace(/^(?:1?천)원당/, '1000원당')
+  .replace(/^(?:1?만)원당/, '10000원당')
+  .replace(/(\d)(?:포인트|점)(?=적립)/g, '$1p');
+
+const rewardClauses = (text: string) => text.split(/\/(?![^()]*\))/u).map(rewardClause);
+
+function tierRewardIsShown(
+  tier: TierBenefit, offers: BenefitOffer[], shown: Map<BenefitFact, PartnerOfferRow>,
+  data: ReferenceData | null, requireAllGrades: boolean
+) {
+  const clauses = rewardClauses(tier.context);
+  if (clauses.includes('')) return false;
+  return offers.some((offer) => {
+    if (tier.offerKey && tier.offerKey !== offer.key) return false;
+    const codes = Array.isArray(offer.gradeCodes) ? offer.gradeCodes : [];
+    const allGrades = offer.allGrades === true && !codes.length;
+    if (!allGrades && (requireAllGrades || !codes.includes(tier.grade))) return false;
+    const grades = codes.map((code) => getMembershipGradeLabel(code, data).toLowerCase());
+    const covered = new Set<string>();
+    for (const fact of offer.facts ?? []) {
+      const row = shown.get(fact);
+      if (!row) continue;
+      const card = cardContextForFact(fact);
+      const signature = rewardClause(row.basis.replace(/^결제\s+/, '') + row.value + row.verb + (card ? `(${card})` : ''));
+      if (!tier.offerKey) {
+        // Older responses have no relation key. Accept a matching source clause
+        // only when its optional prefix consists of this offer's grade labels.
+        const source = (fact.sourceText ?? '').trim();
+        const prefix = /^([^:：\n]+)[:：]/u.exec(source);
+        const gradePrefix = prefix && prefix[1].split(/[/,·]/u).every((g) => grades.includes(g.trim().toLowerCase()));
+        if (!rewardClauses(gradePrefix ? source.slice(prefix[0].length) : source).includes(signature)) continue;
+      }
+      covered.add(signature);
+    }
+    return clauses.every((clause) => covered.has(clause));
+  });
+}
+
+function rowsForOffer(offer: BenefitOffer, shown: Map<BenefitFact, PartnerOfferRow>): PartnerTermRow[] {
   const rows: PartnerTermRow[] = [];
   const requirements = getRequirementText(offer);
   if (requirements) {
@@ -97,7 +135,9 @@ function rowsForOffer(offer: BenefitOffer): PartnerTermRow[] {
     /월\s*최대\s*[\d,]+\s*(?:만원|원|P|포인트)/.test(line)
   );
   if (monthlyCap) rows.push({ label: '이용 한도', value: monthlyCap, scope: '' });
-  const cards = getApplicableCardText(offer);
+  const cards = unique((offer.facts ?? [])
+    .filter((fact) => rewardTypes.has(fact.type) && !shown.has(fact))
+    .map(cardContextForFact)).join(' · ');
   if (cards) rows.push({ label: '적용 카드', value: cards, scope: '' });
   const usage = getUsageText(offer);
   if (usage) rows.push({ label: '이용 방법', value: usage, scope: '' });
@@ -143,6 +183,10 @@ export function getPartnerTermRows(
   data: ReferenceData | null,
   summaryRows = getPartnerOfferRows(benefit, carrier, data)
 ): PartnerTermRow[] {
+  const shown = new Map<BenefitFact, PartnerOfferRow>();
+  for (const row of summaryRows) {
+    for (const fact of row.sourceFacts) shown.set(fact, row);
+  }
   const unresolved = benefit.conditions?.offerResolution === 'UNRESOLVED';
   const offers = unresolved ? [] : getBenefitOffers(benefit.conditions);
   const visible = offers.sort((a, b) => Number(isCampaignOffer(a)) - Number(isCampaignOffer(b)));
@@ -162,7 +206,7 @@ export function getPartnerTermRows(
     const grades = gradeCodes.length
       ? gradeCodes.map((code) => getMembershipGradeLabel(code, data))
       : [offer.allGrades ? '전체 등급' : '등급 확인 필요'];
-    for (const row of rowsForOffer(offer)) {
+    for (const row of rowsForOffer(offer, shown)) {
       const key = JSON.stringify([title, row.label, row.value]);
       const current = groupedRows.get(key) ?? {
         row, program: title, grades: new Set<string>(),
@@ -184,10 +228,10 @@ export function getPartnerTermRows(
     });
   }
   for (const tier of getPartnerTierRows(benefit, carrier, data)) {
-    const duplicated = summaryRows.some((row) =>
-      [row.label, row.value, row.note, row.detailNote, `${row.label} ${row.value}`].some(
-        (text) => text.trim() === tier.context
-      )
+    const repeatedFallback = summaryRows.some((row) => row.kind === 'other'
+      && row.value === tier.context && tier.grades.every((grade) => row.grades.includes(grade)));
+    const duplicated = repeatedFallback || tier.tiers.every((source) =>
+      tierRewardIsShown(source, offers, shown, data, tier.grades.includes('전체 등급') || tier.grades.includes('등급 범위 확인 필요'))
     );
     rows.push({
       label: '혜택 안내',
