@@ -92,6 +92,8 @@ export default function BenefitExplorerDetail({
   const requestId = useRef(0);
   const favoriteRequestId = useRef(0);
   const personalizationLoaded = useRef(false);
+  const optionButtonRef = useRef<HTMLButtonElement | null>(null);
+  const focusBenefitId = useRef<number | null>(null);
 
   const retry = useCallback(() => setRetryCount((count) => count + 1), []);
 
@@ -183,6 +185,11 @@ export default function BenefitExplorerDetail({
     orderedBenefits.find((benefit) => benefit.benefitId === selectedBenefitId) ??
     orderedBenefits.find((benefit) => benefit.benefitId === hashBenefitId) ??
     orderedBenefits[0] ?? null;
+  useEffect(() => {
+    if (focusBenefitId.current !== selectedBenefit?.benefitId) return;
+    optionButtonRef.current?.focus({ preventScroll: true });
+    focusBenefitId.current = null;
+  }, [selectedBenefit?.benefitId]);
   const optionLabels = orderedBenefits.map((benefit) => (
     getMembershipOptionLabel(benefit) || getSourceOptionLabel(benefit) || benefit.sourceBenefitName?.trim() || '혜택'
   ));
@@ -263,6 +270,7 @@ export default function BenefitExplorerDetail({
   };
 
   const selectBenefit = (benefit: CarrierBenefitDetail) => {
+    focusBenefitId.current = benefit.benefitId === selectedBenefit?.benefitId ? null : benefit.benefitId;
     setSelectedBenefitId(benefit.benefitId);
     setHashBenefitId(benefit.benefitId);
     window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}#benefit-${benefit.benefitId}`);
@@ -294,7 +302,12 @@ export default function BenefitExplorerDetail({
     const name = getCarrierBenefitDisplayName(benefit);
     const optionLabel = getMembershipOptionLabel(benefit);
     const partnerName = activeDetail?.partnerName ?? partner.partnerName;
-    const repeatsOption = optionLabel && name.replace(/[·•\s]+/g, ' ').trim() === `${partnerName} ${optionLabel}`;
+    const compactName = name.replace(/\s+/g, '');
+    const compactPartner = partnerName.replace(/\s+/g, '');
+    const repeatsOption = optionLabel && compactName.replace(/[·•]/g, '') === compactPartner + optionLabel;
+    const membershipName = compactName.replace(/멤버십혜택$/, '멤버십');
+    const repeatsCarrier = [benefitCarrier, getCarrierLabel(benefitCarrier).replace(/\s+/g, '')]
+      .some((label) => membershipName === `${compactPartner}${label}멤버십`);
     const articleId = `benefit-${benefit.benefitId}`;
 
     return (
@@ -307,7 +320,7 @@ export default function BenefitExplorerDetail({
       >
         <header className={styles.benefitHeader}>
           <div className={styles.titleBlock}>
-            <h3 className={repeatsOption ? styles.optionArticleHeading : undefined}>{name}</h3>
+            <h3 className={repeatsOption || repeatsCarrier ? styles.redundantHeading : undefined}>{name}</h3>
             {optionLabel && !hasOptions ? <span className={styles.optionLabel}>{optionLabel}</span> : null}
             {optionLabel && hasOptions && !name.includes(optionLabel) ? <noscript> {optionLabel}</noscript> : null}
             {getSourceOptionLabel(benefit) ? (
@@ -319,7 +332,24 @@ export default function BenefitExplorerDetail({
         {benefit.description?.trim() ? <p className={styles.description}>{benefit.description}</p> : null}
 
         <section className={styles.offerSection} aria-label={`${name} 제공 내용`}>
-          <h4 className={styles.offerHeading}>혜택</h4>
+          <div className={styles.offerHeader}>
+            <h4 className={styles.offerHeading}>혜택</h4>
+            {hasOptions && benefit.benefitId === selectedBenefit?.benefitId ? (
+              <nav className={styles.optionPicker} aria-label="혜택 유형 선택">
+                {orderedBenefits.map((option, index) => (
+                  <button
+                    key={option.benefitId}
+                    ref={option.benefitId === selectedBenefit.benefitId ? optionButtonRef : undefined}
+                    type="button"
+                    className={styles.optionButton}
+                    aria-pressed={selectedBenefit.benefitId === option.benefitId}
+                    aria-controls={`benefit-${option.benefitId}`}
+                    onClick={() => selectBenefit(option)}
+                  >{optionNames[index]}</button>
+                ))}
+              </nav>
+            ) : null}
+          </div>
           {sharedBasis ? <p className={styles.offerBasis}>{sharedBasis}</p> : null}
           <ul className={styles.offerList}>
             {offerRows.map((row) => {
@@ -446,21 +476,6 @@ export default function BenefitExplorerDetail({
               >{getCarrierLabel(group.carrier)}</button>
             ))}
           </nav>
-
-          {orderedBenefits.length >= 2 ? (
-            <nav className={styles.optionPicker} aria-label="혜택 유형 선택">
-              {orderedBenefits.map((benefit, index) => (
-                <button
-                  key={benefit.benefitId}
-                  type="button"
-                  className={styles.optionButton}
-                  aria-pressed={selectedBenefit?.benefitId === benefit.benefitId}
-                  aria-controls={`benefit-${benefit.benefitId}`}
-                  onClick={() => selectBenefit(benefit)}
-                >{optionNames[index]}</button>
-              ))}
-            </nav>
-          ) : null}
 
           {status === 'error' ? (
             <div className={styles.staleMessage} role="status">

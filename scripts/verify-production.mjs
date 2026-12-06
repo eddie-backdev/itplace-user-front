@@ -886,7 +886,7 @@ const runChecks = async (origin, mockApi) => {
   assert.match(plainText(panel), /음료 10% 할인/);
   assert.match(plainText(panel), /매장에서 멤버십 바코드를 제시하세요/);
   assert.equal(countOccurrences(panel, 'id="benefit-502"'), 1);
-  const optionPicker = panel.match(/<[^>]+aria-label="혜택 유형 선택"[^>]*>([\s\S]*?)<\/(?:nav|div)>/u)?.[1] ?? '';
+  const optionPicker = panel.match(/<h4\b[^>]*>혜택<\/h4>\s*<nav\b[^>]*aria-label="혜택 유형 선택"[^>]*>([\s\S]*?)<\/nav>/u)?.[1] ?? '';
   assert.deepEqual([...optionPicker.matchAll(/aria-controls="benefit-(\d+)"/g)].map((m) => m[1]).sort(), ['502', '504']);
   assert.equal(countOccurrences(optionPicker, 'aria-pressed="true"'), 1);
   const articles = panel.match(/<article\b[^>]*\bid="benefit-\d+"[^>]*>/g) ?? [];
