@@ -353,30 +353,32 @@ export default function BenefitExplorerDetail({
               </nav>
             ) : null}
           </div>
-          {sharedBasis ? <p className={styles.offerBasis}>{sharedBasis}</p> : null}
-          <ul className={styles.offerList}>
-            {offerRows.map((row) => {
-              const showLabel = row.campaign || (row.label !== name && row.label !== optionLabel);
-              const scope = [...row.grades, !sharedBasis && row.basis].filter(Boolean).join(' · ');
-              return (
-                <li className={styles.offerRow} key={row.key}>
-                  <div className={styles.offerText}>
-                    {showLabel ? <span className={styles.offerLabel}>{row.label}</span> : null}
-                    {scope ? <span className={styles.offerScope}>{scope}</span> : null}
-                    {!row.campaign && row.detailNote ? (
-                      <span className={styles.offerQualifier}>{row.detailNote}</span>
-                    ) : null}
-                  </div>
-                  {row.kind === 'other' ? (
-                    <span className={styles.offerNote}>{row.value}</span>
-                  ) : (
-                    <strong className={styles.offerValue}>{row.value} <small>{row.verb}</small></strong>
-                  )}
-                  {row.campaign && row.detailNote ? <span className={styles.offerNote}>{row.detailNote}</span> : null}
-                </li>
-              );
-            })}
-          </ul>
+          <div className={styles.offerCard}>
+            {sharedBasis ? <p className={styles.offerBasis}>{sharedBasis}</p> : null}
+            <ul className={styles.offerList}>
+              {offerRows.map((row) => {
+                const showLabel = row.campaign || (row.label !== name && row.label !== optionLabel);
+                const scope = [...row.grades, !sharedBasis && row.basis].filter(Boolean).join(' · ');
+                return (
+                  <li className={styles.offerRow} key={row.key}>
+                    <div className={styles.offerText}>
+                      {showLabel ? <span className={styles.offerLabel}>{row.label}</span> : null}
+                      {scope ? <span className={styles.offerScope}>{scope}</span> : null}
+                      {!row.campaign && row.detailNote ? (
+                        <span className={styles.offerQualifier}>{row.detailNote}</span>
+                      ) : null}
+                    </div>
+                    {row.kind === 'other' ? (
+                      <span className={styles.offerNote}>{row.value}</span>
+                    ) : (
+                      <strong className={styles.offerValue}>{row.value} <small>{row.verb}</small></strong>
+                    )}
+                    {row.campaign && row.detailNote ? <span className={styles.offerNote}>{row.detailNote}</span> : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </section>
 
         <section className={styles.terms} aria-label={`${name} 이용 조건`}>
