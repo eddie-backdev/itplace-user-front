@@ -145,13 +145,12 @@
 }
 .searchContainer {
   position: relative;
-  z-index: calc(var(--itplace-layer-app-tab-bar, 20000) + 1);
   width: 100%;
   min-width: 0;
 }
 .brandSuggestionPanel {
   position: absolute;
-  z-index: 30;
+  z-index: 1;
   inset: calc(100% + 6px) 0 auto;
   max-height: min(320px, 45dvh);
   overflow-y: auto;
@@ -159,6 +158,9 @@
   border-radius: 14px;
   background: var(--explorer-surface);
   box-shadow: 0 12px 30px rgb(20 18 40 / 14%);
+}
+.content:not(:has(.additionalFilters[open])) .brandSuggestionPanel {
+  z-index: calc(var(--itplace-layer-app-tab-bar, 20000) + 1);
 }
 .brandSuggestionStatus {
   margin: 0;
