@@ -70,7 +70,7 @@ export default function BenefitExplorerCard({
                   {code === preview?.carrier ? <strong className={styles.previewCarrier}>{label}</strong> : label} ·{' '}
                 </span>
               ))}
-              {categoryLabel}
+              <span className={styles.category}>{categoryLabel}</span>
             </span>
           </span>
         </span>
