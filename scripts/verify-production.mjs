@@ -886,6 +886,12 @@ const runChecks = async (origin, mockApi) => {
   assert.match(plainText(panel), /음료 10% 할인/);
   assert.match(plainText(panel), /매장에서 멤버십 바코드를 제시하세요/);
   assert.equal(countOccurrences(panel, 'id="benefit-502"'), 1);
+  const optionPicker = panel.match(/<[^>]+aria-label="혜택 유형 선택"[^>]*>([\s\S]*?)<\/(?:nav|div)>/u)?.[1] ?? '';
+  assert.deepEqual([...optionPicker.matchAll(/aria-controls="benefit-(\d+)"/g)].map((m) => m[1]).sort(), ['502', '504']);
+  assert.equal(countOccurrences(optionPicker, 'aria-pressed="true"'), 1);
+  const articles = panel.match(/<article\b[^>]*\bid="benefit-\d+"[^>]*>/g) ?? [];
+  assert.equal(articles.length, 2);
+  assert.equal(articles.filter((tag) => !/\shidden(?:\s|=|>)/u.test(tag)).length, 1);
   assert.doesNotMatch(plainText(partnerContent), /이용 제한 상세 확인|이용 조건 자세히/);
   assert.match(partnerHtml, /<script type="application\/ld\+json">/);
   assertAdsenseLoader(partnerHtml, canonicalPartnerPath);
@@ -932,6 +938,7 @@ const runChecks = async (origin, mockApi) => {
   const renamedHtml = await renamedResponse.text();
   assert.match(renamedHtml, /<title>굽네치킨 리뉴얼 통신사 멤버십 혜택/);
   const renamedPanel = mainContent(renamedHtml).match(/<dialog\b(?=[^>]*\bopen(?:=|\s|>))[^>]*>[\s\S]*?<\/dialog>/)?.[0] ?? '';
+  assert.doesNotMatch(renamedPanel, /aria-label="혜택 유형 선택"/);
   for (const copy of ['굽네치킨 리뉴얼', 'VIP 쿠폰 1매', '일반 전용 쿠폰', '다른 통신사 쿠폰 원문']) {
     assert.ok(plainText(renamedPanel).includes(copy), '제휴처가 목록 결과에 없어도 모든 통신사 혜택을 SSR해야 합니다: ' + copy);
   }
