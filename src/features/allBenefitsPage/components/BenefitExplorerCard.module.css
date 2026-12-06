@@ -95,6 +95,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.previewCarrier {
+  font-weight: 600;
+}
 .favoriteButton {
   display: inline-flex;
   width: 44px;

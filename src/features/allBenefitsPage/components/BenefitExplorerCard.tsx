@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { TbBookmark, TbBookmarkFilled } from 'react-icons/tb';
 import SafeImage from '@/components/SafeImage';
 import type { PartnerBenefitItem } from '@/features/allBenefitsPage/apis/allBenefitsApi';
-import { type CarrierCode, getCarrierLabel } from '@/utils/membership';
+import { CARRIER_OPTIONS, type CarrierCode } from '@/utils/membership';
 import { getPartnerBenefitPreview } from '@/utils/benefitPreview';
 import styles from './BenefitExplorerCard.module.css';
 import { useReferenceData } from '@/components/ReferenceDataProvider';
@@ -35,15 +35,8 @@ export default function BenefitExplorerCard({
   const { data: referenceData } = useReferenceData();
   const preview = getPartnerBenefitPreview(partner, carrier, grade, referenceData);
   const sourcePreview = partner.previews?.find((item) => item.carrier === preview?.carrier);
-  const otherCarrierCount = preview
-    ? new Set(
-        partner.carriers.filter(
-          (code) =>
-            code !== preview.carrier &&
-            getPartnerBenefitPreview(partner, code, undefined, referenceData)
-        )
-      ).size
-    : 0;
+  const supportedCarriers = CARRIER_OPTIONS.filter(({ code }) => partner.carriers.includes(code));
+  const categoryLabel = getCategoryLabel(partner.category, referenceData) || '카테고리 미분류';
   const capturedDate = formatSourceCapturedDate(sourcePreview?.sourceCapturedAt);
   const safeSourceUrl = (() => {
     try {
@@ -72,9 +65,12 @@ export default function BenefitExplorerCard({
           <span className={styles.partnerCopy}>
             <span className={styles.partnerName}>{partner.partnerName}</span>
             <span className={styles.metadata}>
-              {getCarrierLabel(preview?.carrier ?? carrier ?? partner.carriers[0])} ·{' '}
-              {getCategoryLabel(partner.category, referenceData) || '카테고리 미분류'}
-              {otherCarrierCount > 0 ? ` · 다른 통신사 혜택 ${otherCarrierCount}개` : ''}
+              {supportedCarriers.map(({ code, label }) => (
+                <span key={code}>
+                  {code === preview?.carrier ? <strong className={styles.previewCarrier}>{label}</strong> : label} ·{' '}
+                </span>
+              ))}
+              {categoryLabel}
             </span>
           </span>
         </span>
