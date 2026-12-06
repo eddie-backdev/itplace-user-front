@@ -109,6 +109,10 @@
   color: var(--itplace-color-text-secondary, #686b73);
   cursor: pointer;
 }
+.mobileFavoriteLabel,
+.mobileDetails {
+  display: none;
+}
 .favoriteButton svg {
   width: 20px;
   height: 20px;
@@ -143,23 +147,24 @@
 }
 @media (max-width: 760px) {
   .card {
-    min-height: 112px;
-    grid-template-columns: minmax(0, 1fr) 44px;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: minmax(44px, auto) auto minmax(44px, auto);
     gap: 8px;
     padding: 12px;
   }
   .detailLink {
     display: grid;
     grid-column: 1 / -1;
-    grid-row: 1 / 3;
+    grid-row: 1 / 4;
     grid-template-columns: subgrid;
-    grid-template-rows: 44px auto;
+    grid-template-rows: subgrid;
     align-items: center;
     gap: 8px;
   }
   .brandGroup {
     min-width: 0;
-    grid-column: 1;
+    grid-column: 1 / -1;
     grid-row: 1;
     gap: 8px;
   }
@@ -188,39 +193,44 @@
   }
   .favoriteButton {
     grid-column: 2;
-    grid-row: 1;
-    justify-self: center;
+    grid-row: 3;
+    justify-self: end;
+    width: auto;
+    min-width: 44px;
+    padding: 0 10px;
+    gap: 6px;
+    border: 1px solid var(--itplace-color-border, #e8e9ee);
+    background: var(--itplace-color-surface, #fff);
   }
-
-  :global(.itplace-site-shell[data-benefit-chat-enabled]) .card {
-    grid-template-columns: minmax(0, 1fr) 44px;
+  .mobileFavoriteLabel,
+  .mobileDetails {
+    display: inline-flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
   }
-
-  :global(.itplace-site-shell[data-benefit-chat-enabled]) .card > details {
+  .mobileDetails {
+    grid-row: 3;
+    grid-column: 3;
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    justify-self: end;
+    align-self: stretch;
+    padding: 0 8px;
+    color: var(--itplace-color-accent, #6154d9);
+  }
+  .card > details {
     grid-column: 1 / -1;
+    grid-row: 4;
   }
-}
-
-@media (max-width: 360px) {
-  :global(.itplace-site-shell[data-benefit-chat-enabled]) .card {
-    grid-template-columns: 44px 72px minmax(0, 1fr);
-    grid-template-rows: auto 44px;
+  .detailLink:focus-visible {
+    outline: none;
   }
-
-  :global(.itplace-site-shell[data-benefit-chat-enabled]) .detailLink {
-    grid-column: 1 / -1;
-    grid-row: 1;
-  }
-
-  :global(.itplace-site-shell[data-benefit-chat-enabled]) .brandGroup,
-  :global(.itplace-site-shell[data-benefit-chat-enabled]) .benefitCopy {
-    grid-column: 1 / -1;
-  }
-
-  :global(.itplace-site-shell[data-benefit-chat-enabled]) .favoriteButton {
-    grid-column: 1;
-    grid-row: 2;
-    justify-self: start;
+  .detailLink:focus-visible .mobileDetails {
+    outline: 2px solid var(--itplace-color-accent, #6154d9);
+    outline-offset: 2px;
+    border-radius: 8px;
   }
 }
 

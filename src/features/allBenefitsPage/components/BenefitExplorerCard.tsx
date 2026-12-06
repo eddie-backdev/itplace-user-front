@@ -86,13 +86,14 @@ export default function BenefitExplorerCard({
             {preview?.condition || preview?.grades || '혜택 조건 확인'}
           </span>
         </span>
+        <span className={styles.mobileDetails}>자세히</span>
       </Link>
       <button
         type="button"
         className={styles.favoriteButton}
         onClick={onToggleFavorite}
         disabled={favoriteBusy || !onToggleFavorite}
-        aria-label={`${partner.partnerName} 관심 혜택 ${favoritePending ? '저장 처리 중' : isFavorite ? '해제' : '추가'}`}
+        aria-label={`${partner.partnerName} ${favoritePending ? '저장 처리 중' : isFavorite ? '저장됨' : '저장하기'}`}
         aria-pressed={isFavorite}
         aria-busy={favoritePending}
       >
@@ -105,6 +106,9 @@ export default function BenefitExplorerCard({
         ) : (
           <TbBookmark aria-hidden="true" />
         )}
+        <span className={styles.mobileFavoriteLabel} aria-hidden="true">
+          {favoritePending ? '저장 중' : isFavorite ? '저장됨' : '저장하기'}
+        </span>
       </button>
       {sourcePreview?.offerResolution === 'PARTIAL' ||
       sourcePreview?.offerResolution === 'UNRESOLVED' ? (
