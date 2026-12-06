@@ -61,6 +61,12 @@ const getBenefitIdFromHash = () => {
   return match ? Number(match[1]) : null;
 };
 
+const rememberBenefit = (partnerId: number, benefitId: number | null, consumeLink = false) => {
+  const state = { ...window.history.state, itplaceBenefitSelection: { partnerId, benefitId } };
+  const url = consumeLink ? window.location.pathname + window.location.search : window.location.href;
+  window.history.replaceState(state, '', url);
+};
+
 export default function BenefitExplorerDetail({
   partner,
   initialDetail = null,
@@ -87,7 +93,6 @@ export default function BenefitExplorerDetail({
   const [pendingFavoriteId, setPendingFavoriteId] = useState<number | null>(null);
   const [favoriteErrorId, setFavoriteErrorId] = useState<number | null>(null);
   const [favoriteStateReady, setFavoriteStateReady] = useState(false);
-  const [hashBenefitId, setHashBenefitId] = useState<number | null>(null);
   const [selectedBenefitId, setSelectedBenefitId] = useState<number | null>(null);
   const requestId = useRef(0);
   const favoriteRequestId = useRef(0);
@@ -183,7 +188,6 @@ export default function BenefitExplorerDetail({
   }, [preferredBenefitIds, selectedGroup]);
   const selectedBenefit =
     orderedBenefits.find((benefit) => benefit.benefitId === selectedBenefitId) ??
-    orderedBenefits.find((benefit) => benefit.benefitId === hashBenefitId) ??
     orderedBenefits[0] ?? null;
   useEffect(() => {
     if (focusBenefitId.current !== selectedBenefit?.benefitId) return;
@@ -203,17 +207,19 @@ export default function BenefitExplorerDetail({
   });
 
   const selectLinkedBenefit = useCallback(() => {
-    const id = getBenefitIdFromHash();
-    setHashBenefitId(id);
-    if (!id || !detail) return;
+    if (!detail || detail.partnerId !== partner.partnerId) return;
+    const linkedId = getBenefitIdFromHash();
+    const saved = window.history.state?.itplaceBenefitSelection;
+    const id = linkedId ?? (saved?.partnerId === partner.partnerId ? saved.benefitId : null);
+    if (id == null) return;
     const group = detail.carrierGroups.find((candidate) =>
       candidate.benefits.some((benefit) => benefit.benefitId === id)
     );
-    if (group) {
-      setSelectedCarrier(group.carrier);
-      setSelectedBenefitId(id);
-    }
-  }, [detail]);
+    if (!group) return;
+    setSelectedCarrier(group.carrier);
+    setSelectedBenefitId(id);
+    if (linkedId !== null) rememberBenefit(partner.partnerId, id, true);
+  }, [detail, partner.partnerId]);
 
   useEffect(() => {
     selectLinkedBenefit();
@@ -259,21 +265,18 @@ export default function BenefitExplorerDetail({
   };
 
   const changeCarrier = (nextCarrier: CarrierCode) => {
+    if (nextCarrier === selectedCarrier) return;
     setSelectedCarrier(nextCarrier);
     const nextBenefits = allGroups.find((group) => group.carrier === nextCarrier)?.benefits ?? [];
-    const targetInGroup = nextBenefits.some((benefit) => benefit.benefitId === hashBenefitId);
-    if (!targetInGroup) {
-      setHashBenefitId(null);
-      setSelectedBenefitId(nextBenefits[0]?.benefitId ?? null);
-      window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}`);
-    }
+    const nextBenefitId = nextBenefits[0]?.benefitId ?? null;
+    setSelectedBenefitId(nextBenefitId);
+    rememberBenefit(partner.partnerId, nextBenefitId);
   };
 
   const selectBenefit = (benefit: CarrierBenefitDetail) => {
     focusBenefitId.current = benefit.benefitId === selectedBenefit?.benefitId ? null : benefit.benefitId;
     setSelectedBenefitId(benefit.benefitId);
-    setHashBenefitId(benefit.benefitId);
-    window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}#benefit-${benefit.benefitId}`);
+    rememberBenefit(partner.partnerId, benefit.benefitId);
   };
 
   const renderBenefit = (benefit: CarrierBenefitDetail, benefitCarrier: CarrierCode, hasOptions: boolean) => {
