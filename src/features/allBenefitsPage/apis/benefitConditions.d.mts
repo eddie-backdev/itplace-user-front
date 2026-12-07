@@ -1,6 +1,7 @@
 export type BenefitConditions = Partial<
   Record<'products' | 'availability' | 'limits' | 'usage' | 'exclusions', string[]>
 > & {
+  programWindow?: { startsAt?: string | null; endsAt?: string | null } | null;
   offers?: BenefitOffer[];
   offerResolution?: 'SINGLE' | 'SCOPED' | 'PARTIAL' | 'UNRESOLVED';
   sourceBlocks?: BenefitSourceBlock[];

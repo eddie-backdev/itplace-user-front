@@ -9,7 +9,7 @@ export type AuthPreviewPartner = {
   partnerId: number;
   partnerName: string;
   category: string;
-  image: string;
+  image: string | null;
   carriers: string[];
   href: string;
 };

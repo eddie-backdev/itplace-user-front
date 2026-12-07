@@ -2,106 +2,158 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { TbBookmark, TbBookmarkFilled, TbExternalLink, TbMapPin } from 'react-icons/tb';
-import { Link, useNavigate } from '@/lib/navigation';
+import { TbExternalLink, TbMapPin, TbX } from 'react-icons/tb';
 import SafeImage from '@/components/SafeImage';
+import benefitDisplay from '@/content/benefit-display.json';
+import { Link, useNavigate } from '@/lib/navigation';
 import NearbyStoresButton from './NearbyStoresButton';
 import BenefitConditions from './BenefitConditions';
+import { PartnerBenefitActions } from '@/screens/PartnerBenefitControls';
+import { getPartnerTermRows, getProgramWindowTermRow, omitDuplicateBenefitNotice } from '@/screens/partnerTermRows';
+import { getPartnerOfferRows } from '@/screens/partnerOfferRows';
 import type { RootState } from '@/store';
 import {
   addFavorite,
+  getBenefitDetail,
   getPartnerBenefitDetail,
   getCarrierBenefitDisplayName,
   getMembershipOptionLabel,
   getSourceOptionLabel,
   removeFavorite,
+  getVipPickOptionPresentation,
+  partitionCarrierBenefitProgramItems,
   type CarrierBenefitDetail,
+  type CarrierBenefitProgram,
   type PartnerBenefitDetailResponse,
   type PartnerBenefitItem,
 } from '../apis/allBenefitsApi';
-import { getCarrierLabel, getMembershipGradeLabel, type CarrierCode } from '@/utils/membership';
+import { getPartnerOrderGuides } from '../apis/partnerOrderGuide.mjs';
+import { getCarrierLabel, type CarrierCode } from '@/utils/membership';
 import { getLoginHref } from '@/features/loginPage/utils/returnTo.mjs';
+import { getPartnerBenefitPath } from '@/utils/partnerSeo';
 import styles from './BenefitExplorerDetail.module.css';
 import { useReferenceData } from '@/components/ReferenceDataProvider';
 import { getCategoryLabel } from '@/utils/referenceData';
 import { hasKnownStores } from '../apis/benefitChannelFacts.mjs';
-import { getApplicableTierBenefits, hasEligibleStructuredOffer, hasStructuredOffers } from '../apis/partnerBenefitModel';
+import { hasEligibleStructuredOffer, hasStructuredOffers } from '../apis/partnerBenefitModel';
+import { getCanonicalBenefitOwner } from '../apis/benefitLinkResolution.mjs';
+import { getOfficialBenefitPageUrl } from '../apis/officialBenefitPage.mjs';
+import { useLoginConfirmation } from '@/hooks/useLoginConfirmation';
+
+type RelatedStore = { storeId: number; storeName: string; address: string; href: string };
+const EMPTY_GROUPS: PartnerBenefitDetailResponse['carrierGroups'] = [];
 
 interface BenefitExplorerDetailProps {
   partner: PartnerBenefitItem;
+  initialDetail?: PartnerBenefitDetailResponse | null;
   carrier?: CarrierCode;
   grade?: string;
-  detailHref: string;
   onFavoriteChange?: (benefitId: number, isFavorite: boolean) => void;
+  onRequestLogin?: (href: string) => void;
   onClose?: () => void;
+  initialRelatedStores?: RelatedStore[];
 }
 
-const validHttpUrl = (value?: string | null) => {
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
-  } catch {
-    return null;
-  }
+const getBenefitIdFromHash = () => {
+  if (typeof window === 'undefined') return null;
+  const match = window.location.hash.match(/^#benefit-(\d+)$/);
+  return match ? Number(match[1]) : null;
+};
+
+const rememberBenefit = (partnerId: number, benefitId: number | null, consumeLink = false) => {
+  const state = { ...window.history.state, itplaceBenefitSelection: { partnerId, benefitId } };
+  const url = consumeLink ? window.location.pathname + window.location.search : window.location.href;
+  window.history.replaceState(state, '', url);
 };
 
 export default function BenefitExplorerDetail({
   partner,
+  initialDetail = null,
   carrier,
   grade,
-  detailHref,
   onFavoriteChange,
+  onRequestLogin,
   onClose,
+  initialRelatedStores = [],
 }: BenefitExplorerDetailProps) {
   const { data: referenceData } = useReferenceData();
-  const navigate = useNavigate();
+  const { requestLogin: requestLocalLogin, dialog: loginConfirmationDialog } = useLoginConfirmation();
   const isLoggedIn = useSelector((state: RootState) => state.auth.isLoggedIn);
   const isAuthRehydrated = useSelector((state: RootState) => state._persist.rehydrated);
-  const [detail, setDetail] = useState<PartnerBenefitDetailResponse | null>(null);
-  const [selectedCarrier, setSelectedCarrier] = useState<CarrierCode | null>(carrier ?? null);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const validInitialDetail = initialDetail?.partnerId === partner.partnerId ? initialDetail : null;
+  const [detail, setDetail] = useState<PartnerBenefitDetailResponse | null>(validInitialDetail);
+  const [selectedCarrier, setSelectedCarrier] = useState<CarrierCode | null>(
+    validInitialDetail?.carrierGroups.some((group) => group.carrier === carrier)
+      ? carrier ?? null
+      : (validInitialDetail?.carrierGroups[0]?.carrier ?? carrier ?? null)
+  );
+  const [selectedProgramCode, setSelectedProgramCode] = useState<string | null>(null);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(
+    validInitialDetail ? 'ready' : 'loading'
+  );
   const [retryCount, setRetryCount] = useState(0);
   const [pendingFavoriteId, setPendingFavoriteId] = useState<number | null>(null);
   const [favoriteErrorId, setFavoriteErrorId] = useState<number | null>(null);
+  const [favoriteStateReady, setFavoriteStateReady] = useState(false);
+  const [selectedBenefitId, setSelectedBenefitId] = useState<number | null>(null);
   const requestId = useRef(0);
+  const benefitDetailRequests = useRef(new Map<number, ReturnType<typeof getBenefitDetail>>());
+  const currentPartnerId = useRef(partner.partnerId);
+  currentPartnerId.current = partner.partnerId;
+  const [hashRevision, setHashRevision] = useState(0);
+  const navigate = useNavigate();
   const favoriteRequestId = useRef(0);
+  const personalizationLoaded = useRef(false);
+  const optionButtonRef = useRef<HTMLButtonElement | null>(null);
+  const focusBenefitId = useRef<number | null>(null);
 
   const retry = useCallback(() => setRetryCount((count) => count + 1), []);
 
   useEffect(() => {
     if (!isAuthRehydrated) return;
+    const hasCurrentDetail = detail?.partnerId === partner.partnerId;
+    if (hasCurrentDetail && !isLoggedIn && !personalizationLoaded.current) {
+      setFavoriteStateReady(true);
+      setStatus('ready');
+      return;
+    }
     const currentRequestId = ++requestId.current;
     favoriteRequestId.current += 1;
     let cancelled = false;
-    setStatus('loading');
-    setDetail(null);
-    setSelectedCarrier(carrier ?? null);
+    setFavoriteStateReady(false);
+    setStatus(hasCurrentDetail ? 'ready' : 'loading');
     setPendingFavoriteId(null);
     setFavoriteErrorId(null);
 
-    void getPartnerBenefitDetail(partner.partnerId, carrier ? { carrier, grade } : undefined).then(
+    // Fetch every carrier group. A carrier-filtered request omits other groups and
+    // makes carrier switching and cross-carrier benefit anchors incomplete.
+    void getPartnerBenefitDetail(partner.partnerId).then(
       (response) => {
         if (cancelled || requestId.current !== currentRequestId) return;
         setDetail(response);
         setStatus('ready');
-        if (!carrier) {
-          setSelectedCarrier((selected) =>
-            selected && response.carrierGroups.some((group) => group.carrier === selected)
-              ? selected
+        setFavoriteStateReady(true);
+        personalizationLoaded.current = true;
+        setSelectedCarrier((selected) =>
+          selected && response.carrierGroups.some((group) => group.carrier === selected)
+            ? selected
+            : response.carrierGroups.some((group) => group.carrier === carrier)
+              ? carrier ?? null
               : (response.carrierGroups[0]?.carrier ?? null)
-          );
-        }
+        );
       },
       () => {
-        if (!cancelled && requestId.current === currentRequestId) setStatus('error');
+        if (cancelled || requestId.current !== currentRequestId) return;
+        setStatus('error');
       }
     );
 
     return () => {
       cancelled = true;
     };
-  }, [carrier, grade, isAuthRehydrated, isLoggedIn, partner.partnerId, retryCount]);
+    // detail intentionally omitted: the request only follows identity/auth changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [carrier, isAuthRehydrated, isLoggedIn, partner.partnerId, retryCount]);
 
   useEffect(
     () => () => {
@@ -111,43 +163,154 @@ export default function BenefitExplorerDetail({
     []
   );
 
-  const selectedGroup = useMemo(
-    () => detail?.carrierGroups.find((group) => group.carrier === selectedCarrier) ?? null,
-    [detail, selectedCarrier]
+  const activeDetail = detail?.partnerId === partner.partnerId ? detail : null;
+  const allGroups = activeDetail?.carrierGroups ?? EMPTY_GROUPS;
+  const selectedGroup = allGroups.find((group) => group.carrier === selectedCarrier) ?? null;
+  const selectedProgram = selectedGroup?.programs?.find((program) => program.code === selectedProgramCode)
+    ?? selectedGroup?.programs?.[0]
+    ?? null;
+  const selectedProgramBenefitItems = selectedProgram
+    ? partitionCarrierBenefitProgramItems(selectedProgram).benefitItems
+    : null;
+  const benefitAnchorOwners = useMemo(() => {
+    const owners = new Map<number, string>();
+    allGroups.forEach((group) => {
+      group.benefits.forEach((benefit) => {
+        const program = group.programs?.find((candidate) =>
+          candidate.items.some((item) => item.benefitId === benefit.benefitId)
+        );
+        const owner = `${group.carrier}:${program?.code ?? (group.programs?.length ? 'unassigned' : 'legacy')}`;
+        if (!owners.has(benefit.benefitId)) owners.set(benefit.benefitId, owner);
+      });
+    });
+    return owners;
+  }, [allGroups]);
+  const orderGuides = useMemo(
+    () => (activeDetail?.partnerId === 95 ? getPartnerOrderGuides(allGroups) : []),
+    [allGroups, activeDetail?.partnerId]
   );
-
+  const preferredBenefitIds = useMemo(() => {
+    const previews = (partner.previews ?? []).filter((preview) => preview.carrier === selectedCarrier);
+    const ranked = [...previews].sort((a, b) => {
+      const aMatchesGrade = !grade || (hasStructuredOffers(a)
+        ? hasEligibleStructuredOffer(a, selectedCarrier!, grade, referenceData)
+        : a.tierBenefits.some((tier) => tier.isAll || tier.grade === grade));
+      const bMatchesGrade = !grade || (hasStructuredOffers(b)
+        ? hasEligibleStructuredOffer(b, selectedCarrier!, grade, referenceData)
+        : b.tierBenefits.some((tier) => tier.isAll || tier.grade === grade));
+      if (aMatchesGrade !== bMatchesGrade) return aMatchesGrade ? -1 : 1;
+      const aHasContext = a.tierBenefits.some((tier) => tier.context?.trim());
+      const bHasContext = b.tierBenefits.some((tier) => tier.context?.trim());
+      return Number(bHasContext) - Number(aHasContext);
+    });
+    return ranked.map((preview) => preview.benefitId);
+  }, [grade, partner.previews, referenceData, selectedCarrier]);
   const orderedBenefits = useMemo(() => {
     if (!selectedGroup) return [];
-    const preferredIds = (partner.previews ?? [])
-      .filter((preview) => preview.carrier === selectedGroup.carrier)
-      .sort((a, b) => {
-        const aMatchesGrade =
-          !grade || (hasStructuredOffers(a)
-            ? hasEligibleStructuredOffer(a, selectedGroup.carrier, grade, referenceData)
-            : a.tierBenefits.some((tier) => tier.isAll || tier.grade === grade));
-        const bMatchesGrade =
-          !grade || (hasStructuredOffers(b)
-            ? hasEligibleStructuredOffer(b, selectedGroup.carrier, grade, referenceData)
-            : b.tierBenefits.some((tier) => tier.isAll || tier.grade === grade));
-        if (aMatchesGrade !== bMatchesGrade) return aMatchesGrade ? -1 : 1;
-        const aHasContext = a.tierBenefits.some((tier) => tier.context?.trim());
-        const bHasContext = b.tierBenefits.some((tier) => tier.context?.trim());
-        return Number(bHasContext) - Number(aHasContext);
-      })
-      .map((preview) => preview.benefitId);
-    const rank = new Map(preferredIds.map((id, index) => [id, index]));
-    return [...selectedGroup.benefits].sort(
-      (a, b) =>
-        (rank.get(a.benefitId) ?? Number.MAX_SAFE_INTEGER) -
-        (rank.get(b.benefitId) ?? Number.MAX_SAFE_INTEGER)
+    const rank = new Map(preferredBenefitIds.map((id, index) => [id, index]));
+    return [...selectedGroup.benefits].filter((benefit) =>
+      !selectedProgramBenefitItems || selectedProgramBenefitItems.some((item) => item.benefitId === benefit.benefitId)
+    ).sort(
+      (a, b) => (rank.get(a.benefitId) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.benefitId) ?? Number.MAX_SAFE_INTEGER)
     );
-  }, [grade, partner.previews, referenceData, selectedGroup]);
+  }, [preferredBenefitIds, selectedGroup, selectedProgramBenefitItems]);
+  const selectedBenefit =
+    orderedBenefits.find((benefit) => benefit.benefitId === selectedBenefitId) ??
+    orderedBenefits[0] ?? null;
+  useEffect(() => {
+    if (focusBenefitId.current !== selectedBenefit?.benefitId) return;
+    optionButtonRef.current?.focus({ preventScroll: true });
+    focusBenefitId.current = null;
+  }, [selectedBenefit?.benefitId]);
+  const optionLabels = orderedBenefits.map((benefit) => (
+    getMembershipOptionLabel(benefit) || getSourceOptionLabel(benefit) || benefit.sourceBenefitName?.trim() || '혜택'
+  ));
+  const vipPickPresentation = getVipPickOptionPresentation(selectedProgram?.code, orderedBenefits);
+  const optionNames = vipPickPresentation?.control === 'segments'
+    ? vipPickPresentation.labels
+    : optionLabels.map((label, index) => {
+    if (optionLabels.indexOf(label) === optionLabels.lastIndexOf(label)) return label;
+    const name = orderedBenefits[index].sourceBenefitName?.trim();
+    if (name && orderedBenefits.filter((item) => item.sourceBenefitName?.trim() === name).length === 1) {
+      return name.includes(label) ? name : `${label} · ${name}`;
+    }
+    return `${label} ${index + 1}`;
+  });
+
+  const selectLinkedBenefit = useCallback(() => {
+    if (!detail || detail.partnerId !== partner.partnerId) return;
+    const linkedId = getBenefitIdFromHash();
+    const saved = window.history.state?.itplaceBenefitSelection;
+    const id = linkedId ?? (saved?.partnerId === partner.partnerId ? saved.benefitId : null);
+    if (id == null) return;
+    const group = detail.carrierGroups.find((candidate) =>
+      candidate.benefits.some((benefit) => benefit.benefitId === id)
+    );
+    if (!group) return;
+    setSelectedCarrier(group.carrier);
+    const linkedProgram = group.programs?.find((program) => program.items.some((item) => item.benefitId === id));
+    setSelectedProgramCode(linkedProgram?.code ?? null);
+    setSelectedBenefitId(id);
+    if (linkedId !== null) rememberBenefit(partner.partnerId, id, true);
+  }, [detail, partner.partnerId]);
+
+  useEffect(() => {
+    const linkedId = getBenefitIdFromHash();
+    if (linkedId === null || !detail || detail.partnerId !== partner.partnerId) return;
+    const loadedBenefitIds = new Set(detail.carrierGroups.flatMap((group) =>
+      group.benefits.map((benefit) => benefit.benefitId)
+    ));
+    if (loadedBenefitIds.has(linkedId)) return;
+    let cancelled = false;
+    let request = benefitDetailRequests.current.get(linkedId);
+    if (!request) {
+      request = getBenefitDetail(linkedId);
+      benefitDetailRequests.current.set(linkedId, request);
+    }
+
+    void request.then((benefit) => {
+      if (cancelled || currentPartnerId.current !== partner.partnerId
+          || getBenefitIdFromHash() !== linkedId) return;
+      const ownerId = getCanonicalBenefitOwner({
+        benefitId: linkedId,
+        currentPartnerId: partner.partnerId,
+        loadedBenefitIds,
+        detail: benefit,
+      });
+      if (ownerId === null) return;
+      navigate(`/benefits?partner=${ownerId}#benefit-${linkedId}`, { replace: true });
+    }).catch(() => {
+      if (benefitDetailRequests.current.get(linkedId) === request) {
+        benefitDetailRequests.current.delete(linkedId);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [detail, hashRevision, navigate, partner.partnerId]);
+
+  useEffect(() => {
+    selectLinkedBenefit();
+    const handleLocationChange = () => setHashRevision((revision) => revision + 1);
+    window.addEventListener('hashchange', selectLinkedBenefit);
+    window.addEventListener('popstate', selectLinkedBenefit);
+    window.addEventListener('hashchange', handleLocationChange);
+    window.addEventListener('popstate', handleLocationChange);
+    return () => {
+      window.removeEventListener('hashchange', selectLinkedBenefit);
+      window.removeEventListener('popstate', selectLinkedBenefit);
+      window.removeEventListener('hashchange', handleLocationChange);
+      window.removeEventListener('popstate', handleLocationChange);
+    };
+  }, [selectLinkedBenefit]);
 
   const toggleFavorite = async (benefit: CarrierBenefitDetail) => {
     if (pendingFavoriteId !== null) return;
     if (!isAuthRehydrated || !isLoggedIn) {
-      const returnTo = `${window.location.pathname}${window.location.search}#benefit-${benefit.benefitId}`;
-      navigate(getLoginHref(returnTo));
+      const returnTo = `${getPartnerBenefitPath(partner.partnerId)}#benefit-${benefit.benefitId}`;
+      const loginHref = getLoginHref(returnTo);
+      if (onRequestLogin) onRequestLogin(loginHref);
+      else requestLocalLogin(loginHref, (href) => navigate(href));
       return;
     }
 
@@ -158,218 +321,484 @@ export default function BenefitExplorerDetail({
       if (benefit.isFavorite) await removeFavorite(benefit.benefitId);
       else await addFavorite(benefit.benefitId);
       if (favoriteRequestId.current !== currentFavoriteRequestId) return;
-      onFavoriteChange?.(benefit.benefitId, !benefit.isFavorite);
-      setDetail((current) =>
-        current
-          ? {
-              ...current,
-              carrierGroups: current.carrierGroups.map((group) => ({
-                ...group,
-                benefits: group.benefits.map((item) =>
-                  item.benefitId === benefit.benefitId
-                    ? {
-                        ...item,
-                        isFavorite: !benefit.isFavorite,
-                        favoriteCount: Math.max(
-                          0,
-                          item.favoriteCount + (benefit.isFavorite ? -1 : 1)
-                        ),
-                      }
-                    : item
-                ),
-              })),
-            }
-          : current
-      );
+      const isFavorite = !benefit.isFavorite;
+      onFavoriteChange?.(benefit.benefitId, isFavorite);
+      setDetail((current) => current ? {
+        ...current,
+        carrierGroups: current.carrierGroups.map((group) => ({
+          ...group,
+          benefits: group.benefits.map((item) => item.benefitId === benefit.benefitId
+            ? { ...item, isFavorite, favoriteCount: Math.max(0, item.favoriteCount + (benefit.isFavorite ? -1 : 1)) }
+            : item),
+        })),
+      } : current);
     } catch {
-      if (favoriteRequestId.current === currentFavoriteRequestId) {
-        setFavoriteErrorId(benefit.benefitId);
-      }
+      if (favoriteRequestId.current === currentFavoriteRequestId) setFavoriteErrorId(benefit.benefitId);
     } finally {
       if (favoriteRequestId.current === currentFavoriteRequestId) setPendingFavoriteId(null);
     }
   };
 
-  const detailReturnHref = (benefitId?: number) => {
-    if (!benefitId) return detailHref;
-    const hash = `#benefit-${benefitId}`;
-    return detailHref.includes('#') ? `${detailHref.split('#')[0]}${hash}` : `${detailHref}${hash}`;
+  const changeCarrier = (nextCarrier: CarrierCode) => {
+    if (nextCarrier === selectedCarrier) return;
+    setSelectedCarrier(nextCarrier);
+    const nextGroup = allGroups.find((group) => group.carrier === nextCarrier);
+    const nextProgram = nextGroup?.programs?.[0] ?? null;
+    setSelectedProgramCode(nextProgram?.code ?? null);
+    const programBenefitIds = nextProgram ? new Set(nextProgram.items.map((item) => item.benefitId)) : null;
+    const nextBenefits = (nextGroup?.benefits ?? []).filter((benefit) =>
+      !programBenefitIds || programBenefitIds.has(benefit.benefitId)
+    );
+    const nextBenefitId = nextBenefits[0]?.benefitId ?? null;
+    setSelectedBenefitId(nextBenefitId);
+    rememberBenefit(partner.partnerId, nextBenefitId);
   };
 
-  const renderBenefit = (benefit: CarrierBenefitDetail) => {
-    const officialUrl = validHttpUrl(benefit.url);
-    const tierConditions = getApplicableTierBenefits(
-      benefit.tierBenefits,
-      selectedGroup?.carrier,
-      grade
-    )
-      .filter((tier) => tier.context?.trim())
-      .reduce<Array<{ context: string; grades: string[] }>>((groups, tier) => {
-        const context = tier.context.trim();
-        const existing = groups.find((group) => group.context === context);
-        const label = tier.isAll ? '전체 등급' : getMembershipGradeLabel(tier.grade, referenceData);
-        if (existing) {
-          if (!existing.grades.includes(label)) existing.grades.push(label);
-        } else {
-          groups.push({ context, grades: [label] });
-        }
-        return groups;
-      }, []);
+  const selectBenefit = (benefit: CarrierBenefitDetail) => {
+    focusBenefitId.current = benefit.benefitId === selectedBenefit?.benefitId ? null : benefit.benefitId;
+    setSelectedBenefitId(benefit.benefitId);
+    rememberBenefit(partner.partnerId, benefit.benefitId);
+  };
+
+  const renderBenefit = (
+    benefit: CarrierBenefitDetail,
+    benefitCarrier: CarrierCode,
+    hasOptions: boolean,
+    program: CarrierBenefitProgram | null,
+    isActiveProgram: boolean,
+    selectedBenefitIdForProgram: number | null,
+    ownsAnchor: boolean
+  ) => {
+    const officialUrl = getOfficialBenefitPageUrl({
+      sourceUrl: benefit.sourceUrl,
+      url: benefit.url,
+      carrier: benefitCarrier,
+      programCode: program?.code,
+    }) ?? benefitDisplay.carrierSources[benefitCarrier].url;
+    const offerKeys = program?.items.find((item) => item.benefitId === benefit.benefitId)?.offerKeys;
+    const offerRows = getPartnerOfferRows(benefit, benefitCarrier, referenceData, offerKeys, grade);
+    const baseTermRows = getPartnerTermRows(benefit, benefitCarrier, referenceData, offerRows, offerKeys);
+    const programWindowRow = program?.code === 'SKT_T_DAY'
+      ? getProgramWindowTermRow(benefit.conditions, '행사 기간')
+      : program?.code === 'SKT_VIP_PICK'
+        ? getProgramWindowTermRow(benefit.conditions, '프로그램 안내 기간')
+        : null;
+    const termRows = programWindowRow ? [programWindowRow, ...baseTermRows] : baseTermRows;
+    const rawLimit = benefit.benefitLimit?.trim() ?? '';
+    const scopedProgram = program?.items.find((item) => item.benefitId === benefit.benefitId);
+    const isOfferScoped = Boolean(scopedProgram?.offerKeys.length);
+    const name = getCarrierBenefitDisplayName(benefit);
+    const displayedTermRows = omitDuplicateBenefitNotice(termRows, name);
+    const legacyLimit = !isOfferScoped && rawLimit.length <= 100 && rawLimit
+      && !['제한없음', '이용 방법에서 횟수·한도 확인', '횟수·제외 조건은 상세 확인'].includes(rawLimit)
+      && !termRows.some((row) => row.value.includes(rawLimit)) ? rawLimit : '';
+    const termGroups = new Map<string, typeof termRows>();
+    for (const row of displayedTermRows) {
+      if (row.supplementary) continue;
+      const group = termGroups.get(row.scope);
+      if (group) group.push(row);
+      else termGroups.set(row.scope, [row]);
+    }
+    const firstBasis = offerRows[0]?.basis;
+    const sharedBasis = firstBasis && offerRows.every((row) => row.basis === firstBasis) ? firstBasis : '';
+    const partnerName = activeDetail?.partnerName ?? partner.partnerName;
+    const repeatedProgramLabels = new Set(
+      program ? [program.label, `${partnerName}${program.label}`].map((value) => value.toLocaleLowerCase().replace(/[\s·•.]/gu, '')) : []
+    );
+    const isProgramLabel = (value?: string | null) =>
+      Boolean(value && repeatedProgramLabels.has(value.toLocaleLowerCase().replace(/[\s·•.]/gu, '')));
+    const articleId = `benefit-${benefit.benefitId}`;
 
     return (
       <article
         className={styles.benefit}
-        id={`benefit-${benefit.benefitId}`}
-        key={benefit.benefitId}
+        id={ownsAnchor ? articleId : undefined}
+        key={`${benefitCarrier}-${program?.code ?? 'legacy'}-${benefit.benefitId}`}
+        aria-label={name}
+        hidden={benefitCarrier !== selectedCarrier || !isActiveProgram || benefit.benefitId !== selectedBenefitIdForProgram}
       >
-        <header className={styles.benefitHeader}>
-          <div className={styles.titleBlock}>
-            <h3>{getCarrierBenefitDisplayName(benefit)}</h3>
-            {getMembershipOptionLabel(benefit) && (
-              <span className={styles.optionLabel}>{getMembershipOptionLabel(benefit)}</span>
-            )}
-            {getSourceOptionLabel(benefit) && (
-              <p className={styles.sourceOptionLabel}>
-                원본 선택명: {getSourceOptionLabel(benefit)}
-              </p>
-            )}
+        {benefit.description?.trim() ? <p className={styles.description}>{benefit.description}</p> : null}
+
+        <section className={styles.offerSection} aria-label={`${name} 제공 내용`}>
+          <div className={styles.offerHeader}>
+            <h4 className={styles.offerHeading}>혜택</h4>
+            {hasOptions && isActiveProgram && benefit.benefitId === selectedBenefitIdForProgram ? (
+              vipPickPresentation?.control === 'select' ? (
+                <select
+                  className={styles.optionSelect}
+                  aria-label={`${selectedProgram?.label ?? '캠페인'} 선택`}
+                  value={selectedBenefit.benefitId}
+                  onChange={(event) => {
+                    const option = orderedBenefits.find((item) => item.benefitId === Number(event.currentTarget.value));
+                    if (option) selectBenefit(option);
+                  }}
+                >
+                  {orderedBenefits.map((option) => (
+                    <option key={option.benefitId} value={option.benefitId}>{getCarrierBenefitDisplayName(option)}</option>
+                  ))}
+                </select>
+              ) : (
+                <nav className={`${styles.optionPicker} ${vipPickPresentation?.control === 'segments' ? styles.optionPickerEqual : ''}`} aria-label={vipPickPresentation?.control === 'segments' ? 'VIP PICK 혜택 유형 선택' : '혜택 유형 선택'}>
+                {orderedBenefits.map((option, index) => (
+                  <button
+                    key={option.benefitId}
+                    ref={option.benefitId === selectedBenefit.benefitId ? optionButtonRef : undefined}
+                    type="button"
+                    className={styles.optionButton}
+                    aria-pressed={selectedBenefit.benefitId === option.benefitId}
+                    aria-controls={`benefit-${option.benefitId}`}
+                    onClick={() => selectBenefit(option)}
+                  >{optionNames[index]}</button>
+                ))}
+              </nav>
+              )
+            ) : null}
           </div>
-          <button
-            type="button"
-            className={styles.favoriteButton}
-            aria-label={benefit.isFavorite ? '관심 혜택에서 제거' : '관심 혜택에 저장'}
-            aria-pressed={benefit.isFavorite}
-            disabled={!isAuthRehydrated || pendingFavoriteId !== null}
-            onClick={() => void toggleFavorite(benefit)}
-          >
-            {benefit.isFavorite ? (
-              <TbBookmarkFilled aria-hidden="true" />
-            ) : (
-              <TbBookmark aria-hidden="true" />
-            )}
-          </button>
-        </header>
+          <div className={styles.offerCard}>
+            {sharedBasis ? <p className={styles.offerBasis}>{sharedBasis}</p> : null}
+            <ul className={styles.offerList}>
+              {offerRows.map((row) => {
+                const showLabel = row.campaign || row.label !== name;
+                const scope = [...row.grades, !sharedBasis && row.basis].filter(Boolean).join(' · ');
+                return (
+                  <li className={styles.offerRow} key={row.key}>
+                    <div className={styles.offerText}>
+                      {showLabel ? <span className={styles.offerLabel}>{row.label}</span> : null}
+                      {scope ? <span className={styles.offerScope}>{scope}</span> : null}
+                      {!row.campaign && row.detailNote ? (
+                        <span className={styles.offerQualifier}>{row.detailNote}</span>
+                      ) : null}
+                    </div>
+                    {row.kind === 'other' ? (
+                      <span className={styles.offerNote}>{row.value}</span>
+                    ) : (
+                      <strong className={styles.offerValue}>{row.value} <small>{row.verb}</small></strong>
+                    )}
+                    {row.campaign && row.detailNote ? <span className={styles.offerNote}>{row.detailNote}</span> : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+
+        <section className={styles.terms} aria-label={`${name} 이용 조건`}>
+          <h4>이용 조건</h4>
+          {!termGroups.size && !legacyLimit ? (
+            <p className={styles.description}>적용 조건은 제휴사 안내를 확인해 주세요.</p>
+          ) : null}
+          {[...termGroups].map(([scope, rows]) => {
+            const visibleScope = scope.split(' · ').filter((label) => !isProgramLabel(label)).join(' · ');
+            return (
+              <div className={styles.termGroup} key={scope || 'common'}>
+                {(visibleScope || termGroups.size > 1) ? <h5 className={styles.termScope}>{visibleScope || '공통 조건'}</h5> : null}
+                <dl className={styles.factList}>
+                  {rows.map((row, index) => (
+                    <div className={styles.factRow} key={`${row.label}|${row.value}|${index}`}>
+                      <dt>{row.label}</dt><dd>{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            );
+          })}
+          {legacyLimit ? (
+            <dl className={styles.factList}>
+              <div className={styles.factRow}><dt>이용 한도·예외</dt><dd>{legacyLimit}</dd></div>
+            </dl>
+          ) : null}
+        </section>
 
         <BenefitConditions
-          conditions={benefit.conditions}
-          legacyLimit={benefit.benefitLimit}
-          sourceUrl={benefit.sourceUrl}
+          conditions={isOfferScoped && benefit.conditions ? {
+            ...benefit.conditions,
+            offers: benefit.conditions.offers?.filter((offer) => scopedProgram?.offerKeys.includes(offer.key)),
+          } : benefit.conditions}
+          sourceUrl={officialUrl}
           sourceCapturedAt={benefit.sourceCapturedAt}
-          manual={benefit.manual}
-          usageType={benefit.usageType}
-          carrier={selectedGroup?.carrier}
-          grade={grade}
-          tierConditions={tierConditions.map((condition) => ({
-            grades: condition.grades,
-            context: condition.context,
-          }))}
+          showAllOffers
+          singleSourceDetails
+          hideRawDetails
           className={styles.conditionFacts}
         />
-        {favoriteErrorId === benefit.benefitId && (
-          <p className={styles.errorMessage} role="alert">
-            관심 혜택을 변경하지 못했습니다. 다시 시도해 주세요.
-          </p>
-        )}
+
+        {favoriteErrorId === benefit.benefitId ? (
+          <p className={styles.errorMessage} role="alert">관심 혜택을 변경하지 못했습니다. 다시 시도해 주세요.</p>
+        ) : null}
+
         <div className={styles.actions}>
-          {hasKnownStores(detail?.hasStores) ? (
+          {hasKnownStores(activeDetail?.hasStores) ? (
             <NearbyStoresButton
-              partner={{
-                partnerId: partner.partnerId,
-                partnerName: detail?.partnerName ?? partner.partnerName,
-                image: detail?.image ?? partner.image,
-              }}
+              partner={{ partnerId: partner.partnerId, partnerName: activeDetail?.partnerName ?? partner.partnerName, image: activeDetail?.image ?? partner.image }}
               className={styles.primaryAction}
             >
               <TbMapPin aria-hidden="true" /> 주변 매장 찾기
             </NearbyStoresButton>
-          ) : officialUrl ? (
-            <a className={styles.primaryAction} href={officialUrl} target="_blank" rel="noreferrer">
-              혜택 페이지 <TbExternalLink aria-hidden="true" />
-            </a>
           ) : null}
-          <Link className={styles.detailAction} to={detailReturnHref(benefit.benefitId)}>
-            이용 조건 자세히
-          </Link>
         </div>
       </article>
     );
   };
 
-  return (
-    <aside className={styles.panel} aria-labelledby="benefit-explorer-heading">
-      <header className={styles.panelHeader}>
-        <h2 id="benefit-explorer-heading">혜택 미리보기</h2>
-        {onClose ? (
-          <button type="button" className={styles.closeButton} onClick={onClose}>
-            닫기
-          </button>
+  const renderProgramPanel = (
+    group: PartnerBenefitDetailResponse['carrierGroups'][number],
+    program: CarrierBenefitProgram | null,
+    hasProgramTabs: boolean
+  ) => {
+    const programItems = program ? partitionCarrierBenefitProgramItems(program) : null;
+    const benefitIds = programItems ? new Set(programItems.benefitItems.map((item) => item.benefitId)) : null;
+    const benefits = group.benefits.filter((benefit) => !benefitIds || benefitIds.has(benefit.benefitId));
+    const isActiveProgram = group.carrier === selectedCarrier && (!program || program.code === selectedProgram?.code);
+    const anchorOwner = `${group.carrier}:${program?.code ?? (group.programs?.length ? 'unassigned' : 'legacy')}`;
+    const panelId = hasProgramTabs ? `program-panel-${group.carrier}-${program?.code}` : undefined;
+    const labelledBy = hasProgramTabs ? `program-tab-${group.carrier}-${program?.code}` : undefined;
+    const activeBenefitId = isActiveProgram
+      ? selectedBenefit?.benefitId ?? benefits[0]?.benefitId ?? null
+      : benefits[0]?.benefitId ?? null;
+    const guides = orderGuides.filter((guide) => guide.carrier === group.carrier);
+    const guidanceDetails = programItems?.guidanceItems.flatMap((item) => {
+      const benefit = group.benefits.find((candidate) => candidate.benefitId === item.benefitId);
+      if (!benefit) return [];
+      const offerRows = getPartnerOfferRows(benefit, group.carrier, referenceData, item.offerKeys, grade);
+      const termRows = getPartnerTermRows(benefit, group.carrier, referenceData, offerRows, item.offerKeys)
+        .filter((row) => !row.supplementary);
+      const officialUrl = getOfficialBenefitPageUrl({
+        sourceUrl: benefit.sourceUrl,
+        url: benefit.url,
+        carrier: group.carrier,
+        programCode: program?.code,
+      }) ?? benefitDisplay.carrierSources[group.carrier].url;
+      return offerRows.length || termRows.length ? [{ offerRows, termRows, officialUrl, sourceCapturedAt: benefit.sourceCapturedAt, conditions: benefit.conditions }] : [];
+    }) ?? [];
+
+    return (
+      <div
+        key={`${group.carrier}-${program?.code ?? 'legacy'}`}
+        className={`${styles.benefits} ${program ? styles.programPanel : ''}`}
+        id={panelId}
+        role={hasProgramTabs ? 'tabpanel' : undefined}
+        aria-labelledby={labelledBy}
+        tabIndex={hasProgramTabs ? 0 : undefined}
+        hidden={hasProgramTabs && !isActiveProgram}
+      >
+        {program ? (
+          <h3 className={styles.programHeading}>
+            {program.label}{program.status === 'UPCOMING' ? ' · 예정' : ''}
+          </h3>
         ) : null}
-      </header>
-      {status === 'loading' ? (
-        <p className={styles.message} role="status">
-          혜택 정보를 불러오는 중입니다.
-        </p>
-      ) : status === 'error' ? (
-        <div className={styles.messageBlock} role="alert">
-          <p>혜택 정보를 불러오지 못했습니다.</p>
-          <button className={styles.textButton} type="button" onClick={retry}>
-            다시 시도
-          </button>
-        </div>
-      ) : !selectedGroup || orderedBenefits.length === 0 ? (
-        <div className={styles.messageBlock}>
-          <p>이 조건에 해당하는 혜택이 없습니다.</p>
-          <span>다른 통신사나 등급을 선택해 보세요.</span>
-        </div>
-      ) : (
-        <>
-          <section className={styles.identity} aria-label="제휴처 정보">
-            <div className={styles.logo}>
-              <SafeImage
-                src={detail?.image ?? partner.image}
-                alt={`${detail?.partnerName ?? partner.partnerName} 로고`}
-                fallbackLabel={detail?.partnerName ?? partner.partnerName}
-                width={64}
-                height={64}
-                className={styles.logoImage}
-                fallbackClassName={styles.logoFallback}
-              />
-            </div>
-            <div className={styles.identityText}>
-              <h3>{detail?.partnerName ?? partner.partnerName}</h3>
-              {(detail?.category ?? partner.category) && (
-                <p>{getCategoryLabel(detail?.category ?? partner.category, referenceData)}</p>
-              )}
-            </div>
-          </section>
-          {!carrier && detail && detail.carrierGroups.length > 1 ? (
-            <div className={styles.carrierPicker} aria-label="통신사별 혜택 선택">
-              {detail.carrierGroups.map((group) => (
-                <button
-                  key={group.carrier}
-                  type="button"
-                  aria-pressed={selectedCarrier === group.carrier}
-                  className={`${styles.carrierButton} ${selectedCarrier === group.carrier ? styles.carrierButtonActive : ''}`}
-                  onClick={() => setSelectedCarrier(group.carrier)}
-                >
-                  {getCarrierLabel(group.carrier)}
-                </button>
+        {benefits.length ? benefits.map((benefit) =>
+          renderBenefit(
+            benefit,
+            group.carrier,
+            benefits.length > 1,
+            program,
+            isActiveProgram,
+            activeBenefitId,
+            benefitAnchorOwners.get(benefit.benefitId) === anchorOwner
+          )
+        ) : (
+          <p className={styles.message}>이 통신사에서 제공하는 혜택이 없습니다.</p>
+        )}
+        {guides.length && (!group.programs?.length || program === group.programs[0]) ? (
+          <details className={styles.orderGuides}>
+            <summary>파파존스 주문 경로 안내</summary>
+            <div className={styles.guideList}>
+              {guides.map((guide) => (
+                <section className={styles.guide} key={guide.carrier}>
+                  <h3>{getCarrierLabel(guide.carrier)} 주문 방법</h3>
+                  {guide.scope ? <p className={styles.guideScope}>{guide.scope}</p> : null}
+                  <ol>{guide.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}</ol>
+                  <a href={getOfficialBenefitPageUrl({ sourceUrl: guide.sourceUrl, carrier: guide.carrier }) ?? benefitDisplay.carrierSources[guide.carrier].url} target="_blank" rel="noreferrer">통신사 공식 안내 <TbExternalLink aria-hidden="true" /></a>
+                </section>
               ))}
             </div>
-          ) : (
-            <p className={styles.carrierLabel}>{getCarrierLabel(selectedGroup.carrier)}</p>
-          )}
-          <div className={styles.benefits}>
-            {renderBenefit(orderedBenefits[0])}
-            {orderedBenefits.length > 1 && (
-              <details className={styles.otherBenefits}>
-                <summary>다른 혜택 {orderedBenefits.length - 1}개 보기</summary>
-                {orderedBenefits.slice(1).map(renderBenefit)}
-              </details>
-            )}
+          </details>
+        ) : null}
+        {program && guidanceDetails.length ? (
+          <section className={styles.programGuidance} aria-label={`${program.label} 이용 안내`}>
+            <h3>공통 이용 안내</h3>
+            {guidanceDetails.map(({ offerRows, termRows, officialUrl, sourceCapturedAt, conditions }, index) => (
+              <div className={styles.programGuidanceContent} key={`${program.code}-${index}`}>
+                <ul className={styles.offerList}>
+                  {offerRows.map((row) => (
+                    <li className={styles.offerRow} key={row.key}>
+                      <div className={styles.offerText}>
+                        {row.label ? <span className={styles.offerLabel}>{row.label}</span> : null}
+                        {[...row.grades, row.basis].filter(Boolean).join(' · ') ? <span className={styles.offerScope}>{[...row.grades, row.basis].filter(Boolean).join(' · ')}</span> : null}
+                        {row.detailNote ? <span className={styles.offerQualifier}>{row.detailNote}</span> : null}
+                      </div>
+                      {row.kind === 'other' ? <span className={styles.offerNote}>{row.value}</span> : <strong className={styles.offerValue}>{row.value} <small>{row.verb}</small></strong>}
+                    </li>
+                  ))}
+                </ul>
+                {termRows.length ? (
+                  <dl className={styles.factList}>
+                    {termRows.map((row, rowIndex) => (
+                      <div className={styles.factRow} key={`${row.label}-${rowIndex}`}><dt>{row.label}</dt><dd>{row.value}</dd></div>
+                    ))}
+                  </dl>
+                ) : null}
+                <BenefitConditions
+                  conditions={conditions}
+                  sourceUrl={officialUrl}
+                  sourceCapturedAt={sourceCapturedAt}
+                  showAllOffers
+                  singleSourceDetails
+                  hideRawDetails
+                />
+              </div>
+            ))}
+          </section>
+        ) : null}
+      </div>
+    );
+  };
+
+  const sharePath = selectedBenefit ? `${getPartnerBenefitPath(partner.partnerId)}#benefit-${selectedBenefit.benefitId}` : getPartnerBenefitPath(partner.partnerId);
+
+  return (
+    <div className={styles.drawerShell}>
+      {!onRequestLogin ? loginConfirmationDialog : null}
+      {onClose ? (
+        <button type="button" className={styles.closeButton} onClick={onClose} aria-label="혜택 상세 닫기">
+          <TbX aria-hidden="true" />
+        </button>
+      ) : null}
+      <aside className={styles.panel} aria-labelledby="benefit-explorer-heading">
+      <header className={styles.panelHeader}>
+        <div className={styles.headerIdentity}>
+          <SafeImage
+            src={activeDetail?.image ?? partner.image}
+            alt=""
+            fallbackLabel={activeDetail?.partnerName ?? partner.partnerName}
+            width={44} height={44} className={styles.headerLogo} fallbackClassName={styles.headerLogoFallback}
+          />
+          <div className={styles.headerText}>
+            <h1 id="benefit-explorer-heading">{activeDetail?.partnerName ?? partner.partnerName}</h1>
+            {(activeDetail?.category ?? partner.category) ? <p>{getCategoryLabel(activeDetail?.category ?? partner.category, referenceData)}</p> : null}
           </div>
+        </div>
+        {activeDetail && allGroups.length > 1 ? (
+          <nav className={styles.carrierPicker} aria-label="통신사별 혜택 선택">
+            {allGroups.map((group) => (
+              <button
+                key={group.carrier}
+                type="button"
+                aria-pressed={selectedCarrier === group.carrier}
+                className={`${styles.carrierButton} ${selectedCarrier === group.carrier ? styles.carrierButtonActive : ''}`}
+                onClick={() => changeCarrier(group.carrier)}
+              >{getCarrierLabel(group.carrier)}</button>
+            ))}
+          </nav>
+        ) : null}
+        {activeDetail && allGroups.length === 1 ? (
+          <span className={styles.carrierFixed}>{getCarrierLabel(allGroups[0].carrier)}</span>
+        ) : null}
+      </header>
+
+      {status === 'loading' && !activeDetail ? (
+        <p className={styles.message} role="status">혜택 정보를 불러오는 중입니다.</p>
+      ) : status === 'error' && !activeDetail ? (
+        <div className={styles.messageBlock} role="alert">
+          <p>혜택 정보를 불러오지 못했습니다.</p>
+          <button className={styles.textButton} type="button" onClick={retry}>다시 시도</button>
+        </div>
+      ) : activeDetail && allGroups.length === 0 ? (
+        <div className={styles.messageBlock}><p>현재 이용할 수 있는 혜택이 없습니다.</p></div>
+      ) : activeDetail ? (
+        <>
+          {status === 'error' ? (
+            <div className={styles.staleMessage} role="status">
+              <span>최신 관심 상태를 불러오지 못해 이전 내용을 표시하고 있습니다.</span>
+              <button type="button" className={styles.textButton} onClick={retry}>다시 시도</button>
+            </div>
+          ) : null}
+
+          {allGroups.map((group) => (
+            <section
+              key={group.carrier}
+              className={styles.carrierContent}
+              hidden={group.carrier !== selectedCarrier}
+              aria-label={getCarrierLabel(group.carrier)}
+            >
+              <noscript><h2 className={styles.groupTitle}>{getCarrierLabel(group.carrier)}</h2></noscript>
+              {group.programs && group.programs.length > 1 ? (
+                <div className={styles.programPicker} role="tablist" aria-label={`${getCarrierLabel(group.carrier)} 혜택 프로그램`}>
+                  {group.programs.map((program) => {
+                    const isSelected = selectedCarrier === group.carrier
+                      ? selectedProgram?.code === program.code
+                      : group.programs?.[0]?.code === program.code;
+                    const tabId = `program-tab-${group.carrier}-${program.code}`;
+                    const panelId = `program-panel-${group.carrier}-${program.code}`;
+                    return (
+                      <button
+                        key={program.code}
+                        id={tabId}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        aria-controls={panelId}
+                        tabIndex={isSelected ? 0 : -1}
+                        className={`${styles.programButton} ${isSelected ? styles.programButtonActive : ''}`}
+                        onClick={() => {
+                          if (selectedCarrier !== group.carrier) changeCarrier(group.carrier);
+                          setSelectedProgramCode(program.code);
+                          const { benefitItems } = partitionCarrierBenefitProgramItems(program);
+                          const nextIds = new Set(benefitItems.map((item) => item.benefitId));
+                          const nextBenefit = group.benefits.find((benefit) => nextIds.has(benefit.benefitId));
+                          setSelectedBenefitId(nextBenefit?.benefitId ?? null);
+                          rememberBenefit(partner.partnerId, nextBenefit?.benefitId ?? null);
+                        }}
+                        onKeyDown={(event) => {
+                          const tabs = [...(event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])];
+                          const index = tabs.indexOf(event.currentTarget);
+                          const nextIndex = event.key === 'ArrowRight' ? (index + 1) % tabs.length
+                            : event.key === 'ArrowLeft' ? (index - 1 + tabs.length) % tabs.length
+                              : -1;
+                          if (nextIndex >= 0) {
+                            event.preventDefault();
+                            tabs[nextIndex].focus();
+                            tabs[nextIndex].click();
+                          }
+                        }}
+                      >
+                        <span>{program.label}</span>
+                        {program.status === 'UPCOMING' ? <span className={styles.programStatus}>예정</span> : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+              {(group.programs?.length ? group.programs : [null]).map((program) =>
+                renderProgramPanel(group, program, Boolean(group.programs && group.programs.length > 1))
+              )}
+            </section>
+          ))}
+
+          {initialRelatedStores.length && hasKnownStores(activeDetail.hasStores) ? (
+            <section className={styles.relatedStores} aria-labelledby="benefit-related-stores-heading">
+              <h3 id="benefit-related-stores-heading">주변 제휴 매장</h3>
+              <ul>
+                {initialRelatedStores.map((store) => (
+                  <li key={store.storeId}><Link to={store.href}><strong>{store.storeName}</strong><span>{store.address}</span></Link></li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {selectedBenefit ? (
+            <footer className={styles.panelFooter}>
+              <PartnerBenefitActions
+                favorite={selectedBenefit.isFavorite}
+                favoriteDisabled={!isAuthRehydrated || !favoriteStateReady || pendingFavoriteId !== null}
+                onFavorite={() => void toggleFavorite(selectedBenefit)}
+                sharePath={sharePath}
+              />
+            </footer>
+          ) : null}
         </>
-      )}
-    </aside>
+      ) : null}
+      </aside>
+    </div>
   );
 }

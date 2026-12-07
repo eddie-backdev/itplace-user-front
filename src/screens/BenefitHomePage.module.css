@@ -1,5 +1,4 @@
 .page {
-  min-height: calc(100vh - var(--itplace-header-height));
   background: var(--itplace-color-surface, #fff);
   color: var(--itplace-color-text, #202124);
 }
@@ -500,9 +499,6 @@
   }
 }
 @media (max-width: 767px) {
-  .page {
-    min-height: 100vh;
-  }
   .content {
     padding: 25px 20px 40px;
   }

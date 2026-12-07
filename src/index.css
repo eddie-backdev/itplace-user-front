@@ -289,6 +289,44 @@ html {
   scroll-padding-bottom: calc(var(--itplace-mobile-tab-bar-offset) + 16px);
 }
 
+body:has(> .itplace-site-shell[data-footer-enabled]),
+body:has(> .itplace-site-shell[data-footer-not-found-candidate] [data-site-not-found]) {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  flex-direction: column;
+}
+
+body > .itplace-site-shell[data-footer-enabled],
+body > .itplace-site-shell[data-footer-not-found-candidate]:has([data-site-not-found]) {
+  flex: 1 0 auto;
+}
+
+.itplace-site-shell[data-footer-enabled] > #site-content > :first-child,
+.itplace-site-shell:has([data-site-not-found]) > #site-content > :first-child {
+  flex: 1;
+}
+
+.itplace-site-shell[data-footer-enabled] > #site-content,
+.itplace-site-shell:has([data-site-not-found]) > #site-content {
+  background: var(--itplace-color-surface);
+}
+
+.itplace-site-shell:not([data-footer-enabled]):not(:has([data-site-not-found])) > #site-footer {
+  display: none;
+}
+
+.itplace-site-shell:has([data-site-not-found]) {
+  display: flex;
+  flex-direction: column;
+}
+
+.itplace-site-shell:has([data-site-not-found]) > #site-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
 @media (min-width: 768px) {
   /* Keep the native gutter until client measurement is ready on desktop. */
   html {

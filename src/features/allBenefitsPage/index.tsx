@@ -1,12 +1,13 @@
 'use client';
 
 import { TbBookmark, TbSearch } from 'react-icons/tb';
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useSelector } from 'react-redux';
 import { Link, useNavigate } from '@/lib/navigation';
 import type { RootState } from '@/store';
 import { useClientReady } from '@/hooks/useClientReady';
+import { useLoginConfirmation } from '@/hooks/useLoginConfirmation';
 import SafeImage from '@/components/SafeImage';
 import MobileHeader from '@/components/MobileHeader';
 import GoogleAdsense from '@/components/GoogleAdsense';
@@ -14,8 +15,10 @@ import MobileAppEntryLink from '@/components/MobileAppEntryLink';
 import MembershipSelectionDialog from '@/components/membership/MembershipSelectionDialog';
 import BenefitExplorerCard from './components/BenefitExplorerCard';
 import BenefitExplorerDetail from './components/BenefitExplorerDetail';
+import BenefitFilterSelect from './components/BenefitFilterSelect';
 import {
   getPartnerBenefits,
+  type PartnerBenefitDetailResponse,
   type PartnerBenefitItem,
   type PartnerBenefitResponse,
 } from './apis/allBenefitsApi';
@@ -43,16 +46,22 @@ const ITEMS_PER_PAGE = 15;
 type AllBenefitsLayoutProps = {
   initialData?: PartnerBenefitResponse | null;
   initialRequestKey?: string;
+  initialPartnerDetail?: PartnerBenefitDetailResponse | null;
+  initialRelatedStores?: Array<{ storeId: number; storeName: string; address: string; href: string }>;
 };
 type QueryChanges = Record<string, string | null>;
 
 export default function AllBenefitsLayout({
   initialData = null,
   initialRequestKey,
+  initialPartnerDetail = null,
+  initialRelatedStores = [],
 }: AllBenefitsLayoutProps) {
   const { data: referenceData } = useReferenceData();
   const searchParams = useSearchParams();
   const navigate = useNavigate();
+  const router = useRouter();
+  const { requestLogin, dialog: loginConfirmationDialog } = useLoginConfirmation();
   const keyword = searchParams.get('q')?.trim().slice(0, 100) ?? '';
   const carrierValue = searchParams.get('carrier')?.trim();
   const selectedCarrier = isCarrierCode(carrierValue) ? carrierValue : undefined;
@@ -118,46 +127,73 @@ export default function AllBenefitsLayout({
   const [pendingFavoriteIds, setPendingFavoriteIds] = useState<Set<number>>(() => new Set());
   const pendingFavoriteIdsRef = useRef(new Set<number>());
   const [isMembershipDialogOpen, setIsMembershipDialogOpen] = useState(false);
-  const [previewPartner, setPreviewPartner] = useState<PartnerBenefitItem | null>(null);
+  const openedViaPushRef = useRef(false);
   const [searchDraft, setSearchDraft] = useState(keyword);
   const [brandSuggestions, setBrandSuggestions] = useState<PartnerBenefitItem[]>([]);
   const [brandSuggestionStatus, setBrandSuggestionStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [isBrandSuggestionsOpen, setIsBrandSuggestionsOpen] = useState(false);
   const [activeBrandSuggestion, setActiveBrandSuggestion] = useState(-1);
   const searchContainerRef = useRef<HTMLDivElement>(null);
+  const additionalFiltersRef = useRef<HTMLDetailsElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const brandSuggestionPanelRef = useRef<HTMLDivElement>(null);
   const isSearchComposingRef = useRef(false);
-  const restoreSearchFocusOnPreviewCloseRef = useRef(false);
   const previewDialogRef = useRef<HTMLDialogElement>(null);
-  const openedQueryPartnerRef = useRef<number | null>(null);
-  const previousRequestedPartnerIdRef = useRef(requestedPartnerId);
+  const previewTriggerRef = useRef<{ element: HTMLElement; partnerId: number } | null>(null);
+
+  const matchingInitialDetail = initialPartnerDetail?.partnerId === requestedPartnerId
+    ? initialPartnerDetail
+    : null;
+  const [initialDialogOpen] = useState(() => Boolean(matchingInitialDetail));
+  const previewPartner = useMemo<PartnerBenefitItem | null>(() => {
+    if (matchingInitialDetail) {
+      return {
+        partnerId: matchingInitialDetail.partnerId,
+        partnerName: matchingInitialDetail.partnerName,
+        category: matchingInitialDetail.category,
+        image: matchingInitialDetail.image,
+        carriers: matchingInitialDetail.carrierGroups.map((group) => group.carrier),
+      };
+    }
+    if (requestedPartnerId && result.dataKey === requestKey) {
+      return result.data?.content.find(({ partnerId }) => partnerId === requestedPartnerId) ?? null;
+    }
+    return null;
+  }, [matchingInitialDetail, requestedPartnerId, result.data, result.dataKey, requestKey]);
+  const previewDetail = matchingInitialDetail;
+  const previewStores = matchingInitialDetail ? initialRelatedStores : [];
 
   useEffect(() => {
     const dialog = previewDialogRef.current;
     if (!dialog) return;
-    if (previewPartner && !dialog.open) dialog.showModal();
-    else if (!previewPartner && dialog.open) dialog.close();
+    if (previewPartner && dialog.open && !dialog.matches(':modal')) {
+      dialog.close();
+      dialog.showModal();
+    } else if (previewPartner && !dialog.open) dialog.showModal();
+    else if (!previewPartner && (dialog.open || dialog.matches(':modal'))) dialog.close();
   }, [previewPartner]);
 
   useEffect(() => {
-    const previousRequestedPartnerId = previousRequestedPartnerIdRef.current;
-    previousRequestedPartnerIdRef.current = requestedPartnerId;
-    if (!requestedPartnerId) {
-      if (previousRequestedPartnerId !== null) {
-        openedQueryPartnerRef.current = null;
-        if (previewPartner) setPreviewPartner(null);
-      }
-      return;
-    }
-    if (openedQueryPartnerRef.current === requestedPartnerId) return;
-    if (!result.data || result.dataKey !== requestKey) return;
-    const partner = result.data?.content.find(({ partnerId }) => partnerId === requestedPartnerId);
-    if (partner) {
-      openedQueryPartnerRef.current = requestedPartnerId;
-      setPreviewPartner(partner);
-    }
-  }, [previewPartner, requestedPartnerId, requestKey, result.data, result.dataKey]);
+    const restoreOpenHistoryEntry = () => {
+      openedViaPushRef.current = Boolean(new URLSearchParams(window.location.search).get('partner'));
+    };
+    window.addEventListener('popstate', restoreOpenHistoryEntry);
+    return () => window.removeEventListener('popstate', restoreOpenHistoryEntry);
+  }, []);
+
+  useEffect(() => {
+    if (requestedPartnerId) return;
+    openedViaPushRef.current = false;
+    const trigger = previewTriggerRef.current;
+    if (!trigger) return;
+    const target = trigger.element === searchInputRef.current && trigger.element.isConnected
+      ? trigger.element
+      : document.querySelector<HTMLElement>(
+          `a[href="${getPartnerBenefitPath(trigger.partnerId)}"]`
+        ) ?? (trigger.element.isConnected ? trigger.element : searchInputRef.current);
+    previewTriggerRef.current = null;
+    target?.focus({ preventScroll: true });
+  }, [requestedPartnerId]);
 
   useEffect(() => {
     if (!isAuthReady) return;
@@ -257,6 +293,15 @@ export default function AllBenefitsLayout({
   }, [isBrandSuggestionsOpen]);
 
   useEffect(() => {
+    const closeWhenOutside = (event: PointerEvent) => {
+      const details = additionalFiltersRef.current;
+      if (details?.open && !details.contains(event.target as Node)) details.open = false;
+    };
+    document.addEventListener('pointerdown', closeWhenOutside);
+    return () => document.removeEventListener('pointerdown', closeWhenOutside);
+  }, []);
+
+  useEffect(() => {
     setSearchDraft(keyword);
     setIsBrandSuggestionsOpen(false);
     setActiveBrandSuggestion(-1);
@@ -274,7 +319,10 @@ export default function AllBenefitsLayout({
   const toggleFavorite = async (benefitId: number) => {
     if (pendingFavoriteIdsRef.current.has(benefitId)) return;
     if (!isAuthReady || !isLoggedIn) {
-      navigate(getLoginHref(`${window.location.pathname}${window.location.search}`));
+      requestLogin(
+        getLoginHref(`${window.location.pathname}${window.location.search}`),
+        (href) => navigate(href)
+      );
       return;
     }
     if (favoriteStatus !== 'ready') {
@@ -299,6 +347,21 @@ export default function AllBenefitsLayout({
 
   useEffect(() => {
     if (waitingForMembership) return;
+    if (initialData && initialRequestKey === requestKey) {
+      if (
+        result.dataKey !== requestKey ||
+        result.data !== initialData
+      ) {
+        setResult({
+          data: initialData,
+          dataCarrier: effectiveCarrier,
+          dataGrade: effectiveGrade,
+          dataKey: requestKey,
+          status: 'ready',
+        });
+      }
+      return;
+    }
     if (result.dataKey === requestKey && result.data) return;
     let cancelled = false;
     setResult((current) => ({ ...current, status: 'loading' }));
@@ -332,17 +395,12 @@ export default function AllBenefitsLayout({
     effectiveGrade,
     membershipOnly,
     waitingForMembership,
+    initialData,
+    initialRequestKey,
     retry,
     result.dataKey,
     result.data,
   ]);
-
-  const previousRequestKeyRef = useRef(requestKey);
-  useEffect(() => {
-    if (previousRequestKeyRef.current === requestKey) return;
-    previousRequestKeyRef.current = requestKey;
-    if (previewPartner) setPreviewPartner(null);
-  }, [requestKey, previewPartner]);
 
   const hrefFor = (changes: QueryChanges) => {
     const next = new URLSearchParams(searchParams.toString());
@@ -358,38 +416,33 @@ export default function AllBenefitsLayout({
   const updateQuery = (changes: QueryChanges) => {
     const href = hrefFor(changes);
     if (`${window.location.pathname}${window.location.search}` === href) return;
-    window.history.pushState(null, '', href);
+    router.push(href, { scroll: false });
   };
 
-  const openPreview = (partner: PartnerBenefitItem) => {
-    openedQueryPartnerRef.current = partner.partnerId;
-    window.history.pushState(null, '', hrefFor({ partner: String(partner.partnerId) }));
-    setPreviewPartner(partner);
+  const openPreview = (partner: PartnerBenefitItem, trigger?: HTMLElement | null) => {
+    if (trigger) previewTriggerRef.current = { element: trigger, partnerId: partner.partnerId };
+    openedViaPushRef.current = true;
+    router.push(hrefFor({ partner: String(partner.partnerId) }), { scroll: false });
   };
 
   const selectBrandSuggestion = (partner: PartnerBenefitItem) => {
     setIsBrandSuggestionsOpen(false);
     setActiveBrandSuggestion(-1);
-    restoreSearchFocusOnPreviewCloseRef.current = true;
     searchInputRef.current?.focus({ preventScroll: true });
-    openPreview(partner);
+    openPreview(partner, searchInputRef.current);
   };
 
   const closePreview = () => {
-    setPreviewPartner(null);
     const next = new URLSearchParams(window.location.search);
     if (next.has('partner')) {
-      next.delete('partner');
-      const query = next.toString();
-      window.history.replaceState(
-        null,
-        '',
-        query ? `${window.location.pathname}?${query}` : window.location.pathname
-      );
-    }
-    if (restoreSearchFocusOnPreviewCloseRef.current) {
-      restoreSearchFocusOnPreviewCloseRef.current = false;
-      window.requestAnimationFrame(() => searchInputRef.current?.focus({ preventScroll: true }));
+      if (openedViaPushRef.current) router.back();
+      else {
+        next.delete('partner');
+        const query = next.toString();
+        router.replace(query ? `${window.location.pathname}?${query}` : window.location.pathname, {
+          scroll: false,
+        });
+      }
     }
   };
 
@@ -498,21 +551,7 @@ export default function AllBenefitsLayout({
       </Link>
     );
 
-  const detailHrefFor = (
-    partnerId: number,
-    partnerName: string,
-    carrier = effectiveCarrier,
-    grade = effectiveGrade
-  ) => {
-    const detailQuery = new URLSearchParams();
-    if (carrier) detailQuery.set('carrier', carrier);
-    if (grade) {
-      detailQuery.set('grade', grade);
-      if (membershipOnly) detailQuery.set('membership', 'mine');
-    }
-    const path = getPartnerBenefitPath(partnerId, partnerName);
-    return `${path}${detailQuery.size ? `?${detailQuery}` : ''}`;
-  };
+  const ResultsHeading = previewPartner ? 'h2' : 'h1';
 
   return (
     <div className={styles.page}>
@@ -523,7 +562,7 @@ export default function AllBenefitsLayout({
         <header className={styles.header}>
           <div className={styles.titleGroup}>
             <div className={styles.titleLine}>
-              <h1 className={styles.title}>혜택찾기</h1>
+              <ResultsHeading className={styles.title}>혜택찾기</ResultsHeading>
               <MobileAppEntryLink />
             </div>
             <p className={styles.pageDescription}>
@@ -541,12 +580,20 @@ export default function AllBenefitsLayout({
                 : '멤버십 선택'}
             </button>
             <details
+              ref={additionalFiltersRef}
               className={styles.additionalFilters}
               onKeyDown={(event) => {
+                if (event.key === 'Tab') {
+                  const details = event.currentTarget;
+                  window.requestAnimationFrame(() => {
+                    if (!details.contains(document.activeElement)) details.open = false;
+                  });
+                  return;
+                }
                 if (event.key !== 'Escape') return;
                 event.preventDefault();
                 event.currentTarget.open = false;
-                event.currentTarget.querySelector('summary')?.focus();
+                event.currentTarget.querySelector('summary')?.focus({ preventScroll: true });
               }}
             >
               <summary>
@@ -589,82 +636,11 @@ export default function AllBenefitsLayout({
                 </div>
               </div>
             </details>
-            {hasFilters ? (
-              <Link
-                to={hrefFor(resetChanges)}
-                prefetch={false}
-                onClick={(event) => followFilter(event, resetChanges)}
-                className={styles.resetLink}
-              >
-                초기화
-              </Link>
-            ) : null}
           </div>
         </header>
 
         <section aria-label="혜택 필터" className={styles.filters}>
           <div className={styles.filterToolbar}>
-            <div className={styles.selectFilters}>
-              <label className={styles.selectFilter}>
-                <span className={styles.selectLabel}>통신사</span>
-                <select
-                  value={effectiveCarrier ?? ''}
-                  aria-label="통신사 필터"
-                  onChange={(event) =>
-                    updateQuery({
-                      carrier: event.target.value || null,
-                      grade: null,
-                      membership: null,
-                      page: null,
-                    })
-                  }
-                >
-                  <option value="">전체 통신사</option>
-                  {CARRIER_OPTIONS.map((carrier) => (
-                    <option key={carrier.code} value={carrier.code}>
-                      {carrier.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className={styles.selectFilter}>
-                <span className={styles.selectLabel}>등급</span>
-                <select
-                  value={effectiveGrade ?? ''}
-                  disabled={!effectiveCarrier}
-                  aria-label="멤버십 등급 필터"
-                  onChange={(event) =>
-                    updateQuery({ grade: event.target.value || null, membership: null, page: null })
-                  }
-                >
-                  <option value="">모든 등급</option>
-                  {effectiveCarrier
-                    ? getBenefitMembershipGradeOptions(effectiveCarrier, referenceData).map((grade) => (
-                        <option key={grade.code} value={grade.code}>
-                          {grade.label}
-                        </option>
-                      ))
-                    : null}
-                </select>
-              </label>
-              <label className={styles.selectFilter}>
-                <span className={styles.selectLabel}>카테고리</span>
-                <select
-                  value={selectedCategory === '전체' ? '' : selectedCategory}
-                  aria-label="혜택 카테고리 필터"
-                  onChange={(event) =>
-                    updateQuery({ category: event.target.value || null, page: null })
-                  }
-                >
-                  <option value="">모든 카테고리</option>
-                  {toCategoryOptions(referenceData).filter((category) => category.id !== '전체').map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
             <div className={styles.searchContainer} ref={searchContainerRef}>
               <form
                 action="/benefits"
@@ -812,6 +788,60 @@ export default function AllBenefitsLayout({
                 </div>
               ) : null}
             </div>
+            <div className={styles.selectFilters}>
+              <BenefitFilterSelect
+                label="통신사"
+                ariaLabel="통신사 필터"
+                value={effectiveCarrier ?? ''}
+                options={[
+                  { value: '', label: '전체 통신사' },
+                  ...CARRIER_OPTIONS.map((carrier) => ({ value: carrier.code, label: carrier.label })),
+                ]}
+                onChange={(value) =>
+                  updateQuery({
+                    carrier: value || null,
+                    grade: null,
+                    membership: null,
+                    page: null,
+                  })
+                }
+              />
+              <BenefitFilterSelect
+                label="등급"
+                ariaLabel="멤버십 등급 필터"
+                value={effectiveGrade ?? ''}
+                disabled={!effectiveCarrier}
+                options={[
+                  { value: '', label: '모든 등급' },
+                  ...(effectiveCarrier
+                    ? getBenefitMembershipGradeOptions(effectiveCarrier, referenceData).map((grade) => ({
+                        value: grade.code,
+                        label: grade.label,
+                      }))
+                    : []),
+                ]}
+                onChange={(value) =>
+                  updateQuery({
+                    ...(membershipOnly ? { carrier: effectiveCarrier ?? null } : {}),
+                    grade: value || null,
+                    membership: null,
+                    page: null,
+                  })
+                }
+              />
+              <BenefitFilterSelect
+                label="카테고리"
+                ariaLabel="혜택 카테고리 필터"
+                value={selectedCategory === '전체' ? '' : selectedCategory}
+                options={[
+                  { value: '', label: '전체' },
+                  ...toCategoryOptions(referenceData)
+                    .filter((category) => category.id !== '전체')
+                    .map((category) => ({ value: category.id, label: category.name })),
+                ]}
+                onChange={(value) => updateQuery({ category: value || null, page: null })}
+              />
+            </div>
           </div>
         </section>
 
@@ -850,6 +880,16 @@ export default function AllBenefitsLayout({
                   <span>{toCategoryOptions(referenceData).find(({ id }) => id === selectedCategory)?.name}</span>
                 ) : null}
                 {membershipOnly ? <span>내 멤버십</span> : null}
+                {hasFilters ? (
+                  <Link
+                    to={hrefFor(resetChanges)}
+                    prefetch={false}
+                    onClick={(event) => followFilter(event, resetChanges)}
+                    className={styles.resetLink}
+                  >
+                    초기화
+                  </Link>
+                ) : null}
               </div>
             </div>
           </div>
@@ -889,7 +929,7 @@ export default function AllBenefitsLayout({
                   inert={resultsLocked}
                 >
                   {partners.map((partner) => {
-                    const href = detailHrefFor(partner.partnerId, partner.partnerName, displayCarrier, displayGrade);
+                    const href = getPartnerBenefitPath(partner.partnerId);
                     const previews = partner.previews ?? [];
                     const candidates = displayCarrier
                       ? previews.filter((preview) => preview.carrier === displayCarrier)
@@ -936,7 +976,7 @@ export default function AllBenefitsLayout({
                           )
                             return;
                           event.preventDefault();
-                          openPreview(partner);
+                          openPreview(partner, event.currentTarget);
                         }}
                       />
                     );
@@ -992,9 +1032,11 @@ export default function AllBenefitsLayout({
         onClose={() => setIsMembershipDialogOpen(false)}
         onApply={(carrier, grade) => updateQuery({ carrier, grade, membership: null, page: null })}
       />
+      {loginConfirmationDialog}
       <dialog
         ref={previewDialogRef}
         className={styles.previewDialog}
+        open={initialDialogOpen}
         aria-label={previewPartner ? `${previewPartner.partnerName} 혜택 미리보기` : undefined}
         onCancel={(event) => {
           event.preventDefault();
@@ -1012,8 +1054,10 @@ export default function AllBenefitsLayout({
               carrier={effectiveCarrier}
               grade={effectiveGrade}
               onFavoriteChange={setFavoriteState}
+              onRequestLogin={(href) => requestLogin(href, (target) => navigate(target))}
               onClose={closePreview}
-              detailHref={detailHrefFor(previewPartner.partnerId, previewPartner.partnerName)}
+              initialDetail={previewDetail?.partnerId === previewPartner.partnerId ? previewDetail : null}
+              initialRelatedStores={previewDetail?.partnerId === previewPartner.partnerId ? previewStores : []}
             />
           </>
         ) : null}

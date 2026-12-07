@@ -4,7 +4,6 @@ import { ReactNode } from 'react';
 import { Link, useLocation } from '@/lib/navigation';
 import { TbArrowLeft, TbChevronDown, TbList } from 'react-icons/tb';
 import { helpNavigationSections } from '@/config/helpNavigation';
-import SiteFooter from './SiteFooter';
 import styles from './InfoPageShell.module.css';
 
 type PageContentsLink = { id: string; label: string };
@@ -95,7 +94,6 @@ const InfoPageShell = ({
           ) : null}
         </div>
       </div>
-      <SiteFooter />
     </div>
   );
 };

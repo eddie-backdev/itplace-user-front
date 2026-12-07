@@ -1,6 +1,6 @@
 const formatValue = (value) => Number(value).toLocaleString('ko-KR');
 
-function cardContextForFact(fact) {
+export function cardContextForFact(fact) {
   const pattern = {
     DISCOUNT_AMOUNT: /(?:^|[^\d,.])([\d][\d,]*(?:\.\d+)?)\s*원\s*할인/g,
     DISCOUNT_RATE: /(?:^|[^\d,.])([\d][\d,]*(?:\.\d+)?)\s*%\s*할인/g,

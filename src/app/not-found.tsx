@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <SiteShell>
+    <SiteShell includeFooter>
       <NotFoundPageClient />
     </SiteShell>
   );

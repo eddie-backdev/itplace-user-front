@@ -2,7 +2,7 @@
   display: grid;
   min-width: 0;
   min-height: 102px;
-  grid-template-columns: minmax(0, 1fr) minmax(110px, 0.2fr) 44px 72px;
+  grid-template-columns: minmax(0, 1fr) 44px;
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
@@ -38,8 +38,7 @@
   gap: 14px;
 }
 .detailLink:focus-visible,
-.favoriteButton:focus-visible,
-.openDetail:focus-visible {
+.favoriteButton:focus-visible {
   outline: 2px solid var(--itplace-color-accent, #6154d9);
   outline-offset: 2px;
   border-radius: 8px;
@@ -85,8 +84,7 @@
   line-height: 1.35;
 }
 .metadata,
-.condition,
-.limit {
+.condition {
   display: block;
   min-width: 0;
   margin: 0;
@@ -97,16 +95,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.limit {
-  grid-column: 2;
-  grid-row: 1;
-  text-align: center;
+.previewCarrier {
+  font-weight: 600;
 }
 .favoriteButton {
   display: inline-flex;
   width: 44px;
   height: 44px;
-  grid-column: 3;
+  grid-column: 2;
   grid-row: 1;
   align-items: center;
   justify-content: center;
@@ -115,6 +111,10 @@
   background: transparent;
   color: var(--itplace-color-text-secondary, #686b73);
   cursor: pointer;
+}
+.mobileFavoriteLabel,
+.mobileDetails {
+  display: none;
 }
 .favoriteButton svg {
   width: 20px;
@@ -128,44 +128,32 @@
   animation: favoritePulse 0.8s ease-in-out infinite alternate;
 }
 @keyframes favoritePulse {
-  to { opacity: 0.35; }
+  to {
+    opacity: 0.35;
+  }
 }
 .favoriteButton[aria-pressed='true'] {
   color: var(--itplace-color-accent, #6154d9);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .favoriteSpinner { animation: none; }
-  .favoriteButton { transition: none; }
+  .favoriteSpinner {
+    animation: none;
+  }
+  .favoriteButton {
+    transition: none;
+  }
 }
 .favoriteButton:disabled {
   cursor: progress;
   opacity: 0.55;
 }
-.openDetail {
-  display: inline-flex;
-  min-width: 72px;
-  min-height: 44px;
-  grid-column: 4;
-  grid-row: 1;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  border: 1px solid var(--itplace-color-border, #e8e9ee);
-  border-radius: 10px;
-  color: var(--itplace-color-accent, #6154d9);
-  font-size: 12px;
-  font-weight: 650;
-  text-decoration: none;
-}
-.openDetail:hover {
-  background: var(--itplace-color-brand-subtle, #f0edfc);
-}
 @media (max-width: 760px) {
   .card {
-    min-height: 112px;
-    grid-template-columns: minmax(0, 1fr) 44px 64px;
-    gap: 8px;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: repeat(2, minmax(44px, auto));
+    gap: 4px 8px;
     padding: 12px;
   }
   .detailLink {
@@ -173,15 +161,24 @@
     grid-column: 1 / -1;
     grid-row: 1 / 3;
     grid-template-columns: subgrid;
-    grid-template-rows: 44px auto;
+    grid-template-rows: subgrid;
     align-items: center;
-    gap: 8px;
+    gap: inherit;
   }
   .brandGroup {
     min-width: 0;
     grid-column: 1;
     grid-row: 1;
     gap: 8px;
+  }
+  .metadata {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+  .category {
+    display: inline-block;
+    max-width: 100%;
   }
   .logo {
     width: 40px;
@@ -194,9 +191,9 @@
     outline-offset: 2px;
   }
   .benefitCopy {
-    grid-column: 1 / -1;
+    grid-column: 1;
     grid-row: 2;
-    align-self: start;
+    align-self: end;
   }
   .headline,
   .condition {
@@ -206,54 +203,47 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
-  .limit {
-    display: none;
-  }
   .favoriteButton {
     grid-column: 2;
-    grid-row: 1;
-    justify-self: center;
-  }
-  .openDetail {
-    min-width: 64px;
-    grid-column: 3;
-  }
-
-  :global(.itplace-site-shell[data-benefit-chat-enabled]) .card {
-    grid-template-columns: minmax(0, 1fr) 44px 64px 48px;
-  }
-
-  :global(.itplace-site-shell[data-benefit-chat-enabled]) .card > details {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 360px) {
-  :global(.itplace-site-shell[data-benefit-chat-enabled]) .card {
-    grid-template-columns: 44px 72px minmax(0, 1fr);
-    grid-template-rows: auto 44px;
-  }
-
-  :global(.itplace-site-shell[data-benefit-chat-enabled]) .detailLink {
-    grid-column: 1 / -1;
-    grid-row: 1;
-  }
-
-  :global(.itplace-site-shell[data-benefit-chat-enabled]) .brandGroup,
-  :global(.itplace-site-shell[data-benefit-chat-enabled]) .benefitCopy {
-    grid-column: 1 / -1;
-  }
-
-  :global(.itplace-site-shell[data-benefit-chat-enabled]) .favoriteButton {
-    grid-column: 1;
     grid-row: 2;
-    justify-self: start;
+    justify-self: end;
+    align-self: end;
+    width: auto;
+    min-width: 44px;
+    padding: 0 10px;
+    gap: 6px;
+    border: 1px solid var(--itplace-color-border, #e8e9ee);
+    background: var(--itplace-color-surface, #fff);
   }
-
-  :global(.itplace-site-shell[data-benefit-chat-enabled]) .openDetail {
+  .mobileFavoriteLabel,
+  .mobileDetails {
+    display: inline-flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .mobileDetails {
+    grid-row: 1;
     grid-column: 2;
-    grid-row: 2;
-    justify-self: start;
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    justify-self: end;
+    align-self: center;
+    padding: 0 8px;
+    color: var(--itplace-color-accent, #6154d9);
+  }
+  .card > details {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .detailLink:focus-visible {
+    outline: none;
+  }
+  .detailLink:focus-visible .mobileDetails {
+    outline: 2px solid var(--itplace-color-accent, #6154d9);
+    outline-offset: 2px;
+    border-radius: 8px;
   }
 }
 

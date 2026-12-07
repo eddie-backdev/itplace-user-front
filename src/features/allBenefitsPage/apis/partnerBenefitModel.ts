@@ -16,12 +16,34 @@ export interface TierBenefit {
   grade: string;
   context: string;
   isAll: boolean;
+  offerKey?: string | null;
 }
 
 export { getApplicableTierBenefits };
 
 export const hasStructuredOffers = (value?: { offers?: BenefitOffer[]; offerResolution?: string | null } | null) =>
   value?.offers !== undefined || value?.offerResolution != null;
+
+export function isOfferInGrade(
+  offer: BenefitOffer,
+  carrier: CarrierCode,
+  grade?: string | null,
+  referenceData?: ReferenceData | null
+) {
+  if (offer.allGrades === true && !offer.gradeCodes.length) return true;
+  return Boolean(
+    grade &&
+      offer.gradeCodes.some((benefitGrade) =>
+        isGradeApplicableToProfile({
+          benefitCarrier: carrier,
+          benefitGrade,
+          userCarrier: carrier,
+          userGrade: grade,
+          referenceData,
+        })
+      )
+  );
+}
 
 export const hasEligibleStructuredOffer = (
   value: { offers?: BenefitOffer[]; offerResolution?: string | null } | null | undefined,
@@ -30,17 +52,7 @@ export const hasEligibleStructuredOffer = (
   referenceData?: ReferenceData | null
 ) => {
   if (!value || value.offerResolution === 'UNRESOLVED') return false;
-  return (value.offers ?? []).some((offer) =>
-    (offer.allGrades === true && offer.gradeCodes.length === 0) || Boolean(grade && offer.gradeCodes.some((benefitGrade) =>
-      isGradeApplicableToProfile({
-        benefitCarrier: carrier,
-        benefitGrade,
-        userCarrier: carrier,
-        userGrade: grade,
-        referenceData,
-      })
-    ))
-  );
+  return (value.offers ?? []).some((offer) => isOfferInGrade(offer, carrier, grade, referenceData));
 };
 
 export interface CarrierBenefitDetail {
@@ -57,15 +69,78 @@ export interface CarrierBenefitDetail {
   sourceUrl?: string | null;
   sourceCapturedAt?: string | null;
   conditions?: BenefitConditions | null;
+  displayRows?: CarrierBenefitDisplayRow[] | null;
   usageType: 'ONLINE' | 'OFFLINE' | 'BOTH' | 'UNKNOWN';
   tierBenefits: TierBenefit[];
   isFavorite: boolean;
   favoriteCount: number;
 }
 
+export interface CarrierBenefitDisplayRow {
+  offerKey: string;
+  gradeCodes: string[];
+  allGrades: boolean;
+  text: string;
+}
+
+export const normalizeCarrierBenefitDisplayRows = (value: unknown): CarrierBenefitDisplayRow[] | null | undefined => {
+  if (value == null) return value;
+  if (!Array.isArray(value) || !value.every((row) =>
+    row && typeof row === 'object'
+      && typeof row.offerKey === 'string'
+      && row.offerKey.trim().length > 0
+      && Array.isArray(row.gradeCodes) && row.gradeCodes.every((code: unknown) => typeof code === 'string' && code.trim().length > 0)
+      && typeof row.allGrades === 'boolean'
+      && (row.allGrades ? row.gradeCodes.length === 0 : row.gradeCodes.length > 0)
+      && typeof row.text === 'string' && row.text.trim().length > 0
+  )) return undefined;
+  return value as CarrierBenefitDisplayRow[];
+};
+
 export interface CarrierBenefitGroup {
   carrier: CarrierCode;
   benefits: CarrierBenefitDetail[];
+  programs?: CarrierBenefitProgram[];
+}
+
+export interface CarrierBenefitProgram {
+  code: string;
+  label: string;
+  status: 'UPCOMING' | 'ACTIVE';
+  items: Array<{ benefitId: number; offerKeys: string[] }>;
+}
+
+export function partitionCarrierBenefitProgramItems(program: CarrierBenefitProgram) {
+  const campaignItems = program.items.filter((item) => item.offerKeys.length === 0);
+  const guidanceItems = program.items.filter((item) => item.offerKeys.length > 0);
+  return campaignItems.length && guidanceItems.length
+    ? { benefitItems: campaignItems, guidanceItems }
+    : { benefitItems: program.items, guidanceItems: [] };
+}
+
+export function deduplicateProgramSourceOffers(offers: BenefitOffer[]): BenefitOffer[] {
+  const seen = new Set<string>();
+  return offers.filter((offer) => {
+    const sourceText = offer.sourceText?.trim();
+    if (!sourceText || seen.has(sourceText)) return false;
+    seen.add(sourceText);
+    return true;
+  });
+}
+
+export function getVipPickOptionPresentation(
+  programCode: string | undefined,
+  benefits: CarrierBenefitDetail[]
+): { control: 'segments' | 'select'; labels: string[] } | null {
+  if (programCode !== 'SKT_VIP_PICK' || benefits.length < 2) return null;
+  const types = benefits.map((benefit) => getSourceOptionLabel(benefit)?.trim().toUpperCase() ?? '');
+  if (types.every((label) => label === 'PICK' || label === 'PLUS') && new Set(types).size === types.length) {
+    return { control: 'segments', labels: types };
+  }
+  const titles = benefits.map(getCarrierBenefitDisplayName);
+  return titles.some((title) => title.length > 18)
+    ? { control: 'select', labels: titles }
+    : null;
 }
 
 export interface PartnerBenefitDetailResponse {
@@ -97,6 +172,7 @@ const mergeTierBenefits = (
       tierBenefit.grade,
       tierBenefit.context,
       tierBenefit.isAll,
+      tierBenefit.offerKey ?? '',
     ].join('|');
     uniqueTierBenefits.set(key, tierBenefit);
   });
@@ -194,6 +270,7 @@ export const normalizePartnerBenefitDetail = (
       ...group,
       benefits: [...benefitsById.values()].map((benefit) => ({
         ...benefit,
+        displayRows: normalizeCarrierBenefitDisplayRows(benefit.displayRows),
         benefitLimit:
           benefit.benefitLimit === '제한없음'
             ? benefitDisplay.limitLabels['제한없음']
@@ -217,7 +294,13 @@ export const mergePartnerBenefitDetails = (
     const existing = groups.get(group.carrier);
     groups.set(
       group.carrier,
-      existing ? { ...existing, benefits: [...existing.benefits, ...group.benefits] } : group
+      existing
+        ? {
+            ...existing,
+            benefits: [...existing.benefits, ...group.benefits],
+            programs: group.programs ?? existing.programs,
+          }
+        : group
     );
   });
 

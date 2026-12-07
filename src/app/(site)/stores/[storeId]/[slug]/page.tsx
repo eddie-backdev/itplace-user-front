@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function StoreSeoPage({ params }: Props) {
   const data = await fetchStore(params);
   const { store, partner } = data;
-  const partnerPath = getPartnerBenefitPath(partner.partnerId, partner.partnerName);
+  const partnerPath = getPartnerBenefitPath(partner.partnerId);
   const address = store.roadAddress || store.address;
   const [benefits, referenceData] = await Promise.all([
     getPublicPartnerBenefitDetail(partner.partnerId),

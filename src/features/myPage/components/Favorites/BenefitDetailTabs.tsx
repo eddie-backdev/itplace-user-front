@@ -164,8 +164,8 @@ export default function BenefitDetailTabs({
       : undefined;
   const fullDetailHref =
     typeof detail.partnerId === 'number' && detail.partnerId > 0
-      ? `${getPartnerBenefitPath(detail.partnerId, displayName)}${
-          selectedGroup?.carrier ? `?carrier=${encodeURIComponent(selectedGroup.carrier)}` : ''
+      ? `${getPartnerBenefitPath(detail.partnerId)}${
+          selectedGroup?.carrier ? `&carrier=${encodeURIComponent(selectedGroup.carrier)}` : ''
         }#benefit-${benefitId}`
       : `/benefits?q=${encodeURIComponent(displayName)}`;
   const eligibilityMessage = !selectedGroup

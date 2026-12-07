@@ -59,9 +59,8 @@ function eligiblePreview(partner: PartnerBenefitItem, carrier: CarrierCode, grad
   });
 }
 
-function getOfferPath(partner: PartnerBenefitItem, carrier: CarrierCode, grade: string) {
-  const params = new URLSearchParams({ carrier, grade });
-  return `${getPartnerBenefitPath(partner.partnerId, partner.partnerName)}?${params.toString()}`;
+function getOfferPath(partner: PartnerBenefitItem, carrier: CarrierCode) {
+  return `${getPartnerBenefitPath(partner.partnerId)}&carrier=${encodeURIComponent(carrier)}`;
 }
 
 function getPreviewDetails(condition?: string, limit?: string, fallback?: string) {
@@ -327,7 +326,7 @@ export default function BenefitHomePage({
                 </p>
                 <div className={styles.primaryActions}>
                   <Link
-                    href={getOfferPath(topOffers[0].partner, selectedCarrier, selectedGrade)}
+                    href={getOfferPath(topOffers[0].partner, selectedCarrier)}
                     className={`${styles.primaryLink} ${focus}`}
                     aria-label={`${topOffers[0].partner.partnerName} 이용 조건 보기`}
                   >
@@ -367,7 +366,7 @@ export default function BenefitHomePage({
                         {getPreviewDetails(preview.condition, preview.limit, selectedLabel)}
                       </p>
                       <Link
-                        href={getOfferPath(partner, selectedCarrier, selectedGrade)}
+                        href={getOfferPath(partner, selectedCarrier)}
                         className={`${styles.offerLink} ${focus}`}
                         aria-label={`${partner.partnerName} 이용 조건 보기`}
                       >
@@ -402,7 +401,7 @@ export default function BenefitHomePage({
               {shelfOffers.map(({ partner, preview }) => (
                 <Link
                   key={partner.partnerId}
-                  href={getOfferPath(partner, selectedCarrier, selectedGrade)}
+                  href={getOfferPath(partner, selectedCarrier)}
                   className={`${styles.shelfItem} ${focus}`}
                 >
                   <SafeImage
