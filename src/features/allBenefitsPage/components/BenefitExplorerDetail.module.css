@@ -11,6 +11,8 @@
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
+.drawerShell { position: relative; width: 100%; height: 100%; min-height: 0; }
+
 .panelHeader {
   position: sticky;
   top: 0;
@@ -39,19 +41,37 @@
 .headerText { min-width: 0; }
 .headerText h1 { overflow-wrap: anywhere; }
 .headerText p { margin: 2px 0 0; color: var(--itplace-color-text-secondary, #686b73); font-size: 12px; line-height: 1.4; }
+.carrierFixed { margin-left: auto; color: var(--itplace-color-text-secondary, #686b73); font-size: 13px; font-weight: 600; }
 
 .closeButton {
-  min-width: 48px;
-  min-height: 48px;
-  margin: -6px -8px -6px 12px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--itplace-color-canvas, #f7f8fa);
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: -48px;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 1px solid var(--itplace-color-border, #e8e9ee);
+  border-radius: 0;
+  background: var(--itplace-color-surface, #fff);
   color: var(--itplace-color-accent, #6154d9);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  box-shadow: 0 3px 12px rgb(32 33 36 / 14%);
   cursor: pointer;
+}
+.closeButton svg { width: 21px; height: 21px; }
+.closeButton:hover { background: var(--itplace-color-canvas, #f7f8fa); }
+.closeButton:focus-visible { outline: 2px solid var(--itplace-color-accent, #6154d9); outline-offset: 3px; }
+
+@media (min-width: 641px) {
+  .closeButton {
+    border-right: 0;
+    box-shadow: none;
+    background: var(--itplace-color-surface-subtle, #f5f5f7);
+    color: var(--itplace-color-text-secondary, #686b73);
+  }
+  .closeButton:hover { background: var(--itplace-color-surface-hover, #f0f1f4); }
+  .closeButton:hover svg { color: var(--itplace-color-text, #202124); }
 }
 
 .identity {
@@ -108,10 +128,15 @@
 
 .carrierPicker {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 4px;
-  border-bottom: 1px solid var(--itplace-color-border, #e8e9ee);
-  padding: 8px 0 0;
+  flex-wrap: nowrap;
+  gap: 2px;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  margin-left: auto;
+  border: 1px solid var(--itplace-color-border, #e8e9ee);
+  border-radius: 10px;
+  padding: 3px;
+  background: var(--itplace-color-canvas, #f7f8fa);
 }
 
 .carrierButton,
@@ -128,13 +153,14 @@
   font-weight: 550;
 }
 
-.carrierButton { position: relative; display: inline-flex; min-height: 48px; align-items: center; border-radius: 8px 8px 0 0; padding-inline: 10px; white-space: normal; overflow-wrap: anywhere; }
+.carrierButton { position: relative; display: inline-flex; min-height: 40px; align-items: center; border-radius: 8px; padding-inline: 10px; white-space: nowrap; }
 
 .carrierButtonActive {
-  border-color: transparent;
+  border-color: var(--itplace-color-border, #e8e9ee);
+  background: var(--itplace-color-surface, #fff);
   color: var(--itplace-color-text, #202124);
   font-weight: 700;
-  box-shadow: inset 0 -3px var(--itplace-color-accent, #6154d9);
+  box-shadow: 0 1px 2px rgb(32 33 36 / 8%);
 }
 
 :global(html[data-theme='dark']) .carrierButtonActive {
@@ -154,6 +180,23 @@
   border-radius: 10px;
   padding: 3px;
   background: var(--itplace-color-canvas, #f7f8fa);
+}
+
+.optionPickerEqual { flex: 0 0 132px; }
+.optionPickerEqual .optionButton { flex: 1 1 0; padding-right: 6px; padding-left: 6px; text-align: center; white-space: nowrap; }
+
+.optionSelect {
+  width: min(100%, 22rem);
+  min-width: 0;
+  min-height: 44px;
+  flex: 0 1 22rem;
+  border: 1px solid var(--itplace-color-border, #e8e9ee);
+  border-radius: 9px;
+  padding: 0 10px;
+  background: var(--itplace-color-surface, #fff);
+  color: var(--itplace-color-text, #202124);
+  font: inherit;
+  font-size: 13px;
 }
 
 .optionButton {
@@ -200,9 +243,42 @@
 
 .carrierContent[hidden] { display: none; }
 .benefit[hidden] { display: none; }
+.programPanel[hidden] { display: none; }
+.programHeading { display: none; margin: 14px 0 0; color: var(--itplace-color-text-secondary, #686b73); font-size: 13px; font-weight: 600; }
 .groupTitle { margin: 6px 0 0; font-size: 16px; font-weight: 650; }
 .benefits { min-width: 0; }
 
+.programPicker {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  margin: 0 -4px;
+  border-bottom: 1px solid var(--itplace-color-border, #e8e9ee);
+  padding: 0 4px;
+  scrollbar-width: thin;
+}
+
+.programButton {
+  position: relative;
+  display: inline-flex;
+  min-height: 48px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  padding: 0 10px;
+  background: transparent;
+  color: var(--itplace-color-text-secondary, #686b73);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.programButton:focus-visible { outline: 2px solid var(--itplace-color-accent, #6154d9); outline-offset: -2px; }
+.programButtonActive { color: var(--itplace-color-accent, #6154d9); font-weight: 700; box-shadow: inset 0 -3px var(--itplace-color-accent, #6154d9); }
+.programStatus { color: var(--itplace-color-text-secondary, #686b73); font-size: 11px; font-weight: 500; }
 .benefit {
   min-width: 0;
   padding: 18px 0 22px;
@@ -210,55 +286,11 @@
   scroll-margin-top: 100px;
 }
 
+.benefits:not([role='tabpanel']) > .benefit:not([hidden]) { padding-top: 0; }
+.benefits:not([role='tabpanel']) > .benefit:not([hidden]):not(:has(> .description)) > .offerSection { margin-top: 8px; }
+
 @media (scripting: enabled) {
   .benefit { border-top: 0; scroll-margin-block-start: 100dvh; }
-  .redundantHeading { display: none; }
-  .benefitHeader:has(.redundantHeading:only-child) + .offerSection { margin-top: 0; }
-}
-
-.benefitHeader {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.titleBlock { min-width: 0; }
-
-.titleBlock h3 {
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-size: 19px;
-  font-weight: 680;
-  letter-spacing: -0.035em;
-  line-height: 1.4;
-}
-
-.titleBlock p {
-  margin: 3px 0 0;
-  color: var(--itplace-color-text-muted, #686b73);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.optionLabel {
-  display: inline-flex;
-  margin-top: 6px;
-  border-radius: 999px;
-  padding: 4px 8px;
-  background: var(--itplace-color-brand-subtle, #f0edfc);
-  color: var(--itplace-color-accent, #6154d9);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.sourceOptionLabel {
-  margin: 4px 0 0;
-  color: var(--itplace-color-text-secondary, #686b73);
-  font-size: 12px;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
 }
 
 .description {
@@ -355,6 +387,9 @@
 .guideScope { margin: 5px 0 0; color: var(--itplace-color-text-secondary, #686b73); font-size: 12px; }
 .guide ol { display: grid; gap: 6px; margin: 9px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.55; }
 .guide a { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; color: var(--itplace-color-accent, #5144c4); font-size: 12px; text-underline-offset: 2px; }
+.programGuidance { margin-top: 16px; border-top: 1px solid var(--itplace-color-border, #e8e9ee); padding-top: 12px; }
+.programGuidance > details > summary { min-height: 40px; cursor: pointer; color: var(--itplace-color-text-secondary, #686b73); font-size: 13px; font-weight: 600; }
+.programGuidanceContent { margin-top: 8px; }
 
 .relatedStores { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--itplace-color-border, #e8e9ee); }
 .relatedStores h3 { margin: 0 0 8px; font-size: 15px; }
@@ -374,16 +409,24 @@
 
 @media (scripting: none) {
   .carrierPicker,
-  .optionPicker { display: none; }
+  .optionPicker,
+  .programPicker { display: none; }
 
   .carrierContent[hidden],
-  .benefit[hidden] { display: block; }
+  .benefit[hidden],
+  .programPanel[hidden] { display: block; }
+
+  .programHeading { display: block; }
 }
 
 @media (max-width: 1279px) { .panel { padding: 20px; } }
-@media (min-width: 1280px) { .panel { overflow: visible; } }
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .panel { padding: 16px; }
+  .panelHeader { flex-wrap: wrap; }
+  .headerIdentity { flex: 1 1 auto; }
+  .carrierPicker { order: 3; flex-basis: 100%; justify-content: stretch; margin-left: 0; }
+  .carrierButton { min-width: 0; flex: 1 1 0; justify-content: center; }
+  .carrierFixed { margin-left: 0; }
   .identity { gap: 12px; }
   .factRow { grid-template-columns: 4.25rem minmax(0, 1fr); gap: 12px; }
   .factRow dt { font-size: 13px; }
@@ -391,6 +434,20 @@
   .offerRow { grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 5px 8px; }
   .offerLabel, .offerText { font-size: 15px; }
   .offerValue { font-size: 19px; }
+}
+
+@media (max-width: 640px) {
+  .closeButton {
+    top: 8px;
+    right: 8px;
+    left: auto;
+    border: 0;
+    background: transparent;
+    color: var(--itplace-color-text-secondary, #686b73);
+    box-shadow: none;
+  }
+  .closeButton:hover { background: transparent; color: var(--itplace-color-text, #202124); }
+  .headerIdentity { max-width: calc(100% - 48px); }
 }
 @media (max-width: 359px) {
   .factRow { grid-template-columns: minmax(0, 1fr); gap: 3px; }

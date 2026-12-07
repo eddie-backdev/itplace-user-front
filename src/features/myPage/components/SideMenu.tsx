@@ -1,5 +1,9 @@
 import Link from 'next/link';
 import { NavLink } from '@/lib/navigation';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
+import { getLoginHref } from '@/features/loginPage/utils/returnTo.mjs';
+import { useLoginConfirmation } from '@/hooks/useLoginConfirmation';
 
 const menuItems = [
   { to: '/mypage', label: '요약', exact: true },
@@ -16,13 +20,26 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
   }`;
 
 export default function SideMenu() {
+  const isLoggedIn = useSelector((state: RootState) => state.auth.isLoggedIn);
+  const { requestLogin, dialog } = useLoginConfirmation();
+
   return (
     <>
       <aside className="sticky top-[104px] mt-8 hidden self-start border-r border-warmBorder pr-6 md:block">
         <p className="mb-3 px-3 text-[13px] font-bold text-grey05">마이페이지</p>
         <nav aria-label="마이페이지 메뉴" className="grid gap-1">
           {menuItems.map(({ to, label, exact }) => (
-            <NavLink key={to} to={to} end={exact} className={linkClass}>
+            <NavLink
+              key={to}
+              to={to}
+              end={exact}
+              className={linkClass}
+              onClick={(event) => {
+                if (to !== '/mypage/favorites' || isLoggedIn) return;
+                event.preventDefault();
+                requestLogin(`${getLoginHref(to)}&notice=login-required`);
+              }}
+            >
               {label}
               <span aria-hidden="true" className="text-lg font-normal text-grey04">
                 ›
@@ -48,6 +65,11 @@ export default function SideMenu() {
               key={to}
               to={to}
               end={exact}
+              onClick={(event) => {
+                if (to !== '/mypage/favorites' || isLoggedIn) return;
+                event.preventDefault();
+                requestLogin(`${getLoginHref(to)}&notice=login-required`);
+              }}
               className={({ isActive }) =>
                 `flex min-h-11 shrink-0 items-center justify-center rounded-lg px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   isActive ? 'bg-brandSoft text-accentStrong' : 'text-grey05 hover:bg-warmCanvas'
@@ -59,6 +81,7 @@ export default function SideMenu() {
           ))}
         </div>
       </nav>
+      {dialog}
     </>
   );
 }

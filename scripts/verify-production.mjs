@@ -755,14 +755,10 @@ const runChecks = async (origin, mockApi) => {
       /<section(?=[^>]*aria-label="혜택 필터")[^>]*>[\s\S]*?<\/section>/
     )?.[0] ?? '';
   assert.ok(categoryFilters, '혜택 필터 영역이 있어야 합니다');
-  assert.match(
-    categoryFilters,
-    /<select(?=[^>]*aria-label="혜택 카테고리 필터")[^>]*>[\s\S]*?<option value="푸드" selected="">음식·카페<\/option>/
-  );
-  assert.match(
-    categoryFilters,
-    /<select(?=[^>]*aria-label="통신사 필터")[^>]*>[\s\S]*?<option value="SKT" selected="">SKT<\/option>/
-  );
+  assert.match(categoryFilters, /<input[^>]*name="category"[^>]*value="푸드"/);
+  assert.match(categoryFilters, /<button(?=[^>]*role="combobox")(?=[^>]*aria-label="혜택 카테고리 필터")[^>]*>(?:(?!<\/button>)[\s\S])*?>음식·카페<\/span>/);
+  assert.match(categoryFilters, /<input[^>]*name="carrier"[^>]*value="SKT"/);
+  assert.match(categoryFilters, /<button(?=[^>]*role="combobox")(?=[^>]*aria-label="통신사 필터")[^>]*>(?:(?!<\/button>)[\s\S])*?>SKT<\/span>/);
   assert.match(
     categoryContent,
     /href="\/benefits\?partner=285(?:&amp;[^"]*)?"/,
@@ -816,12 +812,10 @@ const runChecks = async (origin, mockApi) => {
   const gradeContent = mainContent(gradeHtml);
   assert.equal(gradeResponse.status, 200);
   assert.match(gradeContent, /SKT VIP 등급 테스트 제휴처/);
-  assert.match(
-    gradeContent,
-    /<select(?=[^>]*aria-label="멤버십 등급 필터")[^>]*>[\s\S]*?<option value="SKT_VIP" selected="">VIP<\/option>/
-  );
+  assert.match(gradeContent, /<input[^>]*name="grade"[^>]*value="SKT_VIP"/);
+  assert.match(gradeContent, /<button(?=[^>]*role="combobox")(?=[^>]*aria-label="멤버십 등급 필터")[^>]*>(?:(?!<\/button>)[\s\S])*?>VIP<\/span>/);
   assert.match(gradeContent, /VIP 조건의 혜택/);
-  assert.match(gradeContent, /aria-label="적용 중인 필터"[^>]*><span>SKT<\/span><span>VIP<\/span>/);
+  assert.match(gradeContent, /name="carrier" value="SKT"/);
   assert.match(gradeContent, /href="\/benefits\?partner=286(?:&amp;[^"]*)?"/);
   assert.doesNotMatch(gradeContent, /membership=mine/);
   assertAdsenseLoader(gradeHtml, '/benefits 등급 결과');
@@ -884,7 +878,8 @@ const runChecks = async (origin, mockApi) => {
   assert.doesNotMatch(partnerHtml, /<meta[^>]*name="robots"[^>]*content="[^"]*noindex/);
   const panel = partnerContent.match(/<dialog\b(?=[^>]*\bopen(?:=|\s|>))[^>]*>[\s\S]*?<\/dialog>/)?.[0] ?? '';
   assert.match(plainText(panel), /음료 10% 할인/);
-  assert.match(plainText(panel), /매장에서 멤버십 바코드를 제시하세요/);
+  assert.doesNotMatch(plainText(panel), /매장에서 멤버십 바코드를 제시하세요/);
+  assert.match(panel, /<a[^>]*href="https:\/\/example\.com\/starbucks"[^>]*>공식 안내 원문<\/a>/);
   assert.equal(countOccurrences(panel, 'id="benefit-502"'), 1);
   const optionPicker = panel.match(/<h4\b[^>]*>혜택<\/h4>\s*<nav\b[^>]*aria-label="혜택 유형 선택"[^>]*>([\s\S]*?)<\/nav>/u)?.[1] ?? '';
   assert.deepEqual([...optionPicker.matchAll(/aria-controls="benefit-(\d+)"/g)].map((m) => m[1]).sort(), ['502', '504']);

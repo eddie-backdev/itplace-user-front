@@ -19,6 +19,7 @@ type BenefitConditionsProps = {
   collapsibleConditions?: boolean;
   offerHeadingLevel?: 3 | 4 | 5;
   singleSourceDetails?: boolean;
+  hideRawDetails?: boolean;
   supplementaryDetails?: Array<{ label: string; value: string; scope: string }>;
 };
 
@@ -44,6 +45,7 @@ export default function BenefitConditions({
   tierConditions = [],
   includeTierDetails = true,
   singleSourceDetails = false,
+  hideRawDetails = false,
   supplementaryDetails = [],
 }: BenefitConditionsProps) {
   const { data: referenceData } = useReferenceData();
@@ -76,7 +78,7 @@ export default function BenefitConditions({
   const safeSourceUrl = validHttpUrl(sourceUrl);
   const capturedDate = formatSourceCapturedDate(sourceCapturedAt);
   const rawManual = manual?.trim() ?? '';
-  const hasSourceDetails = sourceSnippets.length > 0 || Boolean(rawManual) || supplementaryDetails.length > 0;
+  const hasSourceDetails = !hideRawDetails && (sourceSnippets.length > 0 || Boolean(rawManual) || supplementaryDetails.length > 0);
 
   return (
     <div className={className}>
@@ -103,10 +105,10 @@ export default function BenefitConditions({
               {rawManual ? <p className="whitespace-pre-line break-words text-sm leading-6 text-[var(--itplace-color-text-secondary)]">{rawManual}</p> : null}
             </div>
           </details>
-        ) : !tiers.length ? (
+        ) : !tiers.length && !hideRawDetails ? (
           <p className="text-sm leading-6 text-[var(--itplace-color-text-secondary)]">공식 안내 링크에서 혜택과 이용 조건을 확인해 주세요.</p>
         ) : null
-      ) : (
+      ) : hideRawDetails ? null : (
         <>
       {tiers.length ? (
         <dl className="divide-y divide-[var(--itplace-color-border)] border-y border-[var(--itplace-color-border)]">

@@ -62,6 +62,9 @@
   gap: 8px;
 }
 .membershipButton {
+  box-sizing: border-box;
+  min-inline-size: 132px;
+  flex: none;
   min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--itplace-color-border, #e8e9ee);
@@ -71,6 +74,8 @@
   font: inherit;
   font-size: 13px;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 .membershipButton:hover {
@@ -85,10 +90,9 @@
   background: var(--itplace-color-surface, #fff);
 }
 .filterToolbar {
-  display: flex;
+  display: grid;
   min-width: 0;
-  flex-direction: column-reverse;
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .selectFilters {
@@ -96,53 +100,22 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
-.selectFilter {
-  display: flex;
-  min-width: 0;
-  min-height: 48px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 12px;
-  border: 1px solid var(--explorer-border);
-  border-radius: 12px;
-  color: var(--explorer-secondary);
-  font-size: 13px;
-}
-.selectFilter span {
-  flex: 0 0 auto;
-}
-.selectLabel {
-  flex: 0 0 auto;
-}
-.selectFilter select {
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--explorer-ink);
-  font: inherit;
-  text-align: right;
-}
-.selectFilter select:disabled {
-  color: var(--itplace-color-text-muted, #686b73);
-}
 .searchForm {
+  box-sizing: border-box;
   display: flex;
   min-width: 0;
   min-height: 50px;
   align-items: center;
   gap: 6px;
   margin: 0;
-  padding: 2px 4px 2px 14px;
+  padding: 1px 4px 1px 14px;
   border: 1px solid var(--explorer-border);
   border-radius: 12px;
   background: var(--itplace-color-surface, #fff);
   transition: border-color 150ms ease,
     box-shadow 150ms ease;
 }
+
 .searchContainer {
   position: relative;
   width: 100%;
@@ -271,14 +244,12 @@
 .searchButton:hover {
   background: var(--itplace-color-brand-subtle, #f0edfc);
 }
-.searchForm:focus-within,
-.selectFilter:focus-within {
+.searchForm:focus-within {
   border-color: #a59be9;
   box-shadow: 0 0 0 3px rgb(97 84 217 / 12%);
 }
 
 .additionalFilters {
-  position: static;
   color: var(--explorer-secondary);
   font-size: 12px;
 }
@@ -307,8 +278,8 @@
   z-index: 50;
   top: calc(100% + 4px);
   right: 0;
-  width: 340px;
-  max-width: 100%;
+  box-sizing: border-box;
+  width: min(340px, 100%);
   padding: 14px;
   border: 1px solid var(--explorer-border);
   border-radius: 14px;
@@ -361,10 +332,6 @@
   font-weight: 600;
   text-decoration: none;
 }
-.resetLink {
-  min-height: 38px;
-}
-
 .resultsSection {
   padding-top: 16px;
   scroll-margin-top: 92px;
@@ -406,6 +373,7 @@
 .activeFilters {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: 6px;
 }
@@ -541,14 +509,14 @@
 .previewDialog {
   position: fixed;
   inset: 0 0 0 auto;
-  width: min(592px, 100vw);
+  width: min(592px, calc(100% - 48px));
   height: 100vh;
   height: 100dvh;
   max-width: none;
   max-height: none;
   margin: 0;
   padding: 0;
-  overflow: auto;
+  overflow: visible;
   border: 0;
   border-radius: 0;
   background: var(--itplace-color-surface, #fff);
@@ -557,7 +525,12 @@
 .previewDialog::backdrop {
   background: rgb(32 33 36 / 28%);
 }
-.previewDialog :global(aside) {
+.previewDialog > div {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.previewDialog > div > :global(aside) {
   box-sizing: border-box;
   min-height: 0;
   height: 100%;
@@ -582,17 +555,18 @@
   :global(html[data-theme='dark']) .favoriteStatusMessage {
     color: var(--itplace-color-text-secondary);
   }
-  :global(html[data-theme='dark']) .selectFilter select:disabled {
-    color: var(--itplace-color-text-secondary);
-  }
-  :global(html[data-theme='dark']) .searchForm:focus-within,
-  :global(html[data-theme='dark']) .selectFilter:focus-within {
+  :global(html[data-theme='dark']) .searchForm:focus-within {
     border-color: var(--itplace-color-control-border);
     box-shadow: 0 0 0 3px rgb(var(--itplace-rgb-accent) / 16%);
   }
 }
 
 @media (max-width: 767px) {
+  .searchForm {
+    min-height: 56px;
+    gap: 8px;
+  }
+
   .content {
     padding: 18px 16px 32px;
   }
@@ -628,32 +602,9 @@
     border-radius: 14px;
   }
   .filterToolbar {
-    flex-direction: column-reverse;
+    grid-template-columns: minmax(0, 1fr);
   }
-  .selectFilters {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-  }
-  .selectFilter {
-    position: relative;
-    min-height: 44px;
-    justify-content: flex-start;
-    padding: 0 8px;
-  }
-  .selectFilter .selectLabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    clip-path: inset(50%);
-  }
-  .selectFilter select {
-    min-height: 42px;
-    text-align: left;
-    font-size: 12px;
-  }
+  .selectFilters { gap: 6px; }
   .searchInput {
     font-size: 16px;
   }
@@ -669,17 +620,9 @@
     margin-top: -2px;
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .previewDialog {
     width: 100%;
-  }
-}
-@media (max-width: 480px) {
-  .selectFilters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .selectFilter:nth-child(3) {
-    grid-column: 1 / -1;
   }
 }
 @media (max-width: 420px) {
@@ -690,16 +633,7 @@
     gap: 10px;
   }
   .headerActions {
-    gap: 6px;
-  }
-  .additionalFilters summary,
-  .resetLink {
-    padding-inline: 5px;
-    font-size: 12px;
-  }
-  .membershipButton {
-    padding-inline: 8px;
-    font-size: 12px;
+    gap: 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
