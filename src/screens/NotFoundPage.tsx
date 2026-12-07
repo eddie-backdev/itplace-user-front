@@ -1,10 +1,9 @@
 import { Link } from '@/lib/navigation';
 import { TbGift, TbHome, TbMapPin } from 'react-icons/tb';
-import SiteFooter from '@/components/SiteFooter';
 import styles from './NotFoundPage.module.css';
 
 const NotFoundPage = () => (
-  <div className={styles.page}>
+  <div className={styles.page} data-site-not-found>
     <section className={styles.content}>
       <p className={styles.eyebrow}>404 · 페이지 없음</p>
       <h1>페이지를 찾을 수 없어요</h1>
@@ -23,7 +22,6 @@ const NotFoundPage = () => (
         </Link>
       </nav>
     </section>
-    <SiteFooter />
   </div>
 );
 

@@ -7,7 +7,6 @@
 
 .main {
   width: min(960px, calc(100% - 56px));
-  min-height: calc(100vh - var(--itplace-header-height));
   margin: 0 auto;
   padding: 58px 0 calc(72px + env(safe-area-inset-bottom));
 }
@@ -154,7 +153,6 @@
 @media (max-width: 767px) {
   .main {
     width: auto;
-    min-height: calc(100vh - 54px);
     padding: 36px 20px calc(48px + env(safe-area-inset-bottom));
   }
 

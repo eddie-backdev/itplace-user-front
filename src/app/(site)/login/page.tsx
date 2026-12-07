@@ -50,7 +50,7 @@ export default async function LoginPage({
       category: category ?? '제휴 혜택',
       image,
       carriers,
-      href: getPartnerBenefitPath(partnerId, partnerName),
+      href: getPartnerBenefitPath(partnerId),
     })) satisfies AuthPreviewPartner[];
 
   return <LoginPageClient previewPartners={previewPartners} blogOrigin={blogOrigin} />;

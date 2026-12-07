@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import { TbBookmark, TbBookmarkFilled, TbChevronRight } from 'react-icons/tb';
+import { TbBookmark, TbBookmarkFilled } from 'react-icons/tb';
 import SafeImage from '@/components/SafeImage';
 import type { PartnerBenefitItem } from '@/features/allBenefitsPage/apis/allBenefitsApi';
-import { type CarrierCode, getCarrierLabel } from '@/utils/membership';
+import { CARRIER_OPTIONS, type CarrierCode } from '@/utils/membership';
 import { getPartnerBenefitPreview } from '@/utils/benefitPreview';
 import styles from './BenefitExplorerCard.module.css';
 import { useReferenceData } from '@/components/ReferenceDataProvider';
@@ -35,19 +35,16 @@ export default function BenefitExplorerCard({
   const { data: referenceData } = useReferenceData();
   const preview = getPartnerBenefitPreview(partner, carrier, grade, referenceData);
   const sourcePreview = partner.previews?.find((item) => item.carrier === preview?.carrier);
-  const otherCarrierCount = preview
-    ? new Set(
-        partner.carriers.filter(
-          (code) => code !== preview.carrier && getPartnerBenefitPreview(partner, code, undefined, referenceData)
-        )
-      ).size
-    : 0;
+  const supportedCarriers = CARRIER_OPTIONS.filter(({ code }) => partner.carriers.includes(code));
+  const categoryLabel = getCategoryLabel(partner.category, referenceData) || '카테고리 미분류';
   const capturedDate = formatSourceCapturedDate(sourcePreview?.sourceCapturedAt);
   const safeSourceUrl = (() => {
     try {
       const url = new URL(sourcePreview?.sourceUrl ?? '');
       return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
-    } catch { return null; }
+    } catch {
+      return null;
+    }
   })();
 
   return (
@@ -68,9 +65,12 @@ export default function BenefitExplorerCard({
           <span className={styles.partnerCopy}>
             <span className={styles.partnerName}>{partner.partnerName}</span>
             <span className={styles.metadata}>
-              {getCarrierLabel(preview?.carrier ?? carrier ?? partner.carriers[0])} ·{' '}
-              {getCategoryLabel(partner.category, referenceData) || '카테고리 미분류'}
-              {otherCarrierCount > 0 ? ` · 다른 통신사 혜택 ${otherCarrierCount}개` : ''}
+              {supportedCarriers.map(({ code, label }) => (
+                <span key={code}>
+                  {code === preview?.carrier ? <strong className={styles.previewCarrier}>{label}</strong> : label} ·{' '}
+                </span>
+              ))}
+              <span className={styles.category}>{categoryLabel}</span>
             </span>
           </span>
         </span>
@@ -82,34 +82,48 @@ export default function BenefitExplorerCard({
             {preview?.condition || preview?.grades || '혜택 조건 확인'}
           </span>
         </span>
+        <span className={styles.mobileDetails}>자세히</span>
       </Link>
-      <span className={styles.limit}>{preview?.limit || '이용 제한 상세 확인'}</span>
       <button
         type="button"
         className={styles.favoriteButton}
         onClick={onToggleFavorite}
         disabled={favoriteBusy || !onToggleFavorite}
-        aria-label={`${partner.partnerName} 관심 혜택 ${favoritePending ? '저장 처리 중' : isFavorite ? '해제' : '추가'}`}
+        aria-label={`${partner.partnerName} ${favoritePending ? '저장 처리 중' : isFavorite ? '저장됨' : '저장하기'}`}
         aria-pressed={isFavorite}
         aria-busy={favoritePending}
       >
         {favoritePending ? (
-          <span className={styles.favoriteSpinner} aria-hidden="true">…</span>
+          <span className={styles.favoriteSpinner} aria-hidden="true">
+            …
+          </span>
         ) : isFavorite ? (
           <TbBookmarkFilled aria-hidden="true" />
         ) : (
           <TbBookmark aria-hidden="true" />
         )}
+        <span className={styles.mobileFavoriteLabel} aria-hidden="true">
+          {favoritePending ? '저장 중' : isFavorite ? '저장됨' : '저장하기'}
+        </span>
       </button>
-      <Link href={href} prefetch={false} onClick={onPreview} className={styles.openDetail}>
-        자세히 <TbChevronRight size={16} aria-hidden="true" />
-      </Link>
-      {sourcePreview?.offerResolution === 'PARTIAL' || sourcePreview?.offerResolution === 'UNRESOLVED' ? (
+      {sourcePreview?.offerResolution === 'PARTIAL' ||
+      sourcePreview?.offerResolution === 'UNRESOLVED' ? (
         <details className="px-3 pb-2 text-sm leading-6 text-[var(--itplace-color-text-secondary)]">
           <summary className="min-h-11 cursor-pointer py-2 font-medium">추가 이용 안내</summary>
           <p>상세 원문에 추가 조건이 있어요. 이용 전에 적용 등급과 제한 사항을 확인해 주세요.</p>
-          <Link href={href} prefetch={false} onClick={onPreview} className="mt-2 inline-block underline">혜택별 상세와 전체 원문 보기</Link>
-          {safeSourceUrl ? <a href={safeSourceUrl} target="_blank" rel="noreferrer" className="ml-3 underline">공식 출처</a> : null}
+          <Link
+            href={href}
+            prefetch={false}
+            onClick={onPreview}
+            className="mt-2 inline-flex min-h-11 items-center underline"
+          >
+            혜택별 상세와 전체 원문 보기
+          </Link>
+          {safeSourceUrl ? (
+            <a href={safeSourceUrl} target="_blank" rel="noreferrer" className="ml-3 underline">
+              공식 출처
+            </a>
+          ) : null}
           {capturedDate ? <p className="mt-2 text-xs">{capturedDate} 확인</p> : null}
         </details>
       ) : null}

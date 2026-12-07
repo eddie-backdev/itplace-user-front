@@ -1,4 +1,5 @@
-import { Link, Navigate, useLocation } from '@/lib/navigation';
+import { Link, useLocation, useNavigate } from '@/lib/navigation';
+import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import SideMenu from '../features/myPage/components/SideMenu';
 import { useSelector } from 'react-redux';
@@ -6,6 +7,7 @@ import { RootState } from '../store';
 import MobileHeader from '../components/MobileHeader';
 import RouteLoadingFallback from '../components/RouteLoadingFallback';
 import { getLoginHref } from '../features/loginPage/utils/returnTo.mjs';
+import { useLoginConfirmation } from '../hooks/useLoginConfirmation';
 import { TbCalendarEvent, TbHeart, TbIdBadge2 } from 'react-icons/tb';
 import styles from './MyPageLayout.module.css';
 
@@ -29,6 +31,9 @@ const guestFeatures = [
 
 export default function MyPageLayout({ children }: { children: ReactNode }) {
   const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
+  const { requestLogin, dialog: loginConfirmationDialog } = useLoginConfirmation();
+  const promptedPath = useRef<string | null>(null);
   const isLoggedIn = useSelector((state: RootState) => state.auth.isLoggedIn);
   const isAuthRehydrated = useSelector((state: RootState) => state._persist.rehydrated);
   const currentPath = `${pathname}${search}${hash}`;
@@ -64,12 +69,19 @@ export default function MyPageLayout({ children }: { children: ReactNode }) {
           ? '내 통신사와 등급에 맞는 혜택을 찾아보세요.'
           : '회원 정보와 통신사 멤버십을 한곳에서 확인하고 관리할 수 있어요.';
 
-  if (isAuthRehydrated && !isLoggedIn && isFavorites) {
-    return <Navigate to={getLoginHref(currentPath)} replace />;
-  }
+  useEffect(() => {
+    if (!isAuthRehydrated || isLoggedIn || !isFavorites) {
+      if (isLoggedIn || !isFavorites) promptedPath.current = null;
+      return;
+    }
+    if (promptedPath.current === currentPath) return;
+    promptedPath.current = currentPath;
+    requestLogin(getLoginHref(currentPath), (href) => navigate(href));
+  }, [currentPath, isAuthRehydrated, isFavorites, isLoggedIn, navigate, requestLogin]);
 
   return (
     <div className="min-h-screen bg-warmCanvas">
+      {loginConfirmationDialog}
       <div className="fixed left-0 top-0 z-[9999] hidden w-full max-md:block">
         <MobileHeader title={isFavorites ? '관심 혜택' : '마이페이지'} />
       </div>

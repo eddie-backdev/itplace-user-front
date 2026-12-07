@@ -1,6 +1,5 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import SiteFooter from '@/components/SiteFooter';
 import { createPageMetadata } from '@/lib/metadata';
 import { APP_DOWNLOAD } from '@/lib/appDownload';
 import styles from './page.module.css';
@@ -64,7 +63,6 @@ export default function DownloadPage() {
           </Link>
         </section>
       </div>
-      <SiteFooter />
     </div>
   );
 }

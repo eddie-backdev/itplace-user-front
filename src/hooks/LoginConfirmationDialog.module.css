@@ -1,0 +1,30 @@
+.dialog {
+  width: min(420px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  border: 1px solid var(--itplace-color-border, #e8e9ee);
+  border-radius: 16px;
+  padding: 24px;
+  background: var(--itplace-color-surface, #fff);
+  color: var(--itplace-color-text, #202124);
+  box-shadow: 0 18px 60px rgb(22 23 31 / 24%);
+}
+
+.dialog::backdrop { background: rgb(23 24 32 / 42%); }
+.heading { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.4; }
+.message { margin: 10px 0 0; color: var(--itplace-color-text-secondary, #686b73); font-size: 14px; line-height: 1.6; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+.actions button {
+  min-width: 76px;
+  min-height: 44px;
+  border-radius: 10px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.cancelButton { border: 1px solid var(--itplace-color-border, #e8e9ee); background: var(--itplace-color-surface, #fff); color: var(--itplace-color-text, #202124); }
+.loginButton { border: 1px solid var(--itplace-color-brand, #6154d9); background: var(--itplace-color-brand, #6154d9); color: var(--itplace-color-on-brand, #fff); }
+.actions button:focus-visible { outline: 2px solid var(--itplace-color-accent, #6154d9); outline-offset: 2px; }

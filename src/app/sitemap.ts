@@ -98,7 +98,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
     ...storeRegions.map((region) => ({ url: absoluteUrl(`/places/${region.slug}`) })),
     ...partners.map((partner) => ({
-      url: absoluteUrl(getPartnerBenefitPath(partner.partnerId, partner.partnerName)),
+      url: absoluteUrl(getPartnerBenefitPath(partner.partnerId)),
     })),
     ...[...stores.values()].map((store) => ({ url: absoluteUrl(getStorePath(store.storeId, store.storeName)) })),
   ];

@@ -7,6 +7,7 @@ import type { RootState } from '@/store';
 import { getLoginHref } from '@/features/loginPage/utils/returnTo.mjs';
 import { useLogout } from '@/hooks/useLogout';
 import { useClientReady } from '@/hooks/useClientReady';
+import { useLoginConfirmation } from '@/hooks/useLoginConfirmation';
 import styles from './Header.module.css';
 
 const links = [
@@ -23,6 +24,7 @@ export default function Header() {
     (state: RootState) => isClientReady && state._persist.rehydrated && state.auth.isLoggedIn
   );
   const { handleLogout, isLoggingOut } = useLogout();
+  const { requestLogin, dialog } = useLoginConfirmation();
 
   return (
     <header className={styles.header}>
@@ -43,15 +45,15 @@ export default function Header() {
             return (
               <NavLink
                 key={href}
-                to={
-                  href === '/mypage/favorites' && !isAuthenticated
-                    ? `${getLoginHref(href)}&notice=login-required`
-                    : href
-                }
-                prefetch={href === '/mypage/favorites' && !isAuthenticated ? true : undefined}
+                to={href === '/mypage/favorites' && !isAuthenticated ? getLoginHref(href) : href}
                 end={exact}
                 aria-current={active ? 'page' : undefined}
                 className={`${styles.navLink}${active ? ` ${styles.active}` : ''}`}
+                onClick={(event) => {
+                  if (href !== '/mypage/favorites' || isAuthenticated) return;
+                  event.preventDefault();
+                  requestLogin(`${getLoginHref(href)}&notice=login-required`);
+                }}
               >
                 {label}
               </NavLink>
@@ -81,6 +83,7 @@ export default function Header() {
           )}
         </div>
       </div>
+      {dialog}
     </header>
   );
 }

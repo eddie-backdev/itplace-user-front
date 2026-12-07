@@ -18,10 +18,10 @@ export default function PartnerBenefitCard({
 }) {
   const { data } = useReferenceData();
   const preview = getPartnerBenefitPreview(partner, carrier, undefined, data);
-  const detailPath = getPartnerBenefitPath(partner.partnerId, partner.partnerName);
+  const detailPath = getPartnerBenefitPath(partner.partnerId);
   return (
     <Link
-      href={href ?? `${detailPath}${carrier ? `?carrier=${carrier}` : ''}`}
+      href={href ?? `${detailPath}${carrier ? `&carrier=${carrier}` : ''}`}
       className="surface-card group flex min-h-[184px] min-w-0 flex-col p-4 transition-colors hover:border-brand/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:p-5"
     >
       <div className="flex items-center gap-3">

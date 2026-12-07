@@ -6,6 +6,7 @@ import { TbBookmark, TbGift, TbHome, TbMap, TbUser } from 'react-icons/tb';
 import type { RootState } from '@/store';
 import { getLoginHref } from '@/features/loginPage/utils/returnTo.mjs';
 import { useClientReady } from '@/hooks/useClientReady';
+import { useLoginConfirmation } from '@/hooks/useLoginConfirmation';
 
 const tabs = [
   { to: '/', label: '홈', icon: TbHome, match: (path: string) => path === '/' },
@@ -37,6 +38,7 @@ const MobileAppTabBar = () => {
     (state: RootState) =>
       isClientReady && state._persist.rehydrated && state.auth.isLoggedIn
   );
+  const { requestLogin, dialog } = useLoginConfirmation();
 
   return (
     <nav
@@ -57,14 +59,14 @@ const MobileAppTabBar = () => {
           return (
             <NavLink
               key={tab.to}
-              to={
-                tab.to === '/mypage/favorites' && !isAuthenticated
-                  ? `${getLoginHref(tab.to)}&notice=login-required`
-                  : tab.to
-              }
-              prefetch={tab.to === '/mypage/favorites' && !isAuthenticated ? true : undefined}
+              to={tab.to === '/mypage/favorites' && !isAuthenticated ? getLoginHref(tab.to) : tab.to}
               aria-label={`${tab.label} 탭으로 이동`}
               aria-current={selected ? 'page' : undefined}
+              onClick={(event) => {
+                if (tab.to !== '/mypage/favorites' || isAuthenticated) return;
+                event.preventDefault();
+                requestLogin(`${getLoginHref(tab.to)}&notice=login-required`);
+              }}
               className={`relative flex min-h-12 min-w-0 flex-1 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                 selected ? 'bg-softMint text-accentStrong' : 'text-warmMuted'
               }`}
@@ -82,6 +84,7 @@ const MobileAppTabBar = () => {
           );
         })}
       </div>
+      {dialog}
     </nav>
   );
 };

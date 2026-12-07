@@ -20,10 +20,7 @@ const loadMiddleware = () => {
   const localRequire = (name) => {
     if (name === 'next/server') return { NextResponse: nextResponse };
     if (name === '@/config/membershipPages') return { CARRIER_PAGE_CONFIGS: [] };
-    if (name === '@/utils/partnerSeo') return {
-      createPartnerSlug: (name) => name.normalize('NFKC').trim().toLocaleLowerCase('ko-KR')
-        .replace(/[^\p{Letter}\p{Number}]+/gu, '-').replace(/^-+|-+$/g, '') || 'partner',
-    };
+    if (name === '@/utils/membership') return { isCarrierCode: (value) => ['SKT', 'KT', 'LGU'].includes(value) };
     return require(name);
   };
   const loaded = { exports: {} };
@@ -36,29 +33,18 @@ const createRequest = (path) => {
   return { nextUrl: Object.assign(url, { clone: () => new URL(url) }) };
 };
 
-test('VIP-only partner resolves without a category filter and canonical redirect keeps query', async () => {
+test('기존 제휴처 링크가 이름과 관계없이 같은 공개 패널로 연결된다', async () => {
   const middleware = loadMiddleware();
-  const originalFetch = globalThis.fetch;
-  const requestedUrls = [];
-  globalThis.fetch = async (input) => {
-    requestedUrls.push(new URL(String(input)));
-    return { status: 200, ok: true, json: async () => ({ data: { partnerName: '볼트업' } }) };
-  };
-
-  try {
-    const valid = await middleware(createRequest('/benefits/partners/483/볼트업'));
-    assert.equal(valid.type, 'next');
-    assert.equal(requestedUrls[0].searchParams.has('mainCategory'), false);
-
-    const redirected = await middleware(
-      createRequest('/benefits/partners/483/wrong?carrier=LGU&grade=VIP&membership=mine')
-    );
-    assert.equal(redirected.type, 'redirect');
-    assert.equal(redirected.status, 308);
-    assert.equal(decodeURIComponent(redirected.url.pathname), '/benefits/partners/483/볼트업');
-    assert.equal(redirected.url.search, '?carrier=LGU&grade=VIP&membership=mine');
-    assert.equal(requestedUrls[1].searchParams.has('mainCategory'), false);
-  } finally {
-    globalThis.fetch = originalFetch;
+  for (const path of ['/benefits/partners/483/볼트업', '/benefits/partners/0483/wrong', '/benefits/partners/483']) {
+    const result = await middleware(createRequest(path));
+    assert.equal(result.status, 308);
+    assert.equal(result.url.pathname + result.url.search, '/benefits?partner=483');
   }
+  const scoped = await middleware(createRequest('/benefits/partners/483/wrong?carrier=LGU&membership=mine'));
+  assert.equal(scoped.url.searchParams.get('partner'), '483');
+  assert.equal(scoped.url.searchParams.get('carrier'), 'LGU');
+  assert.equal(scoped.url.searchParams.get('membership'), 'mine');
+  assert.equal(scoped.url.hash, '');
+  const invalid = await middleware(createRequest('/benefits/partners/invalid/wrong'));
+  assert.equal(invalid.status, 404);
 });

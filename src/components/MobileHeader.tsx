@@ -10,6 +10,7 @@ import { useClientReady } from '../hooks/useClientReady';
 import { useLocation } from '@/lib/navigation';
 import { getLoginHref } from '../features/loginPage/utils/returnTo.mjs';
 import { useLogout } from '../hooks/useLogout';
+import { useLoginConfirmation } from '../hooks/useLoginConfirmation';
 interface MobileHeaderProps {
   title?: string;
   backgroundColor?: string; // Tailwind 클래스명 등
@@ -62,6 +63,7 @@ const MobileHeader = ({
   const isMain = pathname === '/';
   const currentPath = `${pathname}${search}${hash}`;
   const { handleLogout, isLoggingOut } = useLogout(() => setIsSidebarOpen(false));
+  const { requestLogin, dialog } = useLoginConfirmation();
 
   const handleMenuClick = () => {
     setIsSidebarOpen(true);
@@ -228,7 +230,20 @@ const MobileHeader = ({
                         ? 'bg-brandSoft text-accentStrong'
                         : 'text-ink hover:bg-warmCanvas hover:text-accentStrong'
                     }`}
-                    onClick={closeSidebar}
+                    onClick={(event) => {
+                      if (menu.path === '/mypage/favorites' && isAuthReady && !isLoggedIn) {
+                        event.preventDefault();
+                        requestLogin(
+                          `${getLoginHref(menu.path)}&notice=login-required`,
+                          (href) => {
+                            navigate(href);
+                            closeSidebar();
+                          }
+                        );
+                        return;
+                      }
+                      closeSidebar();
+                    }}
                   >
                     {menu.label}
                   </Link>
@@ -302,6 +317,7 @@ const MobileHeader = ({
           </ul>
         </nav>
       </div>
+      {dialog}
     </>
   );
 };
