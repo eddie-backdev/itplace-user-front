@@ -97,13 +97,480 @@ test('상단에 표시한 카드별 할인·적립만 조건에서 생략하고 
         const other = getPartnerTermRows({ ...benefit, tierBenefits: [unrepresented] }, 'SKT', previewReferenceData);
         assert.ok(other.some(row => !row.supplementary && row.value === unrepresented.context));
       }
-      const partial = getPartnerTermRows({
+      const partialSummary = getPartnerOfferRows({
         ...benefit, conditions: { ...benefit.conditions, offers: [{ ...offer, facts: offer.facts.slice(0, 1) }] },
       }, 'SKT', previewReferenceData);
-      assert.ok(partial.some(row => !row.supplementary && row.value === wording),
-        '원문에 함께 적힌 두 카드 중 한 카드의 금액만 표시됐으면 등급별 안내가 필요하다');
+      assert.ok(partialSummary.some((row) => row.kind === 'other' && row.value === wording),
+        '원문에 함께 적힌 카드 금액 중 하나만 구조화됐으면 전체 원문을 요약에 보존한다');
     }
   }
+});
+
+test('carrierBenefit displayRows는 선택 프로그램과 등급에 맞춰 원문을 우선하고 구형 응답은 기존 파서로 처리한다', () => {
+  const { getPartnerOfferRows } = load('src/screens/partnerOfferRows.ts');
+  const { normalizePartnerBenefitDetail } = load('src/features/allBenefitsPage/apis/partnerBenefitModel.ts');
+  const base = {
+    benefitId: 77,
+    benefitName: '제휴처 혜택',
+    sourceOptionLabel: '할인형',
+    conditions: { offerResolution: 'SCOPED', offers: [
+      { key: 'regular', title: '정기 혜택', gradeCodes: ['SKT_VIP'], allGrades: false, facts: [{ type: 'DISCOUNT_RATE', value: 10, unit: 'PERCENT', sourceText: '10% 할인' }] },
+      { key: 'campaign', title: '캠페인', gradeCodes: ['SKT_GOLD'], allGrades: false, facts: [{ type: 'DISCOUNT_RATE', value: 20, unit: 'PERCENT', sourceText: '20% 할인' }] },
+    ] },
+    tierBenefits: [],
+  };
+  const wireRows = [
+    { offerKey: 'campaign', gradeCodes: ['SKT_GOLD'], allGrades: false, text: '2만원 이상 결제 시 20% 할인' },
+    { offerKey: 'regular', gradeCodes: ['SKT_VIP'], allGrades: false, text: 'VIP 고객 10% 할인' },
+  ];
+  const decode = (displayRows) => normalizePartnerBenefitDetail({
+    partnerId: 1, partnerName: '제휴처', category: null, image: null, hasStores: false,
+    carrierGroups: [{ carrier: 'SKT', benefits: [{ ...base, displayRows }] }],
+  }).carrierGroups[0].benefits[0];
+
+  const decoded = decode(wireRows);
+  assert.deepEqual(getPartnerOfferRows(decoded, 'SKT', previewReferenceData, ['regular'], 'SKT_VIP').map(({ value, grades }) => ({ value, grades })), [
+    { value: 'VIP 고객 10% 할인', grades: ['VIP'] },
+  ]);
+  assert.deepEqual(getPartnerOfferRows(decoded, 'SKT', previewReferenceData, ['campaign'], 'SKT_VIP'), []);
+  assert.deepEqual(getPartnerOfferRows(decoded, 'SKT', previewReferenceData, ['campaign', 'regular']).map(({ value }) => value), [
+    '2만원 이상 결제 시 20% 할인', 'VIP 고객 10% 할인',
+  ]);
+  assert.deepEqual(getPartnerOfferRows(decoded, 'SKT', previewReferenceData, []).map(({ value }) => value), [
+    '2만원 이상 결제 시 20% 할인', 'VIP 고객 10% 할인',
+  ]);
+
+  const oldRows = getPartnerOfferRows({ ...base }, 'SKT', previewReferenceData).map(({ value }) => value);
+  for (const displayRows of [
+    undefined,
+    null,
+    [{ ...wireRows[0], text: 5 }],
+    [{ ...wireRows[0], text: ' ' }],
+    [{ ...wireRows[0], gradeCodes: [''] }],
+    [{ ...wireRows[0], gradeCodes: [], allGrades: false }],
+    [{ ...wireRows[0], gradeCodes: ['SKT_GOLD'], allGrades: true }],
+  ]) {
+    const legacy = decode(displayRows);
+    assert.deepEqual(getPartnerOfferRows(legacy, 'SKT', previewReferenceData).map(({ value }) => value), oldRows);
+  }
+});
+
+test('선택 프로그램의 혜택 행과 이용 조건은 지정된 offerKey로 제한한다', () => {
+  const { getPartnerOfferRows } = load('src/screens/partnerOfferRows.ts');
+  const { getPartnerTermRows } = load('src/screens/partnerTermRows.ts');
+  const benefit = {
+    benefitId: 503,
+    benefitName: '파리바게뜨 KT 멤버십',
+    usageType: 'UNKNOWN',
+    isFavorite: false,
+    favoriteCount: 0,
+    tierBenefits: [
+      { carrier: 'KT', grade: 'KT_VIP', context: 'VIP 10% 할인', isAll: false, offerKey: 'always' },
+      { carrier: 'KT', grade: 'KT_VIP', context: 'VIP 5,000원 할인', isAll: false, offerKey: 'monthly' },
+      { carrier: 'KT', grade: 'KT_VIP', context: 'VIP 5,000원 할인', isAll: false },
+    ],
+    conditions: {
+      offerResolution: 'SCOPED',
+      offers: [
+        { key: 'always', title: '상시', gradeCodes: ['KT_VIP'], allGrades: false, facts: [{ type: 'DISCOUNT_RATE', value: 10, unit: 'PERCENT', qualifier: 'EXACT', sourceText: 'VIP 10% 할인' }], limits: ['일 1회'] },
+        { key: 'monthly', title: '달달혜택', gradeCodes: ['KT_VIP'], allGrades: false, facts: [
+          { type: 'DISCOUNT_AMOUNT', value: 5000, unit: 'KRW', qualifier: 'EXACT', sourceText: 'VIP 5,000원 할인' },
+          { type: 'USAGE_LIMIT', value: 1, unit: 'COUNT', period: 'MONTH', qualifier: 'EXACT', sourceText: '월 1회' },
+        ], availability: ['2026.12.01~2026.12.31'] },
+      ],
+    },
+  };
+  const rows = getPartnerOfferRows(benefit, 'KT', previewReferenceData, ['monthly']);
+  const terms = getPartnerTermRows(benefit, 'KT', previewReferenceData, rows, ['monthly']);
+  assert.deepEqual(rows.filter((row) => row.kind !== 'other').map((row) => row.value), ['5,000원']);
+  assert.ok(terms.some((row) => row.label === '이용 기준' && row.value === '월 1회'));
+  assert.ok(terms.some((row) => row.label === '이용 기간' && row.value === '2026.12.01~2026.12.31'));
+  assert.ok(!terms.some((row) => row.value === '일 1회' || row.value === 'VIP 10% 할인'));
+  assert.ok(terms.some((row) => row.value === 'VIP 5,000원 할인'));
+});
+
+test('선택 프로그램의 원문 요약은 연결되지 않은 전체 등급 tier를 대신하지 않는다', () => {
+  const { getPartnerOfferRows } = load('src/screens/partnerOfferRows.ts');
+  const selected = {
+    key: 'choice', title: '스타벅스 초이스', gradeCodes: ['KT_VIP'], allGrades: false,
+    sourceText: '무료 음료 1잔 또는 4,000원 할인', facts: [],
+  };
+  const benefit = {
+    benefitId: 284, benefitName: '스타벅스', tierBenefits: [
+      { carrier: 'KT', grade: 'KT_VIP', context: 'VIP 상시 10% 할인', isAll: false },
+    ],
+    conditions: { offerResolution: 'SCOPED', offers: [selected] },
+  };
+  assert.deepEqual(
+    getPartnerOfferRows(benefit, 'KT', previewReferenceData, ['choice']).map(({ value }) => value),
+    ['무료 음료 1잔 또는 4,000원 할인'],
+  );
+});
+
+test('요약 행은 구조화 사실에서 빠진 원문 보상 조건을 보존하고 단순 카드 행은 유지한다', () => {
+  const { getPartnerOfferRows } = load('src/screens/partnerOfferRows.ts');
+  const summarize = (offer) => getPartnerOfferRows({
+    benefitId: 1, benefitName: '혜택', tierBenefits: [],
+    conditions: { offerResolution: 'SCOPED', offers: [offer] },
+  }, 'SKT', previewReferenceData, [offer.key]);
+  const cases = [
+    {
+      key: 'e-mart', title: 'VIP 금액권', gradeCodes: ['SKT_VIP'], allGrades: false,
+      sourceText: '3% 할인',
+      facts: [{ type: 'DISCOUNT_RATE', value: 3, unit: 'PERCENT', qualifier: 'EXACT', sourceText: 'VIP: 짝수월 7%, 홀수월 3% 할인' }],
+      expected: '짝수월 7%, 홀수월 3% 할인',
+    },
+    {
+      key: 'dalock', title: 'VIP 신규 계약', gradeCodes: ['SKT_VIP'], allGrades: false,
+      sourceText: '신규 계약 첫 달 무료, 이후 월 이용료 35% 할인',
+      facts: [{ type: 'DISCOUNT_RATE', value: 35, unit: 'PERCENT', qualifier: 'EXACT', sourceText: '월 이용료 35% 할인' }],
+      expected: '신규 계약 첫 달 무료, 이후 월 이용료 35% 할인',
+    },
+    {
+      key: 'starbucks', title: '초이스', gradeCodes: ['KT_VIP'], allGrades: false,
+      sourceText: '무료 음료 1잔 또는 4,000원 할인',
+      facts: [{ type: 'DISCOUNT_AMOUNT', value: 4000, unit: 'KRW', qualifier: 'EXACT', sourceText: '4,000원 할인' }],
+      expected: '무료 음료 1잔 또는 4,000원 할인',
+    },
+    {
+      key: 'roulette', title: 'LTE 응모', gradeCodes: [], allGrades: true,
+      sourceText: 'LTE 회선 대상 응모 시 100MB~1GB 데이터 추첨 제공 (당첨 확률 100%)',
+      facts: [{ type: 'DISCOUNT_RATE', value: 100, unit: 'PERCENT', qualifier: 'EXACT', sourceText: '당첨 확률 100%' }],
+      expected: 'LTE 회선 대상 응모 시 100MB~1GB 데이터 추첨 제공 (당첨 확률 100%)',
+    },
+  ];
+  for (const offer of cases) {
+    assert.deepEqual(summarize(offer).map(({ value }) => value), [offer.expected], offer.key);
+  }
+
+  const paris = summarize({
+    key: 'paris-basic', title: '기본 할인', gradeCodes: ['KT_VIP'], allGrades: false,
+    sourceText: '1,000원당 100원 할인(모바일카드)',
+    facts: [{ type: 'DISCOUNT_AMOUNT', value: 100, unit: 'KRW', basisAmount: 1000, basisUnit: 'KRW', qualifier: 'EXACT', sourceText: '1,000원당 100원 할인(모바일카드)' }],
+  });
+  assert.deepEqual(paris.map(({ value, detailNote, kind }) => [value, detailNote, kind]), [
+    ['100원', '모바일카드', 'discount'],
+  ]);
+
+  const mixed = getPartnerOfferRows({
+    benefitId: 2, benefitName: '제휴처', tierBenefits: [],
+    conditions: { offerResolution: 'SCOPED', offers: [
+      cases[0],
+      { key: 'paris', title: '기본 할인', gradeCodes: ['KT_VIP'], allGrades: false,
+        sourceText: '1,000원당 100원 할인(모바일카드)',
+        facts: [{ type: 'DISCOUNT_AMOUNT', value: 100, unit: 'KRW', basisAmount: 1000, basisUnit: 'KRW', qualifier: 'EXACT', sourceText: '1,000원당 100원 할인(모바일카드)' }] },
+    ] },
+  }, 'KT', previewReferenceData, ['e-mart', 'paris']);
+  assert.ok(mixed.some(({ value, kind }) => value === cases[0].expected && kind === 'other'));
+  assert.ok(mixed.some(({ value, detailNote, kind }) => value === '100원' && detailNote === '모바일카드' && kind === 'discount'));
+});
+
+test('source-only rows keep grade scope, merge identical clauses, and stay within the selected program', () => {
+  const { getPartnerOfferRows } = load('src/screens/partnerOfferRows.ts');
+  const starbucks = {
+    benefitId: 507, benefitName: '스타벅스', tierBenefits: [],
+    conditions: { offerResolution: 'SCOPED', offers: [
+      { key: 'vvip-choice', title: 'V/VIP 초이스혜택 — VVIP', gradeCodes: ['KT_VVIP'], allGrades: false,
+        sourceText: '- 혜택: 아메리카노 Short 무료 또는 4,000원 할인',
+        facts: [{ type: 'DISCOUNT_AMOUNT', value: 4000, unit: 'KRW', qualifier: 'EXACT', sourceText: '- 혜택: 아메리카노 Short 무료 또는 4,000원 할인' }] },
+      { key: 'vip-choice', title: 'V/VIP 초이스혜택 — VIP', gradeCodes: ['KT_VIP'], allGrades: false,
+        sourceText: '- 혜택: 아메리카노 Short 무료 또는 4,000원 할인',
+        facts: [{ type: 'DISCOUNT_AMOUNT', value: 4000, unit: 'KRW', qualifier: 'EXACT', sourceText: '- 혜택: 아메리카노 Short 무료 또는 4,000원 할인' }] },
+    ] },
+  };
+  const choiceRows = getPartnerOfferRows(starbucks, 'KT', previewReferenceData, ['vvip-choice', 'vip-choice']);
+  assert.deepEqual(choiceRows.map(({ label, value, grades }) => [label, value, grades]), [[
+    'V/VIP 초이스혜택', '아메리카노 Short 무료 또는 4,000원 할인', ['VVIP', 'VIP'],
+  ]]);
+
+  const genie = {
+    benefitId: 553, benefitName: '지니', sourceBenefitName: '지니 (genie) 멤버십 혜택', tierBenefits: [],
+    conditions: { offerResolution: 'SCOPED', offers: [
+      { key: 'discount', title: '▶대상: KT멤버십 전등급', gradeCodes: [], allGrades: true,
+        sourceText: '6개월 30% 할인',
+        facts: [{ type: 'DISCOUNT_RATE', value: 30, unit: 'PERCENT', qualifier: 'EXACT', sourceText: '6개월 30% 할인' }] },
+      { key: 'playlist', title: '▶대상: KT멤버십 전등급', gradeCodes: [], allGrades: true,
+        sourceText: 'KT 멤버십 앱에서 지정 플레이리스트의 음악을 무제한 감상', facts: [] },
+      { key: 'points', title: '할인형 — 포인트 사용', gradeCodes: ['KT_VIP'], allGrades: false,
+        sourceText: 'VIP: 포인트 사용가능 (100%, 10P 단위)', facts: [] },
+    ] },
+  };
+  const selectedPlaylist = getPartnerOfferRows(genie, 'KT', previewReferenceData, ['playlist']);
+  assert.deepEqual(selectedPlaylist.map(({ label, value, grades }) => [label, value, grades]), [[
+    '지니 (genie) 멤버십 혜택', 'KT 멤버십 앱에서 지정 플레이리스트의 음악을 무제한 감상', ['전체 등급'],
+  ]]);
+  const allRows = getPartnerOfferRows(genie, 'KT', previewReferenceData, ['discount', 'playlist', 'points']);
+  assert.ok(allRows.some(({ label, value }) => label === '포인트 사용' && value === '포인트 사용가능 (100%, 10P 단위)'));
+  assert.ok(allRows.some(({ value }) => value === 'KT 멤버십 앱에서 지정 플레이리스트의 음악을 무제한 감상'));
+  assert.ok(!allRows.some(({ value }) => value === '월 1회'), 'usage-only text must not replace a benefit clause');
+});
+
+test('explicit Genie programs keep their own reward evidence and ignore the next source heading', () => {
+  const { getPartnerOfferRows } = load('src/screens/partnerOfferRows.ts');
+  const { getPartnerTermRows } = load('src/screens/partnerTermRows.ts');
+  const offers = [
+    {
+      key: 'point-type', title: '알뜰음악감상 포인트형', gradeCodes: [], allGrades: true,
+      sourceText: '기본요금 월 100원＋곡 당 10원 (곡 당 5원씩 무제한 할인)\n33.3% 할인\n<지니뮤직 인앱서비스>',
+      facts: [{ type: 'DISCOUNT_RATE', value: 33.3, unit: 'PERCENT', qualifier: 'EXACT', sourceText: '33.3% 할인' }],
+    },
+    {
+      key: 'genie-membership', title: '지니 (genie) KT 멤버십', gradeCodes: [], allGrades: true,
+      sourceText: '상품: 지니 이용권\n자동결제 이용 시, 6개월 30% 할인\n<지니뮤직 인앱서비스>',
+      facts: [{ type: 'DISCOUNT_RATE', value: 30, unit: 'PERCENT', qualifier: 'EXACT', sourceText: '자동결제 이용 시, 6개월 30% 할인' }],
+    },
+    {
+      key: 'in-app', title: '지니뮤직 인앱서비스', gradeCodes: [], allGrades: true,
+      sourceText: 'KT멤버십 앱에서 지정 플레이리스트의 음악을 무제한 감상', facts: [],
+    },
+  ];
+  const evidence = [
+    '기본요금 월 100원＋곡 당 10원 (곡 당 5원씩 무제한 할인)',
+    '자동결제 이용 시, 6개월 30% 할인',
+    'KT멤버십 앱에서 지정 플레이리스트의 음악을 무제한 감상',
+  ];
+  const benefit = {
+    benefitId: 553, benefitName: '지니 (genie) 멤버십 혜택', tierBenefits: offers.map((offer, index) => ({
+      carrier: 'KT', grade: 'KT_GENERAL', context: evidence[index], isAll: true, offerKey: offer.key,
+    })),
+    conditions: { offerResolution: 'SCOPED', offers },
+  };
+
+  for (const [offer, expectedReward, expectedEvidence, expectedRewardContext] of [
+    [offers[0], '33.3%', evidence[0], evidence[0]],
+    [offers[1], '30%', evidence[1], '자동결제 이용 시, 6개월'],
+    [offers[2], '지정 플레이리스트의 음악을 무제한 감상', evidence[2], ''],
+  ]) {
+    const rows = getPartnerOfferRows(benefit, 'KT', previewReferenceData, [offer.key]);
+    const terms = getPartnerTermRows(benefit, 'KT', previewReferenceData, rows, [offer.key]);
+    assert.ok(rows.some(({ value, detailNote }) =>
+      value.includes(expectedReward) && (!expectedRewardContext || detailNote.includes(expectedRewardContext))
+    ), offer.key);
+    assert.ok(terms.some(({ label, value }) => label === '혜택 안내' && value === expectedEvidence), offer.key);
+    assert.ok(!rows.some(({ label }) => label === '지니뮤직 인앱서비스' && offer.key !== 'in-app'));
+    assert.ok(!terms.some(({ value }) => evidence.some((other) => other !== expectedEvidence && value === other)));
+  }
+});
+
+test('currency thresholds do not become unmatched reward amounts', () => {
+  const { getPartnerOfferRows } = load('src/screens/partnerOfferRows.ts');
+  const offer = {
+    key: 'threshold', title: '할인형', gradeCodes: ['SKT_VIP'], allGrades: false,
+    sourceText: '1,000원 이상 결제 시 10% 할인',
+    facts: [
+      { type: 'MIN_SPEND', value: 1000, unit: 'KRW', qualifier: 'MIN', sourceText: '1,000원 이상 결제' },
+      { type: 'DISCOUNT_RATE', value: 10, unit: 'PERCENT', qualifier: 'EXACT', sourceText: '10% 할인' },
+    ],
+  };
+  const rows = getPartnerOfferRows({ benefitId: 1, benefitName: '제휴처', tierBenefits: [], conditions: { offers: [offer] } }, 'SKT', previewReferenceData, [offer.key]);
+  assert.deepEqual(rows.map(({ value, kind }) => [value, kind]), [['10%', 'discount']]);
+});
+
+test('data-draw source details replace the linked generic 100% discount tier', () => {
+  const { getPartnerOfferRows } = load('src/screens/partnerOfferRows.ts');
+  const { getPartnerTermRows } = load('src/screens/partnerTermRows.ts');
+  const offer = {
+    key: 'roulette', title: 'LTE데이터 룰렛', gradeCodes: [], allGrades: true,
+    sourceText: '전등급 : LTE데이터룰렛 100% 할인\n- 혜택: LTE데이터룰렛 금액 100% 할인\n- 데이터 용량별 당첨 확률은 상이하며, 100MB~1GB의 데이터 혜택 제공',
+    facts: [{ type: 'DISCOUNT_RATE', value: 100, unit: 'PERCENT', qualifier: 'EXACT', sourceText: '전등급 : LTE데이터룰렛 100% 할인' }],
+  };
+  const benefit = {
+    benefitId: 536, benefitName: 'LTE데이터 룰렛', sourceBenefitName: 'LTE데이터 룰렛',
+    tierBenefits: [{ carrier: 'KT', grade: 'KT_VIP', context: 'LTE데이터룰렛 100% 할인', isAll: true, offerKey: offer.key }],
+    conditions: { offerResolution: 'SCOPED', offers: [offer] },
+  };
+  const rows = getPartnerOfferRows(benefit, 'KT', previewReferenceData, [offer.key]);
+  const terms = getPartnerTermRows(benefit, 'KT', previewReferenceData, rows, [offer.key]);
+  assert.ok(rows.some(({ value }) => /100MB~1GB.*데이터 혜택 제공/u.test(value)));
+  assert.ok(!terms.some(({ value }) => /100% 할인/u.test(value)));
+});
+
+test('LGU CGV annual usage facts keep the free-ticket and 1+1 counts attached to their labels', () => {
+  const { getPartnerOfferRows } = load('src/screens/partnerOfferRows.ts');
+  const { getPartnerTermRows } = load('src/screens/partnerTermRows.ts');
+  const sourceText = '예매 무료 연 3회, 1+1 연 9회';
+  const offer = {
+    key: 'cgv-vipkok', title: 'CGV VIP콕', gradeCodes: ['VVIP', 'VIP'], allGrades: false,
+    facts: [3, 9].map((value) => ({
+      type: 'USAGE_LIMIT', value, unit: 'COUNT', period: 'YEAR', qualifier: 'EXACT', sourceText,
+    })),
+    limits: [sourceText, 'VIP콕 통합 월 1회', '(무료 연간 최대 3회, 1+1 연간 최대 9회)'],
+  };
+  const benefit = {
+    benefitId: 922, benefitName: 'CGV VIP콕', usageType: 'ONLINE', isFavorite: false,
+    favoriteCount: 0, tierBenefits: [],
+    conditions: { offerResolution: 'PARTIAL', offers: [offer] },
+  };
+  const rows = getPartnerOfferRows(benefit, 'LGU', previewReferenceData, [offer.key]);
+  const terms = getPartnerTermRows(benefit, 'LGU', previewReferenceData, rows, [offer.key]);
+  assert.deepEqual(rows.map(({ label, value }) => [label, value]), [
+    ['예매 무료', '연 3회'], ['1+1 예매', '연 9회'],
+  ]);
+  assert.ok(terms.some((row) => row.label === '이용 기준' && row.value.includes('VIP콕 통합 월 1회')));
+  assert.ok(!terms.some((row) => /연 3회|연 9회/.test(row.value)), 'annual counts are already bound to their visible reward rows');
+});
+
+test('scoped source prose is a safe fallback when structured facts are absent', () => {
+  const { getPartnerOfferRows } = load('src/screens/partnerOfferRows.ts');
+  const selected = {
+    key: 'program', title: 'VIP PICK', gradeCodes: ['SKT_VIP'], allGrades: false,
+    sourceText: '땡겨요 앱 배달·포장 주문 시 11,000원 할인', facts: [], limits: [], usage: [],
+  };
+  const other = {
+    key: 'other', title: '일반 혜택', gradeCodes: ['SKT_VIP'], allGrades: false,
+    sourceText: '매장 결제 시 10% 할인', facts: [], limits: [], usage: [],
+  };
+  const benefit = {
+    benefitId: 977, benefitName: 'VIP PICK', membershipOptionType: 'UNKNOWN',
+    usageType: 'BOTH', tierBenefits: [], conditions: { offerResolution: 'SINGLE', offers: [selected, other] },
+  };
+  const rows = getPartnerOfferRows(benefit, 'SKT', previewReferenceData, ['program']);
+  assert.deepEqual(rows.map(({ value }) => value), ['땡겨요 앱 배달·포장 주문 시 11,000원 할인']);
+});
+
+test('same-offer maximum discount is attached to its percentage reward', () => {
+  const { getPartnerOfferRows } = load('src/screens/partnerOfferRows.ts');
+  const offer = {
+    key: 't-day', title: 'T day', gradeCodes: ['SKT_VIP'], allGrades: false,
+    facts: [
+      { type: 'DISCOUNT_RATE', value: 40, unit: 'PERCENT', qualifier: 'EXACT', sourceText: '파리바게뜨 40% 할인(최대 8,000원 할인)' },
+      { type: 'DISCOUNT_AMOUNT', value: 8000, unit: 'KRW', qualifier: 'MAX', sourceText: '파리바게뜨 40% 할인(최대 8,000원 할인)' },
+    ],
+  };
+  const benefit = { benefitId: 978, benefitName: 'T day', tierBenefits: [], conditions: { offers: [offer] } };
+  const rows = getPartnerOfferRows(benefit, 'SKT', previewReferenceData, ['t-day']);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].value, '40%');
+  assert.match(rows[0].detailNote, /최대 8,000원 할인/);
+  assert.ok(rows[0].sourceFacts.includes(offer.facts[1]));
+});
+
+test('coupon eligibility amounts do not become separate rewards on an unrelated offer', () => {
+  const { getPartnerOfferRows } = load('src/screens/partnerOfferRows.ts');
+  const eligibility = '1만원 할인 쿠폰은 핏펫 결제 이력이 없는 고객님만 사용 가능';
+  const benefit = {
+    benefitId: 568, benefitName: '핏펫 멤버십 혜택', tierBenefits: [],
+    conditions: { offerResolution: 'PARTIAL', offers: [
+      { key: 'basic', title: '기본 할인', gradeCodes: [], allGrades: true, facts: [
+        { type: 'DISCOUNT_AMOUNT', value: 7000, unit: 'KRW', qualifier: 'EXACT', sourceText: '7천원 할인 쿠폰(4만원 이상 구매 시)' },
+        { type: 'DISCOUNT_AMOUNT', value: 10000, unit: 'KRW', qualifier: 'EXACT', sourceText: eligibility },
+      ] },
+      { key: 'first-purchase', title: '신규 회원 전용', gradeCodes: [], allGrades: true, facts: [
+        { type: 'DISCOUNT_AMOUNT', value: 10000, unit: 'KRW', qualifier: 'EXACT', sourceText: '1만원 할인 쿠폰(4만원 이상 구매 시)' },
+        { type: 'DISCOUNT_AMOUNT', value: 10000, unit: 'KRW', qualifier: 'EXACT', sourceText: eligibility },
+      ] },
+    ] },
+  };
+  const rows = getPartnerOfferRows(benefit, 'KT', previewReferenceData);
+  assert.deepEqual(rows.filter(({ kind }) => kind === 'discount').map(({ value }) => value), ['7,000원', '10,000원']);
+});
+
+test('grade-scoped source reward takes precedence over unrelated disability fact', () => {
+  const { getPartnerOfferRows } = load('src/screens/partnerOfferRows.ts');
+  const summarize = (carrier, offer) => getPartnerOfferRows({
+    benefitId: 1, benefitName: '혜택', tierBenefits: [],
+    conditions: { offerResolution: 'PARTIAL', offers: [offer] },
+  }, carrier, previewReferenceData, [offer.key]);
+  const robotland = summarize('SKT', {
+    key: 'discount', title: '할인형', gradeCodes: ['SKT_VIP', 'SKT_GOLD', 'SKT_SILVER'],
+    sourceText: 'VIP/GOLD/SILVER: 종일권 본인 40% 할인+동반 3인 30% 할인\n장애인 및 국가유공자는 50% 할인이 적용됩니다.',
+    facts: [{ type: 'DISCOUNT_RATE', value: 50, unit: 'PERCENT', qualifier: 'EXACT', sourceText: '장애인 및 국가유공자는 50% 할인이 적용됩니다.' }],
+  });
+  assert.deepEqual(robotland.map(({ value }) => value), ['종일권 본인 40% 할인+동반 3인 30% 할인']);
+
+});
+
+test('unscoped SKT accrual prose does not become a discounted benefit row', () => {
+  const { getPartnerOfferRows } = load('src/screens/partnerOfferRows.ts');
+  const rows = getPartnerOfferRows({
+    benefitId: 2, benefitName: '적립형 혜택', membershipOptionType: 'POINT_ACCRUAL', tierBenefits: [],
+    conditions: { offerResolution: 'PARTIAL', offers: [{ key: 'generic', title: '혜택', gradeCodes: [], allGrades: false,
+      sourceText: '혜택: 10% 할인', facts: [] }] },
+  }, 'SKT', previewReferenceData, ['generic']);
+  assert.equal(rows.some(({ value }) => /10% 할인/u.test(value)), false);
+});
+
+test('CGV VIP PICK special-event source context stays attached without generic reward amounts', () => {
+  const { getPartnerOfferRows } = load('src/screens/partnerOfferRows.ts');
+  const context = '(VIP PICK 횟수 미차감) IMAX, 4DX, SCREENX (2D 한정) 할인가 예매 IMAX 최대 3,000원 할인, 4DX 최대 4,000원 할인, SCREENX 최대 5,000원 할인(주말/평일 구분없이 연 12회(월 1~12회)이용 가능)';
+  const benefit = {
+    benefitId: 1009, benefitName: 'CGV 무비에서 특별관 혜택가로 예매', sourceOptionLabel: 'PLUS',
+    usageType: 'ONLINE', tierBenefits: [{ carrier: 'SKT', grade: 'SKT_VIP', context, isAll: false, offerKey: 'SKT_VIP' }],
+    conditions: { offerResolution: 'SINGLE', offers: [{ key: 'SKT_VIP', title: '무비에서 CGV 특별관 혜택가로 예매', facts: [] }] },
+  };
+  const rows = getPartnerOfferRows(benefit, 'SKT', previewReferenceData);
+  assert.deepEqual(rows.map(({ value }) => value), [context]);
+  assert.equal(rows.some(({ value }) => /^\d[\d,]*원$/.test(value)), false);
+});
+
+test('program window dates use Asia/Seoul and treat endsAt as exclusive', () => {
+  const { getProgramWindowTermRow } = load('src/screens/partnerTermRows.ts');
+  const conditions = {
+    programWindow: { startsAt: '2026-12-13T15:00:00Z', endsAt: '2026-12-18T15:00:00Z' },
+  };
+  assert.deepEqual(getProgramWindowTermRow(conditions, '행사 기간'), {
+    label: '행사 기간', value: '2026년 12월 14일–18일', scope: '',
+  });
+  assert.deepEqual(getProgramWindowTermRow(conditions, '프로그램 안내 기간'), {
+    label: '프로그램 안내 기간', value: '2026년 12월 14일–18일', scope: '',
+  });
+  assert.equal(getProgramWindowTermRow({ programWindow: { startsAt: 'broken', endsAt: '2026-12-01' } }, '행사 기간'), null);
+});
+
+test('duplicate benefit notice is omitted while rows with extra conditions remain', () => {
+  const { omitDuplicateBenefitNotice } = load('src/screens/partnerTermRows.ts');
+  const rows = [
+    { label: '혜택 안내', value: '땡겨요 앱으로 파리바게뜨 배달/포장 주문 시 11,000원 할인', scope: '' },
+    { label: '혜택 안내', value: 'CGV 1+1 예매는 유료 티켓 결제 시 적용', scope: 'VIP' },
+    { label: '이용 한도', value: '월 1회', scope: '' },
+  ];
+  assert.deepEqual(
+    omitDuplicateBenefitNotice(rows, '땡겨요 앱으로 파리바게뜨 배달/포장 주문 시 11,000원 할인'),
+    rows.slice(1),
+  );
+});
+
+test('whole campaign records own the picker while scoped evergreen offers become deduplicated guidance', () => {
+  const { partitionCarrierBenefitProgramItems, deduplicateProgramSourceOffers, getVipPickOptionPresentation } = load(
+    'src/features/allBenefitsPage/apis/partnerBenefitModel.ts'
+  );
+  const program = {
+    code: 'SKT_VIP_PICK', label: 'VIP PICK', status: 'ACTIVE', items: [
+      { benefitId: 882, offerKeys: ['vip-pick-note'] },
+      { benefitId: 883, offerKeys: ['vip-pick-note'] },
+      { benefitId: 996, offerKeys: [] },
+      { benefitId: 1009, offerKeys: [] },
+    ],
+  };
+  const partition = partitionCarrierBenefitProgramItems(program);
+  assert.deepEqual(partition.benefitItems.map(({ benefitId }) => benefitId), [996, 1009]);
+  assert.deepEqual(partition.guidanceItems.map(({ benefitId }) => benefitId), [882, 883]);
+
+  const note = { key: 'vip-pick-note', sourceText: 'T 멤버십 VIP PICK 공통 안내' };
+  assert.deepEqual(deduplicateProgramSourceOffers([note, { ...note, key: 'duplicate' }, {
+    key: 'without-source', sourceText: null,
+  }]), [note]);
+
+  const legacy = partitionCarrierBenefitProgramItems({
+    ...program, items: [{ benefitId: 882, offerKeys: ['vip-pick-note'] }],
+  });
+  assert.deepEqual(legacy, { benefitItems: program.items.slice(0, 1), guidanceItems: [] });
+
+  assert.deepEqual(getVipPickOptionPresentation('SKT_VIP_PICK', [
+    { sourceOptionLabel: 'PICK', sourceBenefitName: '영화 관람권 1장 무료 연 3회' },
+    { sourceOptionLabel: 'PLUS', sourceBenefitName: 'CGV 특별관 예매 할인' },
+  ]), { control: 'segments', labels: ['PICK', 'PLUS'] });
+  assert.deepEqual(getVipPickOptionPresentation('SKT_VIP_PICK', [
+    { sourceBenefitName: '영화 관람권 1장 무료 연 3회, 평일/주말 1+1 연 9회' },
+    { sourceBenefitName: 'CGV IMAX 특별관 최대 3,000원 할인' },
+  ]), {
+    control: 'select',
+    labels: ['영화 관람권 1장 무료 연 3회, 평일/주말 1+1 연 9회', 'CGV IMAX 특별관 최대 3,000원 할인'],
+  });
+  assert.equal(getVipPickOptionPresentation('SKT_BASIC', [
+    { sourceOptionLabel: '할인형', membershipOptionType: 'DISCOUNT' },
+    { sourceOptionLabel: '적립형', membershipOptionType: 'POINT_ACCRUAL' },
+  ]), null);
 });
 
 test('legacy repeated allGrades keeps shared source wording and the selected tier addition only', () => {
@@ -1001,4 +1468,49 @@ test('captured structured snapshot stays coherent against a richer undated legac
   assert.deepEqual(merged.conditions.offers.map(({ key }) => key), ['new']);
   assert.deepEqual(merged.conditions.exclusions, []);
   assert.deepEqual(merged.tierBenefits.map(({ context }) => context), ['최신 조건']);
+});
+
+test('등급별 결제 기준을 각 할인율과 한도에 맞춰 표시한다', () => {
+  const { getGradeThresholdRows } = load('src/screens/gradeThresholdRows.ts');
+  const facts = [
+    'VVIP 등급 : 7%할인(10만원 이상 결제 시)',
+    'VIP 이상 : 6%할인(5만원 이상 결제 시)',
+    '우수 이상 : 5%할인(2만원 이상 결제 시)',
+    'VVIP 등급 7% 할인(10만원 이상 결제 시, 최대 7만원 할인)',
+    'VIP 이상 6% 할인(5만원 이상 결제 시, 최대 3만원 할인)',
+    '우수 이상 5% 할인(2만원 이상 결제 시, 최대 1만원 할인)',
+  ].map(sourceText => ({ type: 'DISCOUNT_RATE', sourceText }));
+  assert.deepEqual(getGradeThresholdRows({ facts }), [
+    { grade: 'VVIP', reward: '7% 할인(10만원 이상 결제 시, 최대 7만원 할인)' },
+    { grade: 'VIP 이상', reward: '6% 할인(5만원 이상 결제 시, 최대 3만원 할인)' },
+    { grade: '우수 이상', reward: '5% 할인(2만원 이상 결제 시, 최대 1만원 할인)' },
+  ]);
+});
+
+test('공식 제휴처의 결제 예외와 등급별 기본 혜택을 구분한다', () => {
+  const { getPartnerOfferRows } = load('src/screens/partnerOfferRows.ts');
+  const context = '종일권 본인 40% 할인+동반 3인 30% 할인';
+  const benefit = {
+    benefitId: 395, sourceUrl: 'https://sktmembership.tworld.co.kr/mps/pc-bff/benefitbrand/detail.do?brandId=5802',
+    sourceOptionLabel: '할인형',
+    tierBenefits: [{ carrier: 'SKT', grade: 'SKT_GOLD', offerKey: 'regular', context }],
+    conditions: { offers: [{ key: 'regular', gradeCodes: ['SKT_GOLD'], title: '할인형', facts: [
+      { type: 'DISCOUNT_RATE', value: 50, sourceText: '국가유공자 증빙 시 50% 할인' },
+    ] }] },
+  };
+  const rows = getPartnerOfferRows(benefit, 'SKT', previewReferenceData, ['regular']);
+  assert.deepEqual(rows.map(row => row.value), [context]);
+});
+
+test('KT의 한 혜택에 속하는 두 상품 가격을 모두 보존한다', () => {
+  const { getPartnerOfferRows } = load('src/screens/partnerOfferRows.ts');
+  const rail = 'KTX결합상품 최대 18% 할인';
+  const van = '인천공항 프라이빗밴 99,000원 특가, 왕복편 10% 편도 추가 할인';
+  const benefit = {
+    benefitId: 626, sourceUrl: 'https://membership.kt.com/discount/partner/C23/140/PartnerDetail.do',
+    tierBenefits: [{ carrier: 'KT', grade: 'KT_GOLD', context: rail, offerKey: 'travel' }],
+    conditions: { offers: [{ key: 'travel', title: '교통', gradeCodes: ['KT_GOLD'],
+      sourceText: ['- 혜택:', '1. KTX', '- ' + rail, '2. 공항이동', '- ' + van, '[이용방법]', '- 결제할 때 쿠폰 사용'].join('\n') }] },
+  };
+  assert.deepEqual(getPartnerOfferRows(benefit, 'KT', previewReferenceData, ['travel']).map(row => row.value), [rail, van]);
 });

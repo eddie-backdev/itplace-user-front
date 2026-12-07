@@ -8,14 +8,18 @@ import {
   type TierBenefit,
 } from './partnerBenefitModel';
 export {
+  deduplicateProgramSourceOffers,
   getCarrierBenefitDisplayName,
   getMembershipOptionLabel,
   getSourceOptionLabel,
+  getVipPickOptionPresentation,
+  partitionCarrierBenefitProgramItems,
   normalizePartnerBenefitDetail,
 } from './partnerBenefitModel';
 export type {
   CarrierBenefitDetail,
   CarrierBenefitGroup,
+  CarrierBenefitProgram,
   PartnerBenefitDetailResponse,
   TierBenefit,
 } from './partnerBenefitModel';
@@ -116,6 +120,8 @@ export interface RemoveFavoritesRequest {
 // 혜택 상세 정보 타입
 export interface BenefitDetailResponse {
   benefitId: number;
+  partnerId: number;
+  active: boolean;
   benefitName: string;
   description: string;
   benefitLimit: string;

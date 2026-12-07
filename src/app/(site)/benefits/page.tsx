@@ -137,7 +137,6 @@ export default async function BenefitsPage({ searchParams }: BenefitsPageProps) 
       <>
         <JsonLd data={structuredData} />
         <AllBenefitsPage
-          key={listProps.routeKey}
           initialData={listProps.initialData}
           initialRequestKey={listProps.initialRequestKey}
           initialPartnerDetail={detail}
@@ -153,7 +152,7 @@ export default async function BenefitsPage({ searchParams }: BenefitsPageProps) 
   return (
     <>
       <JsonLd data={createPageStructuredData({ ...pageMetadata, path: canonicalPath, pageType: 'CollectionPage' })} />
-      <AllBenefitsPage key={listProps.routeKey} initialData={listProps.initialData} initialRequestKey={listProps.initialRequestKey} />
+      <AllBenefitsPage initialData={listProps.initialData} initialRequestKey={listProps.initialRequestKey} />
     </>
   );
 }
@@ -181,6 +180,5 @@ const getListProps = async (
   return {
     initialData,
     initialRequestKey: [keyword ?? '', carrier ?? '', category ?? '전체', page + 1, grade ?? ''].join('|'),
-    routeKey: `${keyword ?? ''}|${carrier ?? ''}|${grade ?? ''}|${category ?? ''}|${page}|${membershipOnly}`,
   };
 };

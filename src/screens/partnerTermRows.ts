@@ -10,10 +10,40 @@ import {
 import type { CarrierBenefitDetail, TierBenefit } from '@/features/allBenefitsPage/apis/partnerBenefitModel';
 import type { CarrierCode } from '@/utils/membership';
 import type { ReferenceData } from '@/utils/referenceData';
-import { getPartnerOfferRows, getPartnerTierRows, isCampaignOffer, type PartnerOfferRow } from './partnerOfferRows';
+import { getPartnerOfferRows, getPartnerTierRows, isCampaignOffer, isDataDrawOffer, type PartnerOfferRow } from './partnerOfferRows';
 import { getMembershipGradeLabel } from '@/utils/membership';
 
 export type PartnerTermRow = { label: string; value: string; scope: string; supplementary?: boolean };
+
+export function omitDuplicateBenefitNotice(rows: PartnerTermRow[], heading: string): PartnerTermRow[] {
+  const title = heading.trim();
+  return rows.filter((row) => !(row.label === '혜택 안내' && row.value.trim() === title));
+}
+
+export function getProgramWindowTermRow(
+  conditions: CarrierBenefitDetail['conditions'],
+  label: '행사 기간' | '프로그램 안내 기간'
+): PartnerTermRow | null {
+  const startsAt = Date.parse(conditions?.programWindow?.startsAt ?? '');
+  const endsAt = Date.parse(conditions?.programWindow?.endsAt ?? '') - 1;
+  if (!Number.isFinite(startsAt) || !Number.isFinite(endsAt) || endsAt < startsAt) return null;
+
+  const dateParts = (timestamp: number) => {
+    const parts = new Intl.DateTimeFormat('ko-KR', {
+      timeZone: 'Asia/Seoul', year: 'numeric', month: 'numeric', day: 'numeric',
+    }).formatToParts(timestamp);
+    return Object.fromEntries(parts.map(({ type, value }) => [type, Number(value)])) as Record<string, number>;
+  };
+  const start = dateParts(startsAt);
+  const end = dateParts(endsAt);
+  const startDate = `${start.year}년 ${start.month}월 ${start.day}일`;
+  const endDate = start.year === end.year && start.month === end.month
+    ? `${end.day}일`
+    : start.year === end.year
+      ? `${end.month}월 ${end.day}일`
+      : `${end.year}년 ${end.month}월 ${end.day}일`;
+  return { label, value: `${startDate}–${endDate}`, scope: '' };
+}
 
 const rewardTypes = new Set(['DISCOUNT_AMOUNT', 'DISCOUNT_RATE', 'REWARD_RATE', 'REWARD_POINTS']);
 const conditionTypes = new Set(['MIN_SPEND', 'USAGE_LIMIT', 'SPEND_CAP', 'DISCOUNT_CAP']);
@@ -56,9 +86,9 @@ const relevantFacts = (offer: BenefitOffer, types: Set<string>): BenefitFact[] =
   });
 };
 
-const getRequirementText = (offer: BenefitOffer) =>
+const getRequirementText = (offer: BenefitOffer, shown: Map<BenefitFact, PartnerOfferRow>) =>
   unique([
-    ...relevantFacts(offer, conditionTypes).map((fact) =>
+    ...relevantFacts(offer, conditionTypes).filter((fact) => !shown.has(fact)).map((fact) =>
       formatOfferFact(fact)
         .replace(/^최소 ([\d,]+원 이상 결제)$/, '$1')
         .replace(/([\d,]+)회\/일(?=\s|$)/, '1일 $1회')
@@ -123,7 +153,7 @@ function tierRewardIsShown(
 
 function rowsForOffer(offer: BenefitOffer, shown: Map<BenefitFact, PartnerOfferRow>): PartnerTermRow[] {
   const rows: PartnerTermRow[] = [];
-  const requirements = getRequirementText(offer);
+  const requirements = getRequirementText(offer, shown);
   if (requirements) {
     rows.push({
       label: '이용 기준',
@@ -181,15 +211,20 @@ export function getPartnerTermRows(
   benefit: CarrierBenefitDetail,
   carrier: CarrierCode,
   data: ReferenceData | null,
-  summaryRows = getPartnerOfferRows(benefit, carrier, data)
+  summaryRows = getPartnerOfferRows(benefit, carrier, data),
+  offerKeys?: string[]
 ): PartnerTermRow[] {
   const shown = new Map<BenefitFact, PartnerOfferRow>();
   for (const row of summaryRows) {
     for (const fact of row.sourceFacts) shown.set(fact, row);
   }
   const unresolved = benefit.conditions?.offerResolution === 'UNRESOLVED';
-  const offers = unresolved ? [] : getBenefitOffers(benefit.conditions);
+  const selectedOfferKeys = offerKeys?.length ? new Set(offerKeys) : null;
+  const offers = unresolved ? [] : getBenefitOffers(benefit.conditions).filter((offer) =>
+    !selectedOfferKeys || selectedOfferKeys.has(offer.key)
+  );
   const visible = offers.sort((a, b) => Number(isCampaignOffer(a)) - Number(isCampaignOffer(b)));
+  const dataDrawOfferKeys = new Set(visible.filter(isDataDrawOffer).map((offer) => offer.key));
   const programs = new Set(
     visible
       .filter((offer) => offer.facts?.some((fact) => rewardTypes.has(fact.type)))
@@ -228,9 +263,17 @@ export function getPartnerTermRows(
     });
   }
   for (const tier of getPartnerTierRows(benefit, carrier, data)) {
+    const tierSources = selectedOfferKeys
+      ? tier.tiers.filter((source) => source.offerKey
+        ? selectedOfferKeys.has(source.offerKey)
+        : tierRewardIsShown(source, offers, shown, data, tier.grades.includes('전체 등급') || tier.grades.includes('등급 범위 확인 필요')))
+      : tier.tiers;
+    if (!tierSources.length) continue;
+    if (/\d\s*%\s*할인/u.test(tier.context)
+      && tierSources.some((source) => source.offerKey && dataDrawOfferKeys.has(source.offerKey))) continue;
     const repeatedFallback = summaryRows.some((row) => row.kind === 'other'
       && row.value === tier.context && tier.grades.every((grade) => row.grades.includes(grade)));
-    const duplicated = repeatedFallback || tier.tiers.every((source) =>
+    const duplicated = repeatedFallback || tierSources.every((source) =>
       tierRewardIsShown(source, offers, shown, data, tier.grades.includes('전체 등급') || tier.grades.includes('등급 범위 확인 필요'))
     );
     rows.push({

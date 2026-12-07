@@ -44,11 +44,9 @@
     {
       "partnerId": 8,
       "partnerName": "다락",
-      "category": "생활/편의",
-      "image": "https://images.itplace.click/img/dalock.png",
+      "category": "푸드",
+      "image": null,
       "carriers": [
-        "SKT",
-        "KT",
         "LGU"
       ]
     },
@@ -69,6 +67,17 @@
       "carriers": [
         "SKT",
         "KT"
+      ]
+    },
+    {
+      "partnerId": 183,
+      "partnerName": "미니창고 다락",
+      "category": "생활/편의",
+      "image": "https://images.itplace.click/img/dalock.png",
+      "carriers": [
+        "SKT",
+        "KT",
+        "LGU"
       ]
     },
     {
@@ -1647,7 +1656,7 @@
     },
     {
       "partnerId": 278,
-      "partnerName": "어플레이즈",
+      "partnerName": "래디오비즈",
       "category": null,
       "image": "https://images.itplace.click/img/%EC%96%B4%ED%94%8C%EB%A0%88%EC%9D%B4%EC%A6%88.png",
       "carriers": [
@@ -1768,7 +1777,7 @@
     },
     {
       "partnerId": 92,
-      "partnerName": "티웨이항공",
+      "partnerName": "트리니티항공",
       "category": "여행/교통",
       "image": "https://images.itplace.click/img/tway.png",
       "carriers": [
