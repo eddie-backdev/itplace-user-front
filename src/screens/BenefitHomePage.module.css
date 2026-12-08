@@ -222,14 +222,21 @@
 .primaryOffer .saveButton {
   color: var(--itplace-color-on-brand, #fff);
 }
-.saveButton:hover,
 .saveButton[aria-pressed='true'] {
   color: var(--itplace-color-accent, #6154d9);
 }
-.primaryOffer .saveButton:hover,
 .primaryOffer .saveButton[aria-pressed='true'] {
   background: rgb(255 255 255 / 14%);
   color: var(--itplace-color-on-brand, #fff);
+}
+@media (hover: hover) and (pointer: fine) {
+  .saveButton:hover {
+    color: var(--itplace-color-accent, #6154d9);
+  }
+  .primaryOffer .saveButton:hover {
+    background: rgb(255 255 255 / 14%);
+    color: var(--itplace-color-on-brand, #fff);
+  }
 }
 .saveButton:disabled {
   cursor: wait;
@@ -686,10 +693,15 @@
 :global(html[data-theme='dark']) .primaryOffer .saveButton {
   color: var(--itplace-color-text-secondary);
 }
-:global(html[data-theme='dark']) .primaryOffer .saveButton:hover,
 :global(html[data-theme='dark']) .primaryOffer .saveButton[aria-pressed='true'] {
   background: var(--itplace-color-surface-raised);
   color: var(--itplace-color-accent);
+}
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-theme='dark']) .primaryOffer .saveButton:hover {
+    background: var(--itplace-color-surface-raised);
+    color: var(--itplace-color-accent);
+  }
 }
 
 @media (max-width: 767px) {
