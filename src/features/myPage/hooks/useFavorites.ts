@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { fetchFavoriteDetail, fetchFavorites, deleteFavorites } from '../apis/favorites';
 import { FavoriteDetail, FavoriteItem } from '../../../types/favorites';
+import { ensureCsrfToken } from '../../../apis/csrf';
 import { showToast } from '../../../utils/toast';
 import { useResponsive } from '../../../hooks/useResponsive';
 import { isGradeApplicableToProfile } from '../../../utils/membership';
@@ -33,11 +34,11 @@ export function useFavorites(
   const [keyword, setKeyword] = useState('');
   const [isEditing, setIsEditing] = useState(false);
   const [selectedItems, setSelectedItems] = useState<number[]>([]);
-  const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [pendingRemovalIds, setPendingRemovalIds] = useState<number[]>([]);
   const [loadError, setLoadError] = useState(false);
   const [membershipFilterError, setMembershipFilterError] = useState(false);
   const requestVersionRef = useRef(0);
+  const stagedIdsRef = useRef<number[]>([]);
   const { isMobile, isWide, isUltrawide } = useResponsive();
 
   // 페이지네이션
@@ -122,10 +123,54 @@ export function useFavorites(
 
   useEffect(() => {
     void loadFavorites();
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        setPendingRemovalIds([]);
+        void loadFavorites();
+      }
+    };
+    window.addEventListener('pageshow', restore);
     return () => {
       requestVersionRef.current += 1;
+      window.removeEventListener('pageshow', restore);
     };
   }, [loadFavorites]);
+
+  useEffect(() => {
+    // Start preparing the token before the user can close a tab with staged edits.
+    void ensureCsrfToken().catch(() => undefined);
+    const flush = (leavingDocument: boolean) => {
+      const ids = stagedIdsRef.current;
+      if (!ids.length) return;
+      stagedIdsRef.current = [];
+      void deleteFavorites(ids, leavingDocument).catch(() => {
+        showToast('관심 혜택 해제를 반영하지 못했어요. 목록에서 다시 확인해 주세요.', 'error');
+      });
+    };
+    const onPageHide = () => flush(true);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      window.removeEventListener('pagehide', onPageHide);
+      flush(false);
+    };
+  }, []);
+
+  const updateRemoval = useCallback((ids: number[], pending: boolean) => {
+    const next = new Set(stagedIdsRef.current);
+    for (const id of ids) {
+      if (pending) next.add(id);
+      else next.delete(id);
+    }
+    stagedIdsRef.current = [...next];
+    setPendingRemovalIds(stagedIdsRef.current);
+  }, []);
+
+  const setFavoriteRemoval = (id: number, pending: boolean) => updateRemoval([id], pending);
+  const stageSelectedRemovals = () => {
+    updateRemoval(selectedItems, true);
+    setSelectedItems([]);
+    setIsEditing(false);
+  };
 
   // ✅ 검색 필터링 (프론트에서)
   const searchedFavorites = useMemo(() => {
@@ -184,32 +229,6 @@ export function useFavorites(
     }
   }, [searchedFavorites, isMobile, itemsPerPage]);
 
-  // ✅ 단일 삭제
-  const handleRemoveFavorite = async (benefitId: number) => {
-    try {
-      await deleteFavorites([benefitId]);
-      showToast('삭제에 성공했습니다.', 'success');
-      await loadFavorites();
-    } catch (e) {
-      console.error('단일 즐겨찾기 삭제 실패', e);
-      showToast('삭제에 실패했습니다.', 'error');
-    }
-  };
-
-  // ✅ 다중 삭제
-  const handleDeleteSelected = async () => {
-    try {
-      await deleteFavorites(selectedItems);
-      showToast('삭제에 성공했습니다.', 'success');
-      setSelectedItems([]);
-      setIsEditing(false);
-      await loadFavorites();
-    } catch (e) {
-      console.error('다중 즐겨찾기 삭제 실패', e);
-      showToast('삭제에 실패했습니다.', 'error');
-    }
-  };
-
   return {
     loading,
     loadError,
@@ -228,13 +247,10 @@ export function useFavorites(
     setIsEditing,
     selectedItems,
     setSelectedItems,
-    pendingDeleteId,
-    setPendingDeleteId,
-    isDeleteModalOpen,
-    setIsDeleteModalOpen,
+    pendingRemovalIds,
+    setFavoriteRemoval,
+    stageSelectedRemovals,
     handlePageChange,
-    handleRemoveFavorite,
-    handleDeleteSelected,
     setSelectedId,
     reloadFavorites: loadFavorites,
     hasMembershipProfile,

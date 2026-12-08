@@ -6,17 +6,26 @@ import NoResult from '../../components/NoResult';
 import BenefitCardList from '../../features/myPage/components/Favorites/BenefitCardList';
 import EditControls from '../../features/myPage/components/Favorites/EditControls';
 import MyPageContentLayout from '../../features/myPage/layout/MyPageContentLayout';
-import FavoritesDeleteModal from '../../features/myPage/components/Favorites/FavoritesDeleteModal';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../store';
-import BenefitDetailTabs from '../../features/myPage/components/Favorites/BenefitDetailTabs';
 import { useResponsive } from '../../hooks/useResponsive';
-import DetailModal from '../../components/DetailModal';
-import { Link } from '@/lib/navigation';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import BenefitExplorerDetail from '@/features/allBenefitsPage/components/BenefitExplorerDetail';
+import { fetchFavoriteDetail } from '@/features/myPage/apis/favorites';
+import type { PartnerBenefitItem } from '@/features/allBenefitsPage/apis/allBenefitsApi';
+import explorerStyles from '@/features/allBenefitsPage/BenefitsExplorer.module.css';
+import { isCarrierCode } from '@/utils/membership';
 
 export default function MyFavoritesPage() {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [detailPartner, setDetailPartner] = useState<PartnerBenefitItem | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState(false);
+  const favoriteChangedRef = useRef(false);
+  const detailRequestRef = useRef(0);
+  const detailTriggerRef = useRef<HTMLElement | null>(null);
+  const favoritesDialogRef = useRef<HTMLDialogElement>(null);
+  const restoreSelectionRef = useRef<number | null>(null);
   const user = useSelector((state: RootState) => state.auth.user);
   const userCarrier = user?.carrier;
   const userGrade = user?.membershipGradeCode ?? user?.membershipGrade;
@@ -39,12 +48,9 @@ export default function MyFavoritesPage() {
     setIsEditing,
     selectedItems,
     setSelectedItems,
-    pendingDeleteId,
-    setPendingDeleteId,
-    isDeleteModalOpen,
-    setIsDeleteModalOpen,
-    handleRemoveFavorite,
-    handleDeleteSelected,
+    pendingRemovalIds,
+    setFavoriteRemoval,
+    stageSelectedRemovals,
     handlePageChange,
     itemsPerPage,
     currentPage,
@@ -55,21 +61,81 @@ export default function MyFavoritesPage() {
     selectedId === null
       ? undefined
       : allFavorites.find((favorite) => favorite.benefitId === selectedId);
+  const hasNoResults = keyword.trim() ? currentItems.length === 0 : allFavorites.length === 0;
+
+  const openFavoriteDetail = useCallback(async (benefitId: number, trigger: HTMLElement) => {
+    const requestId = ++detailRequestRef.current;
+    const favorite = allFavorites.find((item) => item.benefitId === benefitId);
+    detailTriggerRef.current = trigger;
+    setSelectedId(benefitId);
+    setDetailPartner(null);
+    setDetailError(false);
+    setDetailLoading(true);
+    setIsDetailOpen(true);
+    try {
+      const response = await fetchFavoriteDetail(benefitId);
+      if (detailRequestRef.current !== requestId) return;
+      const detail = response.data;
+      if (!detail.partnerId) {
+        setDetailError(true);
+        return;
+      }
+      setDetailPartner({
+        partnerId: detail.partnerId,
+        partnerName: detail.partnerName || favorite?.partnerName || detail.benefitName,
+        category: null,
+        image: detail.partnerImage || favorite?.partnerImage || null,
+        carriers: [],
+        previews: favorite?.previews,
+      });
+    } catch {
+      if (detailRequestRef.current === requestId) setDetailError(true);
+    } finally {
+      if (detailRequestRef.current === requestId) setDetailLoading(false);
+    }
+  }, [allFavorites, setSelectedId]);
+
+  useEffect(() => {
+    const dialog = favoritesDialogRef.current;
+    if (!dialog) return;
+    if (isDetailOpen && !dialog.open) dialog.showModal();
+    else if (!isDetailOpen && dialog.open) dialog.close();
+  }, [isDetailOpen]);
+
+  useEffect(() => {
+    const benefitId = restoreSelectionRef.current;
+    if (benefitId === null) return;
+    restoreSelectionRef.current = null;
+    if (allFavorites.some((favorite) => favorite.benefitId === benefitId)) setSelectedId(benefitId);
+  }, [allFavorites, setSelectedId]);
+
+  const closeFavoriteDetail = useCallback(async () => {
+    const openedBenefitId = selectedId;
+    detailRequestRef.current += 1;
+    setIsDetailOpen(false);
+    setDetailPartner(null);
+    if (favoriteChangedRef.current) {
+      favoriteChangedRef.current = false;
+      restoreSelectionRef.current = openedBenefitId;
+      await reloadFavorites();
+    }
+    requestAnimationFrame(() => detailTriggerRef.current?.focus());
+  }, [reloadFavorites, selectedId, setSelectedId]);
 
   return (
-    <div className="flex w-full min-w-0 flex-1 items-stretch gap-4 max-lg:flex-col max-md:px-4 max-md:pb-8 max-md:pt-4">
+    <div className="flex w-full min-w-0 flex-1 items-stretch gap-4 max-lg:flex-col max-md:pb-8 max-md:pt-4">
       <MyPageContentLayout
         main={
           <div className={`flex min-w-0 flex-1 flex-col ${isMobile && isEditing ? 'pb-20' : ''}`}>
-            <header className="mb-5">
+            <header className="mb-5 max-md:sr-only">
               <h1 className="text-title-4 font-bold tracking-tight text-ink max-md:text-title-5">
                 관심 혜택
               </h1>
-              <p className="mt-1.5 text-sm leading-6 text-warmMuted">
-                관심 혜택을 다시 찾고, 사용 기록까지 이어가세요.
-              </p>
             </header>
-            <div className="mb-5 rounded-xl border border-warmBorder bg-warmCanvas p-3 sm:p-4">
+            <section
+              aria-label="관심 혜택 검색 및 필터"
+              className="flex flex-col gap-3"
+            >
               <SearchBar
                 placeholder="브랜드 또는 혜택 검색"
                 value={keyword}
@@ -78,19 +144,19 @@ export default function MyFavoritesPage() {
                 backgroundColor="bg-warmSurface"
                 className="h-12 w-full"
               />
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <BenefitFilterToggle
                   value={benefitFilter}
                   onChange={setBenefitFilter}
                   width="w-full sm:w-[240px]"
                   heightClass="min-h-11"
-                  className="!mb-0 bg-warmSurface"
+                  className="!mb-0 !bg-warmCanvas"
                   fontSize="text-sm"
                   disabledMyMembership={!hasMembershipProfile}
                 />
-                <p className="text-sm text-warmMuted">{totalElements}개의 관심 혜택</p>
+
               </div>
-            </div>
+            </section>
             {benefitFilter === 'myMembership' &&
               membershipFilterError &&
               !loading &&
@@ -109,7 +175,8 @@ export default function MyFavoritesPage() {
                   </button>
                 </div>
               )}
-            {/* 편집/전체선택 컨트롤 */}
+            <div className="mt-3 flex min-h-11 items-center justify-between gap-2">
+              <p className="shrink-0 text-sm font-semibold text-ink">관심 혜택 <span className="text-accent">{totalElements}</span></p>
             {currentItems.length > 0 && (
               <EditControls
                 isEditing={isEditing}
@@ -119,29 +186,13 @@ export default function MyFavoritesPage() {
                 setSelectedItems={setSelectedItems}
               />
             )}
-            {/* 모달 */}
-            <FavoritesDeleteModal
-              isOpen={isDeleteModalOpen}
-              onClose={() => {
-                setIsDeleteModalOpen(false);
-                setPendingDeleteId(null);
-              }}
-              onConfirm={() => {
-                if (pendingDeleteId !== null) {
-                  handleRemoveFavorite(pendingDeleteId);
-                } else {
-                  handleDeleteSelected();
-                }
-                setIsDeleteModalOpen(false);
-                setPendingDeleteId(null);
-              }}
-            />
-            {/* 카드 리스트 */}
-            {/* 검색 결과가 없을 때는 "검색 결과 없음" 표시
-            검색어가 없고 목록도 없을 때는 "관심 혜택이 없음" 표시 */}
+            </div>
             {loading ? (
-              // 로딩 중
-              <div className="flex justify-center items-center min-h-[220px]">
+              <div
+                className="flex min-h-[220px] items-center justify-center"
+                role="status"
+                aria-label="관심 혜택 불러오는 중"
+              >
                 <LoadingSpinner />
               </div>
             ) : loadError ? (
@@ -156,8 +207,8 @@ export default function MyFavoritesPage() {
                   message2FontSize="max-xl:text-body-3"
                 />
               </div>
-            ) : keyword.trim() ? (
-              currentItems.length === 0 ? (
+            ) : hasNoResults ? (
+              keyword.trim() ? (
                 <div className="mt-8 rounded-2xl border border-warmBorder bg-warmSurface">
                   <NoResult
                     message1="검색 결과가 없어요."
@@ -167,66 +218,44 @@ export default function MyFavoritesPage() {
                   />
                 </div>
               ) : (
-                <BenefitCardList
-                  items={currentItems}
-                  userCarrier={userCarrier}
-                  userGrade={userGrade}
-                  selectedId={selectedId}
-                  setSelectedId={setSelectedId}
-                  onOpenDetails={() => setIsDetailOpen(true)}
-                  isEditing={isEditing}
-                  selectedItems={selectedItems}
-                  setSelectedItems={setSelectedItems}
-                  onRequestDelete={(id: number) => {
-                    setPendingDeleteId(id);
-                    setIsDeleteModalOpen(true);
-                  }}
-                />
+                <div className="mt-8 rounded-2xl border border-warmBorder bg-warmSurface">
+                  <NoResult
+                    message1={
+                      benefitFilter === 'myMembership'
+                        ? '내 멤버십에 맞는 관심 혜택이 없어요'
+                        : '관심 혜택이 아직 없어요.'
+                    }
+                    message2={
+                      benefitFilter === 'myMembership'
+                        ? hasMembershipProfile
+                          ? '전체 혜택으로 전환하거나 다른 혜택을 추가해 보세요.'
+                          : '회원 정보에서 통신사와 등급을 먼저 선택해 주세요.'
+                        : '마음에 드는 혜택을 추가해 보세요.'
+                    }
+                    buttonText="전체 혜택 보러가기"
+                    buttonRoute="/benefits"
+                    message1FontSize="max-xl:text-title-6"
+                    message2FontSize="max-xl:text-body-3"
+                  />
+                </div>
               )
-            ) : allFavorites.length === 0 ? (
-              <div className="mt-8 rounded-2xl border border-warmBorder bg-warmSurface">
-                <NoResult
-                  message1={
-                    benefitFilter === 'myMembership'
-                      ? '내 멤버십에 맞는 관심 혜택이 없어요'
-                      : '관심 혜택이 아직 없어요.'
-                  }
-                  message2={
-                    benefitFilter === 'myMembership'
-                      ? hasMembershipProfile
-                        ? '전체 혜택으로 전환하거나 다른 혜택을 추가해 보세요.'
-                        : '회원 정보에서 통신사와 등급을 먼저 선택해 주세요.'
-                      : '마음에 드는 혜택을 추가해 보세요.'
-                  }
-                  buttonText="전체 혜택 보러가기"
-                  buttonRoute="/benefits"
-                  message1FontSize="max-xl:text-title-6"
-                  message2FontSize="max-xl:text-body-3"
-                />
-              </div>
             ) : (
               <BenefitCardList
                 items={currentItems}
                 userCarrier={userCarrier}
                 userGrade={userGrade}
-                selectedId={selectedId}
                 setSelectedId={setSelectedId}
-                onOpenDetails={() => setIsDetailOpen(true)}
+                onOpenDetails={(id, trigger) => void openFavoriteDetail(id, trigger)}
                 isEditing={isEditing}
                 selectedItems={selectedItems}
                 setSelectedItems={setSelectedItems}
-                onRequestDelete={(id: number) => {
-                  setPendingDeleteId(id);
-                  setIsDeleteModalOpen(true);
-                }}
+                pendingRemovalIds={pendingRemovalIds}
+                onSetRemovalPending={setFavoriteRemoval}
               />
             )}
 
             {/* 페이지네이션 */}
-            {!(
-              (keyword.trim() && currentItems.length === 0) || // 검색 중이고 결과가 0
-              (!keyword.trim() && allFavorites.length === 0) // 검색 안 했는데 전체도 0
-            ) && (
+            {!hasNoResults && (
               <div className="relative mt-6 flex items-end justify-center max-md:mb-4">
                 <Pagination
                   currentPage={currentPage}
@@ -246,13 +275,11 @@ export default function MyFavoritesPage() {
                       편집 취소
                     </button>
                     <button
-                      onClick={() => {
-                        setPendingDeleteId(null);
-                        setIsDeleteModalOpen(true);
-                      }}
-                      className="inline-flex min-h-11 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brandStrong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 max-xl:text-body-5"
+                      onClick={stageSelectedRemovals}
+                      disabled={!selectedItems.length}
+                      className="disabled:opacity-45 inline-flex min-h-11 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brandStrong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 max-xl:text-body-5"
                     >
-                      삭제하기
+                      저장 해제
                     </button>
                   </div>
                 )}
@@ -278,49 +305,60 @@ export default function MyFavoritesPage() {
           >
             취소
           </button>
-          {/* 삭제 버튼: 선택된 항목에 따라 색상 변경 */}
           <button
-            onClick={() => {
-              // 선택된 항목이 있을 때만 삭제 모달 열기
-              if (selectedItems.length > 0) {
-                setPendingDeleteId(null);
-                setIsDeleteModalOpen(true);
-              }
-            }}
+            onClick={stageSelectedRemovals}
+            disabled={!selectedItems.length}
             className={`ml-3 min-h-11 flex-1 rounded-xl text-sm font-semibold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
               selectedItems.length > 0 ? 'bg-purple04' : 'bg-grey03 text-grey04'
             }`}
           >
-            삭제하기
+            저장 해제
           </button>
         </div>
       )}
 
-      <DetailModal
-        isOpen={isDetailOpen && selectedId !== null}
-        onClose={() => setIsDetailOpen(false)}
-        title="상세 혜택"
+      <dialog
+        ref={favoritesDialogRef}
+        className={explorerStyles.previewDialog}
+        aria-label={selectedFavorite ? `${selectedFavorite.partnerName} 혜택 상세` : '상세 혜택'}
+        onCancel={(event) => {
+          event.preventDefault();
+          void closeFavoriteDetail();
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) void closeFavoriteDetail();
+        }}
       >
-        {selectedId !== null && (
-          <div className="p-5 max-md:p-4">
-            <BenefitDetailTabs
-              benefitId={selectedId}
-              image={selectedFavorite?.partnerImage ?? ''}
-              name={selectedFavorite?.benefitName ?? ''}
-              userCarrier={userCarrier}
-              userGrade={userGrade}
-            />
-            {selectedFavorite ? (
-              <Link
-                to={`/mypage/activity?benefitId=${selectedFavorite.benefitId}`}
-                className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-accent px-4 text-sm font-semibold text-accentStrong transition-colors hover:bg-brandSoft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-              >
-                사용 기록 남기기
-              </Link>
-            ) : null}
+        {isDetailOpen ? detailLoading ? (
+          <div className="flex h-full flex-col items-center justify-center gap-3">
+            <div role="status" aria-label="혜택 상세 불러오는 중"><LoadingSpinner /></div>
+            <button type="button" onClick={() => void closeFavoriteDetail()} className="min-h-11 px-4 text-sm text-grey05">닫기</button>
           </div>
-        )}
-      </DetailModal>
+        ) : detailError || !detailPartner ? (
+          <div role="alert" className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+            <p className="font-semibold text-ink">혜택 상세를 불러오지 못했어요</p>
+            <button
+              type="button"
+              onClick={() => selectedId !== null && detailTriggerRef.current && void openFavoriteDetail(selectedId, detailTriggerRef.current)}
+              className="min-h-11 rounded-lg border border-warmBorder px-4 text-sm font-semibold text-accentStrong focus-visible:outline focus-visible:ring-2 focus-visible:ring-accent"
+            >다시 시도</button>
+            <button type="button" onClick={() => void closeFavoriteDetail()} className="min-h-11 px-4 text-sm text-grey05">닫기</button>
+          </div>
+        ) : (
+          <BenefitExplorerDetail
+            key={`${detailPartner.partnerId}|${selectedId ?? ''}`}
+            partner={detailPartner}
+            carrier={isCarrierCode(userCarrier) ? userCarrier : undefined}
+            grade={userGrade ?? undefined}
+            initialBenefitId={selectedId ?? undefined}
+            showUsageLink
+            onFavoriteChange={() => { favoriteChangedRef.current = true; }}
+            pendingRemovalIds={pendingRemovalIds}
+            onSetRemovalPending={setFavoriteRemoval}
+            onClose={() => void closeFavoriteDetail()}
+          />
+        ) : null}
+      </dialog>
     </div>
   );
 }

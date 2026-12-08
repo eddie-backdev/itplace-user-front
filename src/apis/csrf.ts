@@ -73,6 +73,10 @@ export const ensureCsrfToken = async () => {
   return csrfTokenPromise;
 };
 
+// pagehide cannot wait for a CSRF round trip; call this while the page is active.
+export const getCachedCsrfCredentials = () =>
+  csrfToken ? { headerName: csrfHeaderName, token: csrfToken } : null;
+
 export const attachCsrfHeader = async (config: InternalAxiosRequestConfig) => {
   if (!isUnsafeMethod(config.method) || config.url?.includes('/api/v1/auth/csrf')) {
     return config;

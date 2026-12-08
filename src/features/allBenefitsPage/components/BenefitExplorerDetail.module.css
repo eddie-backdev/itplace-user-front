@@ -438,8 +438,6 @@
 }
 
 @media (max-width: 640px) {
-  .panel { overscroll-behavior-y: none; }
-
   .closeButton {
     top: 8px;
     right: 8px;
