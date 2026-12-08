@@ -40,6 +40,7 @@ const removedLegacyFiles = [
   'src/layouts/MobileLayout.tsx',
   'src/layouts/DefaultLayout.tsx',
   'src/screens/ScrollToTopHandler.tsx',
+  'public/font/nanum-barun-gothic',
   'public/videos/hero-video.mp4',
   'public/videos/hero-rabbit.mp4',
 ];
@@ -120,14 +121,6 @@ test('App Router 전환 후 사용되지 않는 레거시 화면과 대용량 �
     if (await exists(path)) remaining.push(path);
   }
   assert.deepEqual(remaining, []);
-
-  for (const font of [
-    'public/font/nanum-barun-gothic/NanumBarunGothicLight.woff2',
-    'public/font/nanum-barun-gothic/NanumBarunGothic.woff2',
-    'public/font/nanum-barun-gothic/NanumBarunGothicBold.woff2',
-  ]) {
-    assert.equal(await exists(font), true, `${font} 파일이 필요합니다`);
-  }
 });
 
 test('인증과 외부 SDK의 클라이언트 초기화 경계가 보호되어 있다', async () => {

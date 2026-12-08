@@ -556,7 +556,7 @@ export default function AllBenefitsLayout({
   const ResultsHeading = previewPartner ? 'h2' : 'h1';
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-preview-open={previewPartner ? 'true' : undefined}>
       <div className={styles.mobileHeader}>
         <MobileHeader title="혜택찾기" />
       </div>
