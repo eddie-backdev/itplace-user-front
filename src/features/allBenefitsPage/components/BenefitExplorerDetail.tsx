@@ -674,7 +674,7 @@ export default function BenefitExplorerDetail({
             width={44} height={44} className={styles.headerLogo} fallbackClassName={styles.headerLogoFallback}
           />
           <div className={styles.headerText}>
-            <h1 id="benefit-explorer-heading">{activeDetail?.partnerName ?? partner.partnerName}</h1>
+            <h1 id="benefit-explorer-heading" tabIndex={-1}>{activeDetail?.partnerName ?? partner.partnerName}</h1>
             {(activeDetail?.category ?? partner.category) ? <p>{getCategoryLabel(activeDetail?.category ?? partner.category, referenceData)}</p> : null}
           </div>
         </div>
