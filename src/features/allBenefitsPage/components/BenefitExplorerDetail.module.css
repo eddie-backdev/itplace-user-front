@@ -422,11 +422,12 @@
 @media (max-width: 1279px) { .panel { padding: 20px; } }
 @media (max-width: 640px) {
   .panel { padding: 16px; }
-  .panelHeader { flex-wrap: wrap; }
+  .panelHeader { flex-wrap: wrap; row-gap: 12px; box-shadow: none; }
+  .panelHeader h1:focus { outline: none; }
   .headerIdentity { flex: 1 1 auto; }
   .carrierPicker { order: 3; flex-basis: 100%; justify-content: stretch; margin-left: 0; }
   .carrierButton { min-width: 0; flex: 1 1 0; justify-content: center; }
-  .carrierFixed { margin-left: 0; }
+  .carrierFixed { flex-basis: 100%; margin-left: 0; }
   .identity { gap: 12px; }
   .factRow { grid-template-columns: 4.25rem minmax(0, 1fr); gap: 12px; }
   .factRow dt { font-size: 13px; }
