@@ -166,11 +166,13 @@ export default function AllBenefitsLayout({
   useEffect(() => {
     const dialog = previewDialogRef.current;
     if (!dialog) return;
-    if (previewPartner && dialog.open && !dialog.matches(':modal')) {
-      dialog.close();
+    if (previewPartner && !dialog.matches(':modal')) {
+      if (dialog.open) dialog.close();
       dialog.showModal();
-    } else if (previewPartner && !dialog.open) dialog.showModal();
-    else if (!previewPartner && (dialog.open || dialog.matches(':modal'))) dialog.close();
+      if (window.matchMedia('(max-width: 640px)').matches) {
+        dialog.querySelector<HTMLElement>('#benefit-explorer-heading')?.focus({ preventScroll: true });
+      }
+    } else if (!previewPartner && dialog.open) dialog.close();
   }, [previewPartner]);
 
   useEffect(() => {
