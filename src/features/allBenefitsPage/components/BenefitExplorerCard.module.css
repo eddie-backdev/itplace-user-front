@@ -17,8 +17,10 @@
   border-bottom: 0;
   border-radius: 0 0 14px 14px;
 }
-.card:hover {
-  background: var(--itplace-color-brand-subtle, #f0edfc);
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    background: var(--itplace-color-brand-subtle, #f0edfc);
+  }
 }
 .detailLink {
   display: grid;
