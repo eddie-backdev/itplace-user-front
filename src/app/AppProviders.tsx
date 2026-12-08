@@ -7,9 +7,21 @@ import { usePathname } from 'next/navigation';
 import { Provider, useDispatch, useSelector } from 'react-redux';
 import { setupInterceptors } from '@/apis/interceptorSetup';
 import ToastProvider from '@/components/ToastProvider';
-import { refreshToken } from '@/features/loginPage/apis/auth';
+import {
+  clearPendingAuthExpiration,
+  finishDefinitiveRefreshFailure,
+  getAuthGeneration,
+  getAuthPathnameRevision,
+  hasPendingAuthExpiration,
+  isDefinitiveRefreshFailure,
+  noteSuccessfulLogin,
+  notifyAuthPathnameNavigation,
+  refreshToken,
+  setAuthExpirationHandler,
+} from '@/features/loginPage/apis/auth';
 import { store, persistor, type RootState } from '@/store';
 import { logout } from '@/store/authSlice';
+import { clearCsrfToken } from '@/apis/csrf';
 import KakaoMapScript from './KakaoMapScript';
 import { BENEFIT_CHAT_ENABLED, isBenefitChatRouteEnabled } from '@/config/features';
 import { clearQuestionRecommendationChatStorage } from '@/features/questionRecommendationChat/utils/chatSessionStorage.mjs';
@@ -54,22 +66,58 @@ function QuestionRecommendationLoader() {
 
 function AuthSessionValidator() {
   const dispatch = useDispatch();
-  const isLoggedIn = useSelector((state: RootState) => state.auth.isLoggedIn);
+  const pathname = usePathname();
+  const { isLoggedIn, user } = useSelector((state: RootState) => state.auth);
+  const isRehydrated = useSelector((state: RootState) => state._persist.rehydrated);
+  const previousAuth = useRef({ isLoggedIn, user, isRehydrated: false });
 
   useEffect(() => {
-    if (!isLoggedIn) return;
+    const previous = previousAuth.current;
+    if (
+      previous.isRehydrated &&
+      ((!previous.isLoggedIn && isLoggedIn) || (previous.isLoggedIn && isLoggedIn && previous.user !== user))
+    ) {
+      noteSuccessfulLogin();
+    }
+    previousAuth.current = { isLoggedIn, user, isRehydrated };
+  }, [isLoggedIn, isRehydrated, user]);
+
+  useEffect(() => {
+    const handlePendingExpiration = () => {
+      if (!isRehydrated || !hasPendingAuthExpiration()) return;
+      clearPendingAuthExpiration();
+      clearCsrfToken();
+      dispatch(logout());
+      void persistor.purge();
+    };
+
+    setAuthExpirationHandler(handlePendingExpiration);
+    handlePendingExpiration(); // Also handles a marker left by a hard reload.
+    return () => setAuthExpirationHandler(null);
+  }, [dispatch, isRehydrated]);
+
+  useEffect(() => {
+    notifyAuthPathnameNavigation();
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!isLoggedIn || hasPendingAuthExpiration()) return;
 
     const timer = window.setTimeout(async () => {
+      if (hasPendingAuthExpiration()) return;
+      const startedAtGeneration = getAuthGeneration();
+      const startedAtPathRevision = getAuthPathnameRevision();
       try {
         await refreshToken();
-      } catch {
-        dispatch(logout());
-        await persistor.purge();
+      } catch (error) {
+        if (isDefinitiveRefreshFailure(error)) {
+          finishDefinitiveRefreshFailure(startedAtGeneration, startedAtPathRevision);
+        }
       }
     }, 1000);
 
     return () => window.clearTimeout(timer);
-  }, [dispatch, isLoggedIn]);
+  }, [isLoggedIn]);
 
   return null;
 }
