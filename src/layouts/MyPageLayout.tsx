@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import SideMenu from '../features/myPage/components/SideMenu';
 import { useSelector } from 'react-redux';
 import { RootState } from '../store';
-import MobileHeader from '../components/MobileHeader';
 import RouteLoadingFallback from '../components/RouteLoadingFallback';
 import { getLoginHref } from '../features/loginPage/utils/returnTo.mjs';
 import { useLoginConfirmation } from '../hooks/useLoginConfirmation';
@@ -82,9 +81,9 @@ export default function MyPageLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-warmCanvas">
       {loginConfirmationDialog}
-      <div className="fixed left-0 top-0 z-[9999] hidden w-full max-md:block">
-        <MobileHeader title={isFavorites ? '관심 혜택' : '마이페이지'} />
-      </div>
+      <header className="fixed left-0 top-0 z-[9999] hidden h-[54px] w-full items-center border-b border-warmBorder bg-warmSurface px-4 max-md:flex">
+        <h1 className="text-sm font-semibold leading-none text-ink">{pageTitle}</h1>
+      </header>
       {!isAuthRehydrated ? (
         <div className={`${styles.page} ${styles.loading}`}>
           <RouteLoadingFallback />

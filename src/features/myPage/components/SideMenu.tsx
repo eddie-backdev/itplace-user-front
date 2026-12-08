@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { NavLink } from '@/lib/navigation';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/store';
@@ -47,12 +46,6 @@ export default function SideMenu() {
             </NavLink>
           ))}
         </nav>
-        <Link
-          href="/faq"
-          className="mt-6 flex min-h-11 items-center justify-center rounded-xl border border-warmBorder px-3 text-sm font-semibold text-accent hover:bg-warmSurface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          도움이 필요하신가요?
-        </Link>
       </aside>
 
       <nav
