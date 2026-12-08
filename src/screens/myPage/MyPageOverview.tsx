@@ -225,23 +225,6 @@ export default function MyPageOverview() {
         ) : null}
       </section>
 
-      <nav
-        aria-label="도움말"
-        className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-accent"
-      >
-        <Link
-          href="/faq"
-          className="min-h-11 py-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          자주 묻는 질문 →
-        </Link>
-        <Link
-          href="/guide"
-          className="min-h-11 py-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          혜택 이용 가이드 →
-        </Link>
-      </nav>
     </div>
   );
 }

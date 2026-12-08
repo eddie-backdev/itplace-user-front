@@ -37,4 +37,12 @@
   .guestContent {
     padding-top: 0;
   }
+
+  .content :global(h1) {
+    display: none;
+  }
+
+  .guestContent > header {
+    display: none;
+  }
 }

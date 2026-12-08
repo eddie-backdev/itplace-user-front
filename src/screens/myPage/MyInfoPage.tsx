@@ -12,14 +12,14 @@ import { showToast } from '../../utils/toast';
 import { AxiosError } from 'axios';
 import { useDispatch } from 'react-redux';
 import { logout, setLoginSuccess } from '../../store/authSlice';
-import { useNavigate } from '@/lib/navigation';
+import { Link, useLocation, useNavigate } from '@/lib/navigation';
 import {
   getCarrierLabel,
   getMembershipGradeLabel,
   isValidCarrierGradePair,
 } from '../../utils/membership';
-import { useLocation } from '@/lib/navigation';
 import { useReferenceData } from '../../components/ReferenceDataProvider';
+import { useLogout } from '@/hooks/useLogout';
 
 interface UserInfo {
   id: number;
@@ -60,6 +60,7 @@ export default function MyInfoPage() {
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { handleLogout, isLoggingOut } = useLogout();
   const { pathname } = useLocation();
   const section = pathname.endsWith('/membership')
     ? 'membership'
@@ -113,6 +114,36 @@ export default function MyInfoPage() {
     </header>
   );
 
+  const mobileSettingsMenu = section === 'settings' && (
+    <nav
+      aria-label="계정 및 서비스 메뉴"
+      className="rounded-2xl border border-warmBorder bg-warmSurface px-5 md:hidden"
+    >
+      <div className="divide-y divide-warmBorder">
+        <Link
+          to="/contact"
+          className="flex min-h-14 items-center text-sm font-semibold text-grey06 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          문의
+        </Link>
+        <Link
+          to="/terms"
+          className="flex min-h-14 items-center text-sm font-semibold text-grey06 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          이용약관
+        </Link>
+        <button
+          type="button"
+          disabled={isLoggingOut}
+          onClick={() => void handleLogout()}
+          className="flex min-h-14 w-full items-center text-left text-sm font-semibold text-grey06 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-wait disabled:opacity-60"
+        >
+          {isLoggingOut ? '로그아웃 중…' : '로그아웃'}
+        </button>
+      </div>
+    </nav>
+  );
+
   // Keep the page title visible in loading and error states on every screen size.
   if (loading) {
     return (
@@ -149,6 +180,7 @@ export default function MyInfoPage() {
             message2FontSize="text-body-2 max-xl:text-body-3"
           />
         </div>
+        {mobileSettingsMenu}
       </div>
     );
   }
@@ -342,6 +374,7 @@ export default function MyInfoPage() {
           showSecurity={section === 'settings'}
         />
       )}
+      {mobileSettingsMenu}
       {/* 비밀번호 변경 */}
       {section === 'settings' && (
         <PasswordChangeModal
