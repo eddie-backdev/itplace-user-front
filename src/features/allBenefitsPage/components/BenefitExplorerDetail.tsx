@@ -49,9 +49,13 @@ interface BenefitExplorerDetailProps {
   carrier?: CarrierCode;
   grade?: string;
   onFavoriteChange?: (benefitId: number, isFavorite: boolean) => void;
+  pendingRemovalIds?: number[];
+  onSetRemovalPending?: (id: number, pending: boolean) => void;
   onRequestLogin?: (href: string) => void;
   onClose?: () => void;
   initialRelatedStores?: RelatedStore[];
+  initialBenefitId?: number;
+  showUsageLink?: boolean;
 }
 
 const getBenefitIdFromHash = () => {
@@ -72,9 +76,13 @@ export default function BenefitExplorerDetail({
   carrier,
   grade,
   onFavoriteChange,
+  pendingRemovalIds = [],
+  onSetRemovalPending,
   onRequestLogin,
   onClose,
   initialRelatedStores = [],
+  initialBenefitId,
+  showUsageLink = false,
 }: BenefitExplorerDetailProps) {
   const { data: referenceData } = useReferenceData();
   const { requestLogin: requestLocalLogin, dialog: loginConfirmationDialog } = useLoginConfirmation();
@@ -106,6 +114,7 @@ export default function BenefitExplorerDetail({
   const personalizationLoaded = useRef(false);
   const optionButtonRef = useRef<HTMLButtonElement | null>(null);
   const focusBenefitId = useRef<number | null>(null);
+  const appliedInitialBenefitId = useRef<number | null>(null);
 
   const retry = useCallback(() => setRetryCount((count) => count + 1), []);
 
@@ -238,6 +247,7 @@ export default function BenefitExplorerDetail({
   });
 
   const selectLinkedBenefit = useCallback(() => {
+    if (showUsageLink) return;
     if (!detail || detail.partnerId !== partner.partnerId) return;
     const linkedId = getBenefitIdFromHash();
     const saved = window.history.state?.itplaceBenefitSelection;
@@ -252,9 +262,27 @@ export default function BenefitExplorerDetail({
     setSelectedProgramCode(linkedProgram?.code ?? null);
     setSelectedBenefitId(id);
     if (linkedId !== null) rememberBenefit(partner.partnerId, id, true);
-  }, [detail, partner.partnerId]);
+  }, [detail, partner.partnerId, showUsageLink]);
 
   useEffect(() => {
+    if (initialBenefitId == null || appliedInitialBenefitId.current === initialBenefitId
+        || !detail || detail.partnerId !== partner.partnerId) return;
+    const matchingGroups = detail.carrierGroups.filter((candidate) =>
+      candidate.benefits.some((benefit) => benefit.benefitId === initialBenefitId)
+    );
+    const group = matchingGroups.find((candidate) => candidate.carrier === carrier) ?? matchingGroups[0];
+    if (!group) return;
+    appliedInitialBenefitId.current = initialBenefitId;
+    setSelectedCarrier(group.carrier);
+    const program = group.programs?.find((candidate) =>
+      candidate.items.some((item) => item.benefitId === initialBenefitId)
+    );
+    setSelectedProgramCode(program?.code ?? null);
+    setSelectedBenefitId(initialBenefitId);
+  }, [carrier, detail, initialBenefitId, partner.partnerId]);
+
+  useEffect(() => {
+    if (showUsageLink) return;
     const linkedId = getBenefitIdFromHash();
     if (linkedId === null || !detail || detail.partnerId !== partner.partnerId) return;
     const loadedBenefitIds = new Set(detail.carrierGroups.flatMap((group) =>
@@ -287,9 +315,10 @@ export default function BenefitExplorerDetail({
     return () => {
       cancelled = true;
     };
-  }, [detail, hashRevision, navigate, partner.partnerId]);
+  }, [detail, hashRevision, navigate, partner.partnerId, showUsageLink]);
 
   useEffect(() => {
+    if (showUsageLink) return;
     selectLinkedBenefit();
     const handleLocationChange = () => setHashRevision((revision) => revision + 1);
     window.addEventListener('hashchange', selectLinkedBenefit);
@@ -302,10 +331,19 @@ export default function BenefitExplorerDetail({
       window.removeEventListener('hashchange', handleLocationChange);
       window.removeEventListener('popstate', handleLocationChange);
     };
-  }, [selectLinkedBenefit]);
+  }, [selectLinkedBenefit, showUsageLink]);
+
+  const rememberSelection = (benefitId: number | null) => {
+    if (!showUsageLink) rememberBenefit(partner.partnerId, benefitId);
+  };
 
   const toggleFavorite = async (benefit: CarrierBenefitDetail) => {
     if (pendingFavoriteId !== null) return;
+    const isPendingRemoval = pendingRemovalIds.includes(benefit.benefitId);
+    if (showUsageLink && onSetRemovalPending && (benefit.isFavorite || isPendingRemoval)) {
+      onSetRemovalPending(benefit.benefitId, !isPendingRemoval);
+      return;
+    }
     if (!isAuthRehydrated || !isLoggedIn) {
       const returnTo = `${getPartnerBenefitPath(partner.partnerId)}#benefit-${benefit.benefitId}`;
       const loginHref = getLoginHref(returnTo);
@@ -351,13 +389,13 @@ export default function BenefitExplorerDetail({
     );
     const nextBenefitId = nextBenefits[0]?.benefitId ?? null;
     setSelectedBenefitId(nextBenefitId);
-    rememberBenefit(partner.partnerId, nextBenefitId);
+    rememberSelection(nextBenefitId);
   };
 
   const selectBenefit = (benefit: CarrierBenefitDetail) => {
     focusBenefitId.current = benefit.benefitId === selectedBenefit?.benefitId ? null : benefit.benefitId;
     setSelectedBenefitId(benefit.benefitId);
-    rememberBenefit(partner.partnerId, benefit.benefitId);
+    rememberSelection(benefit.benefitId);
   };
 
   const renderBenefit = (
@@ -747,7 +785,7 @@ export default function BenefitExplorerDetail({
                           const nextIds = new Set(benefitItems.map((item) => item.benefitId));
                           const nextBenefit = group.benefits.find((benefit) => nextIds.has(benefit.benefitId));
                           setSelectedBenefitId(nextBenefit?.benefitId ?? null);
-                          rememberBenefit(partner.partnerId, nextBenefit?.benefitId ?? null);
+                          rememberSelection(nextBenefit?.benefitId ?? null);
                         }}
                         onKeyDown={(event) => {
                           const tabs = [...(event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])];
@@ -789,11 +827,12 @@ export default function BenefitExplorerDetail({
           {selectedBenefit ? (
             <footer className={styles.panelFooter}>
               <PartnerBenefitActions
-                favorite={selectedBenefit.isFavorite}
+                favorite={selectedBenefit.isFavorite && !pendingRemovalIds.includes(selectedBenefit.benefitId)}
                 favoriteDisabled={!isAuthRehydrated || !favoriteStateReady || pendingFavoriteId !== null}
                 onFavorite={() => void toggleFavorite(selectedBenefit)}
                 sharePath={sharePath}
               />
+              {showUsageLink ? <Link className={styles.textButton} to={`/mypage/activity?benefitId=${selectedBenefit.benefitId}`}>사용 기록 남기기</Link> : null}
             </footer>
           ) : null}
         </>

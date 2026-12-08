@@ -877,6 +877,8 @@ const runChecks = async (origin, mockApi) => {
   assert.match(partnerHtml, /<link[^>]*rel="canonical"[^>]*href="https:\/\/itplace\.click\/benefits\?partner=284"/);
   assert.doesNotMatch(partnerHtml, /<meta[^>]*name="robots"[^>]*content="[^"]*noindex/);
   const panel = partnerContent.match(/<dialog\b(?=[^>]*\bopen(?:=|\s|>))[^>]*>[\s\S]*?<\/dialog>/)?.[0] ?? '';
+  const listHeadingIndex = partnerContent.search(/<h2\b[^>]*>혜택찾기<\/h2>/u);
+  assert.ok(panel && listHeadingIndex > partnerContent.indexOf(panel), '상세 주소의 첫 HTML에는 목록 제목보다 열린 상세가 먼저 있어야 합니다');
   assert.match(plainText(panel), /음료 10% 할인/);
   assert.doesNotMatch(plainText(panel), /매장에서 멤버십 바코드를 제시하세요/);
   assert.match(panel, /<a[^>]*href="https:\/\/example\.com\/starbucks"[^>]*>공식 안내 원문<\/a>/);
