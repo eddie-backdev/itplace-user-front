@@ -121,7 +121,7 @@ export default function BenefitCardList({
                 aria-label={`${partnerName} 관심 혜택 ${isPendingRemoval ? '저장 해제 취소' : '저장 해제'}`}
                 aria-pressed={!isPendingRemoval}
                 title={isPendingRemoval ? '저장 해제 취소' : '저장 해제'}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-accent hover:bg-brandSoft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent max-md:col-start-2 max-md:row-start-2 max-md:justify-self-end"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-brandSoft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent max-md:col-start-2 max-md:row-start-2 max-md:justify-self-end"
               >
                 <BookmarkIcon size={19} aria-hidden="true" />
               </button>
