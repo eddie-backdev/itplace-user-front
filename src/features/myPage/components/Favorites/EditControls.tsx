@@ -17,12 +17,12 @@ export default function EditControls({
   setSelectedItems,
 }: EditControlsProps) {
   return (
-    <div className="mb-1 mr-1 flex min-h-11 items-center justify-end gap-3 max-md:mt-3 max-md:mb-2">
+    <div className="flex min-h-11 items-center justify-end gap-2">
       {isEditing ? (
-        <label className="flex min-h-11 cursor-pointer items-center text-grey05 text-body-0-bold max-xl:text-body-2-bold">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm font-semibold text-grey05 focus-within:outline focus-within:outline-2 focus-within:outline-brand">
           <input
             type="checkbox"
-            className="mr-1 w-4 h-4 accent-purple04 appearance-none rounded-[4px] border border-grey03 checked:bg-[url('/images/myPage/icon-check.png')] bg-no-repeat bg-center checked:border-purple04"
+            className="h-5 w-5 accent-purple04"
             // ✅ 체크 조건: 현재 페이지의 아이템이 전부 선택된 경우
             checked={
               currentItems.length > 0 &&
@@ -42,7 +42,7 @@ export default function EditControls({
               }
             }}
           />
-          전체 선택
+          <span>이 페이지 선택</span>
         </label>
       ) : (
         <button
@@ -51,10 +51,15 @@ export default function EditControls({
             setIsEditing(true);
             setSelectedItems([]);
           }}
-          className="inline-flex min-h-11 items-center rounded-lg px-3 text-grey05 text-body-0-bold transition-colors hover:bg-brandSoft hover:text-accentStrong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent max-xl:text-body-2-bold"
+          className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-grey05 transition-colors hover:bg-warmCanvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           편집
         </button>
+      )}
+      {isEditing && (
+        <span className="text-sm text-warmMuted" aria-live="polite">
+          {selectedItems.length}개 선택
+        </span>
       )}
     </div>
   );

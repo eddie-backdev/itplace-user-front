@@ -1,6 +1,6 @@
 'use client';
 
-import { TbBookmark, TbSearch } from 'react-icons/tb';
+import { TbSearch } from 'react-icons/tb';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSelector } from 'react-redux';
@@ -12,7 +12,6 @@ import SafeImage from '@/components/SafeImage';
 import MobileHeader from '@/components/MobileHeader';
 import GoogleAdsense from '@/components/GoogleAdsense';
 import MobileAppEntryLink from '@/components/MobileAppEntryLink';
-import MembershipSelectionDialog from '@/components/membership/MembershipSelectionDialog';
 import BenefitExplorerCard from './components/BenefitExplorerCard';
 import BenefitExplorerDetail from './components/BenefitExplorerDetail';
 import BenefitFilterSelect from './components/BenefitFilterSelect';
@@ -93,12 +92,6 @@ export default function AllBenefitsLayout({
   const waitingForMembership = membershipRequested && !isAuthReady;
   const effectiveCarrier = membershipOnly ? profileCarrier : selectedCarrier;
   const effectiveGrade = membershipOnly ? profileGrade : selectedGrade;
-  const dialogCarrier = effectiveCarrier ?? (isCarrierCode(user?.carrier) ? user.carrier : 'SKT');
-  const dialogGrade =
-    effectiveGrade ??
-    (profileCarrier === dialogCarrier && isValidCarrierGradePair(dialogCarrier, profileGrade, referenceData)
-      ? profileGrade
-      : (getBenefitMembershipGradeOptions(dialogCarrier, referenceData)[0]?.code ?? ''));
   const requestKey = [
     keyword,
     effectiveCarrier,
@@ -126,7 +119,6 @@ export default function AllBenefitsLayout({
   const [favoriteStatus, setFavoriteStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [pendingFavoriteIds, setPendingFavoriteIds] = useState<Set<number>>(() => new Set());
   const pendingFavoriteIdsRef = useRef(new Set<number>());
-  const [isMembershipDialogOpen, setIsMembershipDialogOpen] = useState(false);
   const openedViaPushRef = useRef(false);
   const [searchDraft, setSearchDraft] = useState(keyword);
   const [brandSuggestions, setBrandSuggestions] = useState<PartnerBenefitItem[]>([]);
@@ -134,7 +126,6 @@ export default function AllBenefitsLayout({
   const [isBrandSuggestionsOpen, setIsBrandSuggestionsOpen] = useState(false);
   const [activeBrandSuggestion, setActiveBrandSuggestion] = useState(-1);
   const searchContainerRef = useRef<HTMLDivElement>(null);
-  const additionalFiltersRef = useRef<HTMLDetailsElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const brandSuggestionPanelRef = useRef<HTMLDivElement>(null);
   const isSearchComposingRef = useRef(false);
@@ -293,15 +284,6 @@ export default function AllBenefitsLayout({
     document.addEventListener('pointerdown', closeWhenOutside);
     return () => document.removeEventListener('pointerdown', closeWhenOutside);
   }, [isBrandSuggestionsOpen]);
-
-  useEffect(() => {
-    const closeWhenOutside = (event: PointerEvent) => {
-      const details = additionalFiltersRef.current;
-      if (details?.open && !details.contains(event.target as Node)) details.open = false;
-    };
-    document.addEventListener('pointerdown', closeWhenOutside);
-    return () => document.removeEventListener('pointerdown', closeWhenOutside);
-  }, []);
 
   useEffect(() => {
     setSearchDraft(keyword);
@@ -527,14 +509,6 @@ export default function AllBenefitsLayout({
       : null,
   ].filter(Boolean).join(' · ');
   const refreshMessage = `${refreshCondition ? `${refreshCondition} ` : '전체 '}혜택 갱신 중 · 이전 결과 ${numberFormatter.format(result.data?.totalElements ?? 0)}개`;
-  const profileDescription = !isAuthReady
-    ? '멤버십 확인 중…'
-    : hasMembershipProfile
-      ? `${getCarrierLabel(profileCarrier)} · ${getMembershipGradeLabel(profileGrade, referenceData)}`
-      : isLoggedIn
-        ? '통신사와 등급을 설정하면 내 조건으로 볼 수 있어요.'
-        : '통신사와 등급을 선택해 혜택을 살펴보세요.';
-
   const pageLink = (page: number, label: string, disabled = false) =>
     disabled ? (
       <span aria-disabled="true" className={styles.pageNumber}>
@@ -557,6 +531,35 @@ export default function AllBenefitsLayout({
 
   return (
     <div className={styles.page} data-preview-open={previewPartner ? 'true' : undefined}>
+      <dialog
+        ref={previewDialogRef}
+        className={styles.previewDialog}
+        open={initialDialogOpen}
+        aria-label={previewPartner ? `${previewPartner.partnerName} 혜택 미리보기` : undefined}
+        onCancel={(event) => {
+          event.preventDefault();
+          closePreview();
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closePreview();
+        }}
+      >
+        {previewPartner ? (
+          <>
+            <BenefitExplorerDetail
+              key={`${previewPartner.partnerId}|${effectiveCarrier ?? ''}|${effectiveGrade ?? ''}`}
+              partner={previewPartner}
+              carrier={effectiveCarrier}
+              grade={effectiveGrade}
+              onFavoriteChange={setFavoriteState}
+              onRequestLogin={(href) => requestLogin(href, (target) => navigate(target))}
+              onClose={closePreview}
+              initialDetail={previewDetail?.partnerId === previewPartner.partnerId ? previewDetail : null}
+              initialRelatedStores={previewDetail?.partnerId === previewPartner.partnerId ? previewStores : []}
+            />
+          </>
+        ) : null}
+      </dialog>
       <div className={styles.mobileHeader}>
         <MobileHeader title="혜택찾기" />
       </div>
@@ -570,74 +573,6 @@ export default function AllBenefitsLayout({
             <p className={styles.pageDescription}>
               통신사와 등급, 필요한 조건으로 혜택을 찾아보세요.
             </p>
-          </div>
-          <div className={styles.headerActions}>
-            <button
-              type="button"
-              className={styles.membershipButton}
-              onClick={() => setIsMembershipDialogOpen(true)}
-            >
-              {effectiveCarrier && effectiveGrade
-                ? `${getCarrierLabel(effectiveCarrier)} · ${getMembershipGradeLabel(effectiveGrade, referenceData)}`
-                : '멤버십 선택'}
-            </button>
-            <details
-              ref={additionalFiltersRef}
-              className={styles.additionalFilters}
-              onKeyDown={(event) => {
-                if (event.key === 'Tab') {
-                  const details = event.currentTarget;
-                  window.requestAnimationFrame(() => {
-                    if (!details.contains(document.activeElement)) details.open = false;
-                  });
-                  return;
-                }
-                if (event.key !== 'Escape') return;
-                event.preventDefault();
-                event.currentTarget.open = false;
-                event.currentTarget.querySelector('summary')?.focus({ preventScroll: true });
-              }}
-            >
-              <summary>
-                <TbBookmark aria-hidden="true" size={15} />
-                {membershipOnly ? '내 멤버십 적용 중' : '내 멤버십'}
-              </summary>
-              <div className={styles.advancedPanel}>
-                <h2>내 멤버십으로 보기</h2>
-                <div className={styles.membershipBody}>
-                  {isLoggedIn ? (
-                    <>
-                      <label className={styles.membershipToggle}>
-                        <input
-                          type="checkbox"
-                          checked={membershipOnly}
-                          disabled={!hasMembershipProfile}
-                          onChange={(event) =>
-                            updateQuery({
-                              membership: event.target.checked ? 'mine' : null,
-                              page: null,
-                            })
-                          }
-                          aria-describedby="membership-filter-description"
-                        />
-                        내 멤버십 혜택만 보기
-                      </label>
-                      <p id="membership-filter-description">{profileDescription}</p>
-                      {isAuthReady && !hasMembershipProfile ? (
-                        <Link to="/mypage/info" className={styles.inlineLink}>
-                          멤버십 설정
-                        </Link>
-                      ) : null}
-                    </>
-                  ) : (
-                    <p>{profileDescription}</p>
-                  )}
-                  <p className={styles.membershipNote}>
-                    횟수·기간·매장 조건은 상세에서 확인하세요.
-                  </p>
-                </div>
-              </div>
-            </details>
           </div>
         </header>
 
@@ -1027,43 +962,7 @@ export default function AllBenefitsLayout({
           <GoogleAdsense />
         ) : null}
       </div>
-      <MembershipSelectionDialog
-        isOpen={isMembershipDialogOpen}
-        carrier={dialogCarrier}
-        grade={dialogGrade}
-        onClose={() => setIsMembershipDialogOpen(false)}
-        onApply={(carrier, grade) => updateQuery({ carrier, grade, membership: null, page: null })}
-      />
       {loginConfirmationDialog}
-      <dialog
-        ref={previewDialogRef}
-        className={styles.previewDialog}
-        open={initialDialogOpen}
-        aria-label={previewPartner ? `${previewPartner.partnerName} 혜택 미리보기` : undefined}
-        onCancel={(event) => {
-          event.preventDefault();
-          closePreview();
-        }}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) closePreview();
-        }}
-      >
-        {previewPartner ? (
-          <>
-            <BenefitExplorerDetail
-              key={`${previewPartner.partnerId}|${effectiveCarrier ?? ''}|${effectiveGrade ?? ''}`}
-              partner={previewPartner}
-              carrier={effectiveCarrier}
-              grade={effectiveGrade}
-              onFavoriteChange={setFavoriteState}
-              onRequestLogin={(href) => requestLogin(href, (target) => navigate(target))}
-              onClose={closePreview}
-              initialDetail={previewDetail?.partnerId === previewPartner.partnerId ? previewDetail : null}
-              initialRelatedStores={previewDetail?.partnerId === previewPartner.partnerId ? previewStores : []}
-            />
-          </>
-        ) : null}
-      </dialog>
     </div>
   );
 }

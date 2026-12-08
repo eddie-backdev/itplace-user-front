@@ -1,5 +1,5 @@
 import SafeImage from '../../../../components/SafeImage';
-import { TbBookmark } from 'react-icons/tb';
+import { TbBookmark, TbBookmarkFilled, TbChevronRight } from 'react-icons/tb';
 import { FavoriteItem } from '../../../../types/favorites';
 import { getPartnerBenefitPreview } from '../../../../utils/benefitPreview';
 import { getCarrierLabel, isCarrierCode } from '../../../../utils/membership';
@@ -9,51 +9,51 @@ interface BenefitCardListProps {
   items: FavoriteItem[];
   userCarrier?: string | null;
   userGrade?: string | null;
-  selectedId: number | null;
   setSelectedId: (id: number) => void;
-  onOpenDetails: (id: number) => void;
+  onOpenDetails: (id: number, trigger: HTMLElement) => void;
   isEditing: boolean;
   selectedItems: number[];
   setSelectedItems: (ids: number[]) => void;
-  onRequestDelete: (id: number) => void;
+  pendingRemovalIds: number[];
+  onSetRemovalPending: (id: number, pending: boolean) => void;
 }
 
 export default function BenefitCardList({
   items,
   userCarrier,
   userGrade,
-  selectedId,
   setSelectedId,
   onOpenDetails,
   isEditing,
   selectedItems,
   setSelectedItems,
-  onRequestDelete,
+  pendingRemovalIds,
+  onSetRemovalPending,
 }: BenefitCardListProps) {
   const { data: referenceData } = useReferenceData();
+
   return (
-    <div className="divide-y divide-warmBorder border-y border-warmBorder">
+    <div className="overflow-hidden rounded-xl border border-warmBorder bg-warmSurface">
       {items.map((item) => {
-        const previewSource = {
-          partnerName: item.partnerName,
-          previews: item.previews,
-        };
         const preview = getPartnerBenefitPreview(
-          previewSource,
+          { partnerName: item.partnerName, previews: item.previews },
           isCarrierCode(userCarrier) ? userCarrier : undefined,
           userGrade ?? undefined,
           referenceData
         );
         const isSelected = selectedItems.includes(item.benefitId);
-        const isActive = selectedId === item.benefitId;
+        const isPendingRemoval = pendingRemovalIds.includes(item.benefitId);
+
+        const BookmarkIcon = isPendingRemoval ? TbBookmark : TbBookmarkFilled;
         const checkboxId = `favorite-benefit-${item.benefitId}`;
+        const partnerName = item.partnerName || item.benefitName;
 
         return (
           <article
             key={item.benefitId}
-            className={`grid min-w-0 grid-cols-[minmax(180px,1.1fr)_minmax(0,1.5fr)_100px_auto_auto] items-center gap-5 py-5 transition-colors max-xl:grid-cols-[minmax(160px,1fr)_minmax(0,1.4fr)_80px_auto_auto] max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-3 ${isActive ? 'bg-brandSoft' : ''}`}
+            className={`grid min-w-0 grid-cols-[minmax(180px,0.85fr)_minmax(0,1.5fr)_auto_auto] items-center gap-4 border-b border-warmBorder px-4 py-3 last:border-b-0 max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-2 max-md:gap-y-2 max-md:px-3 ${isEditing && isSelected ? 'bg-brandSoft' : ''} ${isPendingRemoval ? 'bg-warmCanvas' : ''}`}
           >
-            <div className="flex min-w-0 items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3 max-md:col-span-1 max-md:gap-2">
               {isEditing ? (
                 <input
                   id={checkboxId}
@@ -72,68 +72,70 @@ export default function BenefitCardList({
               ) : null}
               <SafeImage
                 src={item.partnerImage}
-                alt={`${item.partnerName || item.benefitName} 로고`}
-                fallbackLabel={item.partnerName || item.benefitName}
-                className="h-11 w-11 shrink-0 rounded-lg border border-warmBorder bg-[var(--itplace-color-logo-surface)] p-1 object-contain"
+                alt={`${partnerName} 로고`}
+                fallbackLabel={partnerName}
+                className="h-11 w-11 shrink-0 rounded-xl border border-warmBorder bg-[var(--itplace-color-logo-surface)] p-1 object-contain"
               />
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedId(item.benefitId);
-                  onOpenDetails(item.benefitId);
-                }}
-                className="min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <span className="block truncate text-sm font-semibold text-ink">
-                  {item.partnerName || item.benefitName}
-                </span>
-                {item.partnerName && item.partnerName !== item.benefitName ? (
-                  <span className="mt-0.5 block truncate text-xs leading-5 text-warmMuted">
-                    {item.benefitName}
-                  </span>
-                ) : null}
-              </button>
+              <div className="min-w-0">
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    setSelectedId(item.benefitId);
+                    onOpenDetails(item.benefitId, event.currentTarget);
+                  }}
+                  className="block min-h-6 max-w-full truncate text-left text-sm font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  {partnerName}
+                </button>
+                <p className="mt-0.5 truncate text-xs leading-5 text-warmMuted">
+                  {preview ? getCarrierLabel(preview.carrier) : '통신사 혜택'}
+                  {preview?.grades ? ` · ${preview.grades}` : ''}
+                </p>
+              </div>
             </div>
 
-            <div className="min-w-0 max-md:col-span-2">
+            <div className="min-w-0 max-md:col-start-1 max-md:row-start-2">
               {preview ? (
                 <>
-                  <p className="truncate text-sm font-semibold text-ink">{preview.title}</p>
-                  <p className="mt-1 truncate text-xs text-warmMuted">
-                    {getCarrierLabel(preview.carrier)} {preview.grades ? `· ${preview.grades}` : ''}
-                    {preview.condition ? ` · ${preview.condition}` : ''}
+                  <p className="truncate text-sm font-semibold leading-5 text-ink max-md:whitespace-normal max-md:line-clamp-2">
+                    {preview.title}
                   </p>
+                  {preview.condition && <p className="mt-1 truncate text-xs leading-5 text-warmMuted max-md:whitespace-normal max-md:line-clamp-2">
+                    {preview.condition}
+                  </p>}
+                  {preview.limit || preview.usage ? (
+                    <p className="mt-0.5 truncate text-xs leading-5 text-warmMuted max-md:whitespace-normal max-md:line-clamp-2">
+                      {preview.limit || preview.usage}
+                    </p>
+                  ) : null}
                 </>
               ) : (
-                <p className="text-sm text-grey05">혜택 조건은 상세에서 확인해 주세요.</p>
+                <p className="text-sm text-ink">{item.benefitName}</p>
               )}
             </div>
-
-            <p className="text-xs text-warmMuted max-md:col-span-2 max-md:pl-14">
-              {preview?.limit || (preview?.usage ? preview.usage : '조건 확인')}
-            </p>
 
             {!isEditing ? (
               <button
                 type="button"
-                onClick={() => onRequestDelete(item.benefitId)}
-                aria-label={`${item.partnerName || item.benefitName} 관심 혜택 해제`}
-                title="관심 혜택 해제"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-accent hover:bg-brandSoft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent max-md:col-start-2 max-md:row-start-1"
+                onClick={() => onSetRemovalPending(item.benefitId, !isPendingRemoval)}
+                aria-label={`${partnerName} 관심 혜택 ${isPendingRemoval ? '저장 해제 취소' : '저장 해제'}`}
+                aria-pressed={!isPendingRemoval}
+                title={isPendingRemoval ? '저장 해제 취소' : '저장 해제'}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-accent hover:bg-brandSoft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent max-md:col-start-2 max-md:row-start-2 max-md:justify-self-end"
               >
-                <TbBookmark size={19} aria-hidden="true" />
+                <BookmarkIcon size={19} aria-hidden="true" />
               </button>
             ) : null}
 
             <button
               type="button"
-              onClick={() => {
+              onClick={(event) => {
                 setSelectedId(item.benefitId);
-                onOpenDetails(item.benefitId);
+                onOpenDetails(item.benefitId, event.currentTarget);
               }}
-              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-warmBorder px-3 text-sm font-semibold text-accentStrong hover:bg-brandSoft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent max-md:col-span-2 max-md:w-full"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-warmBorder px-3 text-sm font-semibold text-accentStrong hover:bg-brandSoft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent gap-1 max-md:col-start-2 max-md:row-start-1 max-md:border-0 max-md:px-1"
             >
-              자세히
+              자세히 <TbChevronRight aria-hidden="true" size={16} />
             </button>
           </article>
         );
