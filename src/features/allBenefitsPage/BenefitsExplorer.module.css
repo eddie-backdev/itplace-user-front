@@ -622,6 +622,11 @@
   }
 }
 @media (max-width: 640px) {
+  :global(html):has(.page[data-preview-open='true']) {
+    overflow: hidden;
+    overscroll-behavior-y: none;
+  }
+
   .page[data-preview-open='true'] > .mobileHeader,
   .page[data-preview-open='true'] > .content {
     visibility: hidden;
