@@ -9,7 +9,7 @@
 - 통신사별 랜딩: `/membership/skt`, `/membership/kt`, `/membership/lguplus`
 - 전체 제휴처: `/benefits`
 - Android 앱 다운로드: `/download`
-- 제휴처 상세: `/benefits/partners/{partnerId}/{partnerSlug}`
+- 제휴처 선택: `/benefits?partner={partnerId}`
 - 지역 매장 검색: `/places`, `/places/{regionSlug}`
 - 매장 상세: `/stores/{storeId}/{storeSlug}`
 - 지도 탐색: `/map`
@@ -18,7 +18,7 @@ Next.js 서버는 공개 사용자 API에서 제휴처 목록과 실제 혜택 �
 
 - 제휴처 HTML에는 혜택명, 이용 채널, 등급별 조건, 이용 제한, 이용 방법이 포함됩니다.
 - 같은 통신사 응답에 동일 `benefitId`가 중복되면 정보가 더 풍부한 항목으로 합칩니다.
-- 잘못된 제휴처 slug는 canonical URL로 영구 이동합니다.
+- 제휴처 상세 경로(`/benefits/partners/{partnerId}` 및 하위 경로)는 사용하지 않으며 404를 반환합니다. 제휴처는 전체 제휴처 화면의 `?partner={partnerId}` 선택 상태로 제공합니다.
 - 페이지 컴포넌트는 경로별로 분리해 첫 화면에서 불필요한 지도·혜택·로그인 코드를 받지 않습니다.
 - `app/robots.ts`와 `app/sitemap.ts`가 배포 런타임에서 검색엔진용 문서를 생성합니다.
 
@@ -32,7 +32,7 @@ npm run verify
 
 - 브랜드 홈 title, canonical, WebSite 구조화 데이터
 - 통신사 랜딩 페이지별 고유 title과 서버 렌더링 본문
-- 제휴처별 canonical URL, 실제 혜택 본문과 구조화 데이터
+- 제휴처 선택 URL의 canonical, 실제 혜택 본문과 구조화 데이터
 - 동일 `benefitId` 중복 제거
 - App Router 엔트리와 Vite/React Router 제거 상태
 - robots.txt의 sitemap 선언
@@ -65,7 +65,7 @@ HTTP apex 요청은 apex HTTPS로 리디렉션됩니다. HTTP www 요청은 HTTP
 - `https://itplace.click/download`
 - `https://itplace.click/places`
 - 지역 검색 결과와 매장 상세 URL
-- 대표 제휴처 상세 URL
+- 대표 제휴처 선택 URL (`/benefits?partner={partnerId}`)
 - `https://itplace.click/robots.txt`
 - `https://itplace.click/sitemap.xml`
 
@@ -76,7 +76,7 @@ HTTP apex 요청은 apex HTTPS로 리디렉션됩니다. HTTP www 요청은 HTTP
 1. `https://search.google.com/search-console`에서 `itplace.click` 도메인 속성을 추가합니다.
 2. Cloudflare DNS에 Google이 제시한 TXT 값을 등록해 소유권을 확인합니다.
 3. **색인 생성 → Sitemaps**에서 `https://itplace.click/sitemap.xml`을 제출합니다.
-4. **URL 검사**에서 홈, `/membership`, 통신사별 랜딩, `/benefits`, 대표 제휴처 상세 페이지의 색인 생성을 요청합니다.
+4. **URL 검사**에서 홈, `/membership`, 통신사별 랜딩, `/benefits`와 대표 제휴처 선택 URL의 색인 생성을 요청합니다.
 5. **실적 → 검색 결과**에서 `잇플레이스`, `ITPLACE`, `잇플`, `통신사 멤버십`, 통신사명과 제휴처명 조합의 노출수·클릭수·CTR·평균 게재순위를 확인합니다.
 
 사이트맵 제출과 URL 검사 요청은 수집을 돕지만 색인 또는 순위를 보장하지 않습니다. 신규 페이지를 대량으로 하나씩 요청하기보다 sitemap을 기본 수집 경로로 사용하고 핵심 페이지 위주로 URL 검사를 사용합니다.
@@ -87,7 +87,7 @@ HTTP apex 요청은 apex HTTPS로 리디렉션됩니다. HTTP www 요청은 HTTP
 2. 서치어드바이저가 발급한 실제 소유 확인 메타 태그 또는 HTML 파일로 소유권을 확인합니다. 아직 값을 발급받지 않았다면 임의의 확인값을 코드나 배포 설정에 넣지 말고, 콘솔에서 값을 받은 뒤 확인합니다.
 3. **요청 → 사이트맵 제출**에서 `https://itplace.click/sitemap.xml`을 제출합니다. 사이트맵의 URL 호스트가 확인한 사이트 호스트와 일치하는지 확인합니다.
 4. **검증 → robots.txt**에서 robots 규칙이 수집을 막지 않는지 확인하고, **사이트 간단 체크** 또는 URL 검사로 홈과 대표 페이지의 title, description, canonical, index/follow 및 실제 본문을 확인합니다. `robots.txt`는 수집 대상이 아닌 경로만 제한하도록 유지합니다.
-5. 필요하면 홈, `/download`, `/membership`, 대표 제휴처 상세 URL처럼 소수의 주요 페이지만 **요청 → 웹페이지 수집**으로 요청합니다. sitemap에 든 전체 URL을 개별 제출하지 않습니다.
+5. 필요하면 홈, `/download`, `/membership`, 대표 제휴처 선택 URL처럼 소수의 주요 페이지만 **요청 → 웹페이지 수집**으로 요청합니다. sitemap에 든 전체 URL을 개별 제출하지 않습니다.
 6. **리포트 → 수집 현황**, URL 검사 및 사이트 진단에서 수집·색인 데이터가 반영되는지 확인합니다. 수집 요청은 우선순위에 따라 최소 1일부터 수주가 걸릴 수 있으므로 같은 URL을 매일 반복 요청하지 않습니다.
 
 네이버는 자동 수집을 기반으로 검색 결과를 만들며, 사이트 등록·소유 확인·수집 성공은 검색 노출이나 순위를 보장하지 않습니다. 현재 공개 콘텐츠는 게시물 RSS 피드가 없으므로 RSS를 새로 만들거나 제출할 필요가 없고, IndexNow 연동도 추가하지 않습니다. 먼저 사이트맵 제출과 대표 URL 수집을 진행한 뒤 리포트에 수집 데이터가 쌓일 때까지 기다립니다. 절차는 [네이버 검색엔진 최적화 가이드](https://searchadvisor.naver.com/guide/seo-basic-intro), [RSS 및 사이트맵 제출 가이드](https://searchadvisor.naver.com/guide/request-feed), [수집요청 가이드](https://searchadvisor.naver.com/guide/request-crawl)를 따릅니다.
@@ -99,7 +99,7 @@ HTTP apex 요청은 apex HTTPS로 리디렉션됩니다. HTTP www 요청은 HTTP
 | 브랜드      | 잇플레이스, ITPLACE, 잇플              | `/`           |
 | 멤버십 통합 | 멤버십 혜택, 통신사 멤버십             | `/membership` |
 | 통신사별    | SKT 멤버십, KT 멤버십, LG U+ 멤버십    | 통신사별 랜딩 |
-| 제휴처별    | GS25 멤버십 혜택, 파파존스 통신사 할인 | 제휴처 상세   |
+| 제휴처별    | GS25 멤버십 혜택, 파파존스 통신사 할인 | `/benefits?partner={partnerId}` |
 | 지역 탐색   | 주변 멤버십 혜택, 멤버십 혜택 지도     | `/map`        |
 
 검색어를 모든 페이지에 반복하지 않습니다. 검색 의도별로 담당 URL을 분리하고, 페이지 title·H1·본문·내부 링크가 같은 주제를 가리키도록 유지합니다.

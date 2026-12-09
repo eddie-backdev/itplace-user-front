@@ -6,7 +6,6 @@ const requiredRoutes = [
   'src/app/(site)/page.tsx',
   'src/app/(site)/map/page.tsx',
   'src/app/(site)/benefits/page.tsx',
-  'src/app/(site)/benefits/partners/[partnerId]/[partnerSlug]/page.tsx',
   'src/app/(site)/login/page.tsx',
   'src/app/(site)/membership/page.tsx',
   'src/app/(site)/membership/[carrierSlug]/page.tsx',
@@ -63,6 +62,13 @@ test('기존 사용자 기능의 App Router 엔트리가 모두 존재한다', a
   assert.deepEqual(missing, []);
 });
 
+test('사용 중단된 제휴처 상세 App Router 엔트리가 제거되어 있다', async () => {
+  assert.equal(
+    await exists('src/app/(site)/benefits/partners/[partnerId]/[partnerSlug]/page.tsx'),
+    false
+  );
+});
+
 test('Vite와 React Router 엔트리가 제거되어 있다', async () => {
   const remaining = [];
   for (const path of removedViteFiles) {
@@ -100,9 +106,9 @@ test('SSR, SEO, 클라이언트 공급자 경계가 구성되어 있다', async 
   assert.match(nextConfig, /source: '\/mypage\/history'.+destination: '\/mypage\/favorites'/s);
 
   const proxy = await readFile('src/middleware.ts', 'utf8');
-  assert.match(proxy, /NextResponse\.redirect\(destination, 308\)/);
   assert.match(proxy, /NextResponse\.rewrite\(destination, \{ status: 404 \}\)/);
   assert.match(proxy, /'\/membership\/:path\*'/);
+  assert.doesNotMatch(proxy, /'\/benefits\/partners\/:path\*'/);
 
   const jsonLd = await readFile('src/components/JsonLd.tsx', 'utf8');
   assert.match(jsonLd, /replace\(\/<\/g, ['"]\\\\u003c['"]\)/);

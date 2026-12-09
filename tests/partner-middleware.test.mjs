@@ -33,18 +33,15 @@ const createRequest = (path) => {
   return { nextUrl: Object.assign(url, { clone: () => new URL(url) }) };
 };
 
-test('기존 제휴처 링크가 이름과 관계없이 같은 공개 패널로 연결된다', async () => {
+test('제휴처 상세 경로는 미들웨어에서 처리하지 않고 기본 라우팅에 맡긴다', async () => {
   const middleware = loadMiddleware();
   for (const path of ['/benefits/partners/483/볼트업', '/benefits/partners/0483/wrong', '/benefits/partners/483']) {
     const result = await middleware(createRequest(path));
-    assert.equal(result.status, 308);
-    assert.equal(result.url.pathname + result.url.search, '/benefits?partner=483');
+    assert.equal(result.type, 'next');
   }
-  const scoped = await middleware(createRequest('/benefits/partners/483/wrong?carrier=LGU&membership=mine'));
-  assert.equal(scoped.url.searchParams.get('partner'), '483');
-  assert.equal(scoped.url.searchParams.get('carrier'), 'LGU');
-  assert.equal(scoped.url.searchParams.get('membership'), 'mine');
-  assert.equal(scoped.url.hash, '');
-  const invalid = await middleware(createRequest('/benefits/partners/invalid/wrong'));
-  assert.equal(invalid.status, 404);
+  const canonical = await middleware(createRequest('/benefits?partner=483'));
+  assert.equal(canonical.type, 'next');
+  const membership = await middleware(createRequest('/membership/unknown'));
+  assert.equal(membership.type, 'rewrite');
+  assert.equal(membership.status, 404);
 });
