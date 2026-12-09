@@ -7,6 +7,8 @@
   background: var(--itplace-color-canvas);
 }
 
+.mobileLoginHeader { display: none; }
+
 .techBlogPage {
   min-height: calc(100dvh - 74px);
   padding-block: 48px;
@@ -391,6 +393,47 @@
 }
 
 @media (max-width: 767px) {
+  .page:not(.techBlogPage):not(.signupPage) {
+    min-height: 100dvh;
+    align-items: flex-start;
+    padding: 72px 20px 32px;
+    background: var(--itplace-color-surface);
+  }
+  .mobileLoginHeader {
+    position: fixed;
+    z-index: 20;
+    top: 0;
+    left: 0;
+    display: flex;
+    width: 100%;
+    height: 54px;
+    align-items: center;
+    gap: 4px;
+    border-bottom: 1px solid var(--itplace-color-border);
+    padding: 0 12px;
+    background: var(--itplace-color-surface);
+    color: var(--itplace-color-ink);
+  }
+  .mobileLoginHeaderTitle { margin: 0; font-size: 15px; font-weight: 700; }
+  .mobileLoginBack {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border-radius: 10px;
+    color: inherit;
+    font: inherit;
+    font-size: 30px;
+    line-height: 1;
+  }
+  .mobileLoginBack:focus-visible { outline: 2px solid var(--itplace-color-accent); outline-offset: -2px; }
+  .page:not(.techBlogPage):not(.signupPage) .formCard {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
   .signupPage {
     min-height: 100dvh;
   }

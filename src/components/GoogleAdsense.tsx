@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Script from 'next/script';
 import { ADSENSE_MAIN_AD_SLOT_ID, ADSENSE_PUBLISHER_ID } from '@/lib/adsense';
 
 declare global {
@@ -29,16 +30,25 @@ export default function GoogleAdsense() {
     observer.observe(slot, { attributes: true, attributeFilter: ['data-ad-status'] });
     updateStatus();
 
-    if (!requestedSlots.has(slot)) {
+    const requestWhenVisible = () => {
+      if (!slot.isConnected || slot.getBoundingClientRect().width <= 0 || requestedSlots.has(slot)) return;
       requestedSlots.add(slot);
       try {
         (window.adsbygoogle = window.adsbygoogle || []).push({});
       } catch {
         setFailed(true);
       }
-    }
+    };
+    const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(requestWhenVisible);
+    resizeObserver?.observe(slot);
+    window.addEventListener('resize', requestWhenVisible);
+    requestWhenVisible();
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', requestWhenVisible);
+    };
   }, []);
 
   return (
@@ -57,10 +67,10 @@ export default function GoogleAdsense() {
         data-ad-format="auto"
         data-full-width-responsive="true"
       />
-      <script
-        async
+      <Script
         src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_PUBLISHER_ID}`}
         crossOrigin="anonymous"
+        strategy="afterInteractive"
       />
     </section>
   );

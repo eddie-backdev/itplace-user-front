@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
+import MobileOfflineBoundary from '@/components/MobileOfflineBoundary';
 import Header from '@/components/Header';
 import AppDownloadLauncher from '@/components/AppDownloadLauncher';
 import MobileAppChoice from '@/components/MobileAppChoice';
@@ -15,6 +16,7 @@ import { BENEFIT_CHAT_ENABLED, isBenefitChatRouteEnabled } from '@/config/featur
 const hasMobileTabs = (pathname: string) =>
   pathname === '/' ||
   pathname === '/map' ||
+  pathname === '/contact' ||
   pathname.startsWith('/benefits') ||
   pathname.startsWith('/mypage');
 
@@ -65,7 +67,11 @@ export default function SiteShell({
       <MobileAppChoice pathname={pathname} />
       {(pathname === '/' || pathname === '/benefits') && <AppDownloadLauncher />}
       <main id="site-content" tabIndex={-1} className={`min-w-0 ${showFooter ? 'flex flex-1 flex-col' : ''}`}>
-        {children}
+        {pathname === '/map' || pathname === '/login' || pathname === '/contact' || pathname.startsWith('/mypage') ? (
+          <MobileOfflineBoundary description={pathname === '/map' ? '연결되면 주변 혜택을 보여드릴게요.' : undefined}>
+            {children}
+          </MobileOfflineBoundary>
+        ) : children}
       </main>
       {showFooter || footerNotFoundCandidate ? <SiteFooter /> : null}
       {showTabBar ? <MobileAppTabBar /> : null}

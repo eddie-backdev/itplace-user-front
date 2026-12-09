@@ -380,9 +380,11 @@ const assertRedirect = async (origin, path, status, destination) => {
 };
 
 const withoutScripts = (html) => html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
-const headScriptTags = (html) => {
+const adsensePreloadTags = (html) => {
   const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? '';
-  return [...head.matchAll(/<script\b[^>]*>/gi)].map(([tag]) => tag);
+  return [...head.matchAll(/<link\b[^>]*>/gi)]
+    .map(([tag]) => tag)
+    .filter((tag) => /(?:^|\s)href=["'][^"']*adsbygoogle\.js(?:\?[^"']*)?["']/i.test(tag));
 };
 const getAdsensePublisher = (html, context) => {
   const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? '';
@@ -391,19 +393,26 @@ const getAdsensePublisher = (html, context) => {
   return publisher;
 };
 const adsenseScriptTags = (html) =>
-  headScriptTags(html).filter((tag) => /(?:^|\s)src=["'][^"']*adsbygoogle\.js(?:\?[^"']*)?["']/i.test(tag));
+  [...html.matchAll(/<script\b[^>]*>/gi)]
+    .map(([tag]) => tag)
+    .filter((tag) => /(?:^|\s)src=["'][^"']*adsbygoogle\.js(?:\?[^"']*)?["']/i.test(tag));
 const assertAdsenseLoader = (html, context) => {
   const publisher = getAdsensePublisher(html, context);
   const scripts = adsenseScriptTags(html);
-  assert.equal(scripts.length, 1, `${context}: head에 실제 adsbygoogle.js script가 하나 있어야 합니다`);
-  const [script] = scripts;
-  const source = script.match(/(?:^|\s)src=["']([^"']+)["']/i)?.[1] ?? '';
-  const scriptUrl = new URL(source);
-  assert.equal(scriptUrl.origin, 'https://pagead2.googlesyndication.com', `${context}: AdSense script 출처`);
-  assert.equal(scriptUrl.pathname, '/pagead/js/adsbygoogle.js', `${context}: AdSense script 경로`);
-  assert.equal(scriptUrl.searchParams.get('client'), publisher, `${context}: publisher가 meta와 일치해야 합니다`);
-  assert.match(script, /(?:^|\s)async(?:\s|>|=)/i, `${context}: AdSense script는 async여야 합니다`);
-  assert.match(script, /(?:^|\s)crossorigin=["']anonymous["']/i, `${context}: crossorigin은 anonymous여야 합니다`);
+  assert.equal(scripts.length, 0, `${context}: SSR에 실행 가능한 adsbygoogle.js script가 없어야 합니다`);
+  const preloads = adsensePreloadTags(html);
+  assert.equal(preloads.length, 1, `${context}: AdSense script preload가 하나 있어야 합니다`);
+  const [preload] = preloads;
+  assert.match(preload, /(?:^|\s)rel=["']preload["']/i, `${context}: AdSense preload rel`);
+  assert.match(preload, /(?:^|\s)as=["']script["']/i, `${context}: AdSense preload as`);
+  const source = preload.match(/(?:^|\s)href=["']([^"']+)["']/i)?.[1] ?? '';
+  const preloadUrl = new URL(source);
+  assert.equal(preloadUrl.origin, 'https://pagead2.googlesyndication.com', `${context}: AdSense preload 출처`);
+  assert.equal(preloadUrl.pathname, '/pagead/js/adsbygoogle.js', `${context}: AdSense preload 경로`);
+  assert.equal(preloadUrl.searchParams.get('client'), publisher, `${context}: publisher가 meta와 일치해야 합니다`);
+  assert.equal(preloadUrl.search, `?client=${publisher}`, `${context}: AdSense preload URL query`);
+  const crossorigin = preload.match(/(?:^|\s)crossorigin(?:=["']([^"']*)["'])?/i);
+  assert.ok(crossorigin && (crossorigin[1] === undefined || crossorigin[1] === '' || crossorigin[1] === 'anonymous'), `${context}: crossorigin은 anonymous여야 합니다`);
 };
 const adSlotTags = (html) => {
   const body = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? '';
@@ -430,6 +439,7 @@ const assertManualAdSlot = (html, context, afterText) => {
 };
 const assertNoAdsense = (html, context) => {
   assert.equal(adsenseScriptTags(html).length, 0, `${context}: AdSense script가 없어야 합니다`);
+  assert.equal(adsensePreloadTags(html).length, 0, `${context}: AdSense script preload가 없어야 합니다`);
   assert.equal(adSlotTags(html).length, 0, `${context}: AdSense 슬롯이 없어야 합니다`);
 };
 const assertNoManualAdSlot = (html, context) =>
@@ -688,10 +698,10 @@ const runChecks = async (origin, mockApi) => {
     );
     const mobileNavigation =
       withoutScripts(html).match(/<nav(?=[^>]*aria-label="모바일 주요 탭")[^>]*>[\s\S]*?<\/nav>/)?.[0] ?? '';
-    const hasMobileTabs = ['/map', '/benefits'].includes(path) || path === '/' || path.startsWith('/mypage/');
+    const hasMobileTabs = ['/', '/map', '/benefits', '/contact', '/mypage'].includes(path) || path.startsWith('/mypage/');
     if (hasMobileTabs) {
       assert.ok(mobileNavigation, `${path}에 모바일 주요 탭이 있어야 합니다`);
-      for (const label of ['홈', '지도', '혜택', '관심 혜택', '마이']) {
+      for (const label of ['홈', '내 주변 혜택', '혜택', '관심 혜택', '마이']) {
         assert.ok(
           mobileNavigation.includes(`${label}</span>`),
           `${path}의 모바일 ${label} 탭이 있어야 합니다`

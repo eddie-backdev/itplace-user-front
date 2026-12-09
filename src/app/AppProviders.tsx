@@ -26,6 +26,7 @@ import KakaoMapScript from './KakaoMapScript';
 import { BENEFIT_CHAT_ENABLED, isBenefitChatRouteEnabled } from '@/config/features';
 import { clearQuestionRecommendationChatStorage } from '@/features/questionRecommendationChat/utils/chatSessionStorage.mjs';
 import { useClientReady } from '@/hooks/useClientReady';
+import { useResponsive } from '@/hooks/useResponsive';
 import ReferenceDataProvider from '@/components/ReferenceDataProvider';
 import type { ReferenceData } from '@/utils/referenceData';
 import {
@@ -44,6 +45,7 @@ const QuestionRecommendationChatWidget = dynamic(
 
 function QuestionRecommendationLoader() {
   const pathname = usePathname();
+  const { isMobile } = useResponsive();
   const { isLoggedIn, user } = useSelector((state: RootState) => state.auth);
   const isRehydrated = useSelector((state: RootState) => state._persist.rehydrated);
   const isClientReady = useClientReady();
@@ -59,7 +61,8 @@ function QuestionRecommendationLoader() {
     previousAuth.current = { isRehydrated, isLoggedIn, user };
   }, [isLoggedIn, isRehydrated, user]);
 
-  if (!isClientReady || !isRehydrated || !isBenefitChatRouteEnabled(pathname)) return null;
+  const mobileAppRoute = pathname === '/' || pathname.startsWith('/benefits') || pathname === '/map' || pathname.startsWith('/mypage') || pathname.startsWith('/login');
+  if (!isClientReady || !isRehydrated || !isBenefitChatRouteEnabled(pathname) || (isMobile && mobileAppRoute)) return null;
 
   return <QuestionRecommendationChatWidget />;
 }

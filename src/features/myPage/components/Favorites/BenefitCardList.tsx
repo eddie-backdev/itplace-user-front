@@ -33,7 +33,7 @@ export default function BenefitCardList({
   const { data: referenceData } = useReferenceData();
 
   return (
-    <div className="overflow-hidden rounded-xl border border-warmBorder bg-warmSurface">
+    <div className="overflow-hidden rounded-xl border border-warmBorder bg-warmSurface max-md:flex max-md:flex-col max-md:gap-3 max-md:overflow-visible max-md:rounded-none max-md:border-0 max-md:bg-transparent">
       {items.map((item) => {
         const preview = getPartnerBenefitPreview(
           { partnerName: item.partnerName, previews: item.previews },
@@ -51,7 +51,7 @@ export default function BenefitCardList({
         return (
           <article
             key={item.benefitId}
-            className={`grid min-w-0 grid-cols-[minmax(180px,0.85fr)_minmax(0,1.5fr)_auto_auto] items-center gap-4 border-b border-warmBorder px-4 py-3 last:border-b-0 max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-2 max-md:gap-y-2 max-md:px-3 ${isEditing && isSelected ? 'bg-brandSoft' : ''} ${isPendingRemoval ? 'bg-warmCanvas' : ''}`}
+            className={`grid min-w-0 grid-cols-[minmax(180px,0.85fr)_minmax(0,1.5fr)_auto_auto] items-center gap-4 border-b border-warmBorder px-4 py-3 last:border-b-0 max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-2 max-md:gap-y-2 max-md:rounded-2xl max-md:border max-md:border-warmBorder max-md:bg-warmSurface max-md:px-4 max-md:py-4 ${isEditing && isSelected ? 'bg-brandSoft' : ''} ${isPendingRemoval ? 'bg-warmCanvas' : ''}`}
           >
             <div className="flex min-w-0 items-center gap-3 max-md:col-span-1 max-md:gap-2">
               {isEditing ? (
@@ -94,7 +94,7 @@ export default function BenefitCardList({
               </div>
             </div>
 
-            <div className="min-w-0 max-md:col-start-1 max-md:row-start-2">
+            <div className="min-w-0 max-md:hidden">
               {preview ? (
                 <>
                   <p className="truncate text-sm font-semibold leading-5 text-ink max-md:whitespace-normal max-md:line-clamp-2">
@@ -121,7 +121,7 @@ export default function BenefitCardList({
                 aria-label={`${partnerName} 관심 혜택 ${isPendingRemoval ? '저장 해제 취소' : '저장 해제'}`}
                 aria-pressed={!isPendingRemoval}
                 title={isPendingRemoval ? '저장 해제 취소' : '저장 해제'}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-brandSoft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent max-md:col-start-2 max-md:row-start-2 max-md:justify-self-end"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-brandSoft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent max-md:col-start-2 max-md:row-start-1 max-md:justify-self-end"
               >
                 <BookmarkIcon size={19} aria-hidden="true" />
               </button>
@@ -133,7 +133,7 @@ export default function BenefitCardList({
                 setSelectedId(item.benefitId);
                 onOpenDetails(item.benefitId, event.currentTarget);
               }}
-              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-warmBorder px-3 text-sm font-semibold text-accentStrong hover:bg-brandSoft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent gap-1 max-md:col-start-2 max-md:row-start-1 max-md:border-0 max-md:px-1"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-warmBorder px-3 text-sm font-semibold text-accentStrong hover:bg-brandSoft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent gap-1 max-md:hidden"
             >
               자세히 <TbChevronRight aria-hidden="true" size={16} />
             </button>

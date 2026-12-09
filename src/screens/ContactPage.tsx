@@ -1,3 +1,11 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
+import { useClientReady } from '@/hooks/useClientReady';
+import api from '@/apis/axiosInstance';
+import { ensureCsrfToken } from '@/apis/csrf';
 import { Link } from '@/lib/navigation';
 import InfoPageShell from '../components/InfoPageShell';
 import { CONTACT_EMAIL, CONTACT_MAILTO } from '../config/contact';
@@ -29,12 +37,82 @@ const getContactHref = (subject: string) =>
   `${CONTACT_MAILTO}?subject=${encodeURIComponent(subject)}`;
 
 const ContactPage = () => {
+  const isClientReady = useClientReady();
+  const isLoggedIn = useSelector((state: RootState) => isClientReady && state._persist.rehydrated && state.auth.isLoggedIn);
+  const [category, setCategory] = useState('오류 신고');
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+
+  const submitInquiry = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!isLoggedIn || busy || !title.trim() || !content.trim()) return;
+    setBusy(true);
+    setError('');
+    try {
+      await ensureCsrfToken();
+      await api.post('api/v1/inquiries', { category, title: title.trim(), content: content.trim() });
+      setSubmitted(true);
+      setTitle('');
+      setContent('');
+    } catch {
+      setError('문의를 등록하지 못했어요. 연결 상태를 확인한 뒤 다시 시도해 주세요.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <InfoPageShell
       title="문의"
       description="문의 유형을 고르면 제목이 채워진 이메일을 작성할 수 있습니다."
+      mobileNavTo="/mypage"
+      mobileNavLabel="마이페이지"
+      mobileSectionLabel="문의"
+      compactMobile
     >
-      <section aria-labelledby="contact-actions-title">
+      <section aria-labelledby="contact-form-title" className="rounded-2xl border border-warmBorder bg-warmSurface p-5 sm:p-6 md:hidden">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 id="contact-form-title" className="text-lg font-bold text-ink">문의 등록</h2>
+            <p className="mt-1 text-sm leading-6 text-grey05">등록한 문의는 고객 지원 담당자가 확인합니다.</p>
+          </div>
+        </div>
+        {submitted ? <p role="status" className="mt-4 rounded-xl bg-brandSoft p-4 text-sm font-semibold text-accentStrong">문의가 등록됐어요. 확인 후 안내드리겠습니다.</p> : null}
+        {isLoggedIn ? (
+          <form onSubmit={submitInquiry} className="mt-5 grid gap-4">
+            <fieldset className="grid gap-2">
+              <legend className="text-sm font-semibold text-ink">문의 유형</legend>
+              <div role="group" aria-label="문의 유형 선택" className="flex flex-wrap gap-2">
+                {['오류 신고', '혜택 정보 수정', '제휴 문의', '기타'].map((option) => (
+                  <button key={option} type="button" aria-pressed={category === option} onClick={() => { setCategory(option); setSubmitted(false); setError(''); }} className={`min-h-11 rounded-xl border px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${category === option ? 'border-accent bg-brandSoft text-accentStrong' : 'border-warmBorder bg-warmSurface text-grey05'}`}>
+                    {option}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <label className="grid gap-2 text-sm font-semibold text-ink">
+              제목
+              <input value={title} onChange={(event) => { setTitle(event.target.value.slice(0, 200)); setSubmitted(false); setError(''); }} maxLength={200} required className="min-h-12 rounded-xl border border-warmBorder bg-warmSurface px-3 text-sm font-normal text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20" placeholder="문의 제목을 입력해 주세요" />
+              <span className="text-right text-xs font-normal text-grey05">{title.length}/200</span>
+            </label>
+            <label className="grid gap-2 text-sm font-semibold text-ink">
+              내용
+              <textarea value={content} onChange={(event) => { setContent(event.target.value.slice(0, 4000)); setSubmitted(false); setError(''); }} maxLength={4000} required rows={6} className="min-h-36 resize-y rounded-xl border border-warmBorder bg-warmSurface px-3 py-3 text-sm font-normal leading-6 text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20" placeholder="문의 내용을 자세히 적어 주세요" />
+              <span className="text-right text-xs font-normal text-grey05">{content.length}/4000</span>
+            </label>
+            {error ? <p role="alert" className="text-sm font-medium text-danger">{error}</p> : null}
+            <button type="submit" disabled={busy || !title.trim() || !content.trim()} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-5 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">{busy ? '등록 중…' : '문의 등록'}</button>
+          </form>
+        ) : (
+          <div className="mt-4 rounded-xl bg-warmCanvas p-4 text-sm text-grey06">
+            문의를 등록하려면 <Link to="/login?returnTo=%2Fcontact" className="font-bold text-accentStrong underline underline-offset-2">로그인</Link>해 주세요.
+          </div>
+        )}
+      </section>
+      <section aria-labelledby="contact-actions-title" className="max-md:hidden">
         <h2 id="contact-actions-title" className="sr-only">
           문의 유형
         </h2>
@@ -64,7 +142,7 @@ const ContactPage = () => {
         </div>
       </section>
 
-      <section aria-labelledby="privacy-help-title" className="pt-6">
+      <section aria-labelledby="privacy-help-title" className="pt-6 max-md:hidden">
         <h2
           id="privacy-help-title"
           className="text-xl font-semibold tracking-[-0.02em] sm:text-2xl"

@@ -568,6 +568,23 @@ const AuthLayout = ({
   return (
     <>
       {isTechBlogLogin && blogOrigin && <TechBlogHeader blogOrigin={blogOrigin} />}
+      {!isTechBlogLogin && !isSignupFlow ? (
+        <header className={styles.mobileLoginHeader}>
+          <button
+            type="button"
+            aria-label={formStep === 'login' ? '이전 화면으로 돌아가기' : '로그인으로 돌아가기'}
+            onClick={() => {
+              if (formStep !== 'login') { goToLogin(); return; }
+              if (window.history.length > 1) window.history.back();
+              else navigate('/');
+            }}
+            className={styles.mobileLoginBack}
+          >
+            <span aria-hidden="true">‹</span>
+          </button>
+          <span aria-hidden="true" className={styles.mobileLoginHeaderTitle}>{formStep === 'findPassword' ? '비밀번호 찾기' : formStep === 'findId' ? '아이디 찾기' : '로그인'}</span>
+        </header>
+      ) : null}
       <div
         className={`${styles.page} ${isSignupFlow ? styles.signupPage : ''} ${isTechBlogLogin ? styles.techBlogPage : ''}`}
         data-tech-blog-auth={isTechBlogLogin ? '' : undefined}

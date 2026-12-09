@@ -54,7 +54,7 @@
   --itplace-sidebar-motion-duration: 240ms;
   --itplace-shadow-card: 0 2px 10px rgba(32, 33, 36, 0.035);
   --itplace-shadow-soft: var(--itplace-shadow-card);
-  --itplace-mobile-tab-bar-height: 64px;
+  --itplace-mobile-tab-bar-height: 60px;
   --itplace-mobile-tab-bar-safe-bottom: max(8px, env(safe-area-inset-bottom, 0px));
   --itplace-mobile-tab-bar-offset: calc(
     var(--itplace-mobile-tab-bar-height) + var(--itplace-mobile-tab-bar-safe-bottom)

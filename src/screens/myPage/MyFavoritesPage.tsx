@@ -15,12 +15,26 @@ import { fetchFavoriteDetail } from '@/features/myPage/apis/favorites';
 import type { PartnerBenefitItem } from '@/features/allBenefitsPage/apis/allBenefitsApi';
 import explorerStyles from '@/features/allBenefitsPage/BenefitsExplorer.module.css';
 import { isCarrierCode } from '@/utils/membership';
+import { TbBuildingStore, TbGridDots, TbHeart, TbMovie, TbPlane, TbSchool, TbShoppingBag, TbTicket, TbToolsKitchen2 } from 'react-icons/tb';
+
+const favoriteCategories = [
+  { id: '전체', label: '전체', Icon: TbGridDots },
+  { id: '엑티비티', label: '여가/체험', Icon: TbTicket },
+  { id: '뷰티/건강', label: '뷰티·건강', Icon: TbHeart },
+  { id: '쇼핑', label: '쇼핑', Icon: TbShoppingBag },
+  { id: '생활/편의', label: '생활·편의', Icon: TbBuildingStore },
+  { id: '푸드', label: '음식·카페', Icon: TbToolsKitchen2 },
+  { id: '문화/여가', label: '문화·여가', Icon: TbMovie },
+  { id: '교육', label: '교육', Icon: TbSchool },
+  { id: '여행/교통', label: '여행·교통', Icon: TbPlane },
+];
 
 export default function MyFavoritesPage() {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [detailPartner, setDetailPartner] = useState<PartnerBenefitItem | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState(false);
+  const [category, setCategory] = useState('전체');
   const favoriteChangedRef = useRef(false);
   const detailRequestRef = useRef(0);
   const detailTriggerRef = useRef<HTMLElement | null>(null);
@@ -56,7 +70,7 @@ export default function MyFavoritesPage() {
     currentPage,
     reloadFavorites,
     hasMembershipProfile,
-  } = useFavorites(4, userCarrier, userGrade);
+  } = useFavorites(4, userCarrier, userGrade, category);
   const selectedFavorite =
     selectedId === null
       ? undefined
@@ -120,7 +134,7 @@ export default function MyFavoritesPage() {
       await reloadFavorites();
     }
     requestAnimationFrame(() => detailTriggerRef.current?.focus());
-  }, [reloadFavorites, selectedId, setSelectedId]);
+  }, [reloadFavorites, selectedId]);
 
   return (
     <div className="flex w-full min-w-0 flex-1 items-stretch gap-4 max-lg:flex-col max-md:pb-8 max-md:pt-4">
@@ -137,14 +151,27 @@ export default function MyFavoritesPage() {
               className="flex flex-col gap-3"
             >
               <SearchBar
-                placeholder="브랜드 또는 혜택 검색"
+                placeholder={isMobile ? '저장한 제휴처 검색' : '브랜드 또는 혜택 검색'}
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
                 onClear={() => setKeyword('')}
                 backgroundColor="bg-warmSurface"
                 className="h-12 w-full"
               />
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div role="group" aria-label="관심 혜택 카테고리" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:hidden">
+                {favoriteCategories.map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={category === id}
+                    onClick={() => setCategory(id)}
+                    className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${category === id ? 'border-accent bg-brandSoft text-accentStrong' : 'border-warmBorder bg-warmSurface text-grey06'}`}
+                  >
+                    <Icon aria-hidden="true" size={18} />{label}
+                  </button>
+                ))}
+              </div>
+              <div className="hidden flex-wrap items-center justify-between gap-2 md:flex">
                 <BenefitFilterToggle
                   value={benefitFilter}
                   onChange={setBenefitFilter}
@@ -175,7 +202,7 @@ export default function MyFavoritesPage() {
                   </button>
                 </div>
               )}
-            <div className="mt-3 flex min-h-11 items-center justify-between gap-2">
+            <div className="mt-3 hidden min-h-11 items-center justify-between gap-2 md:flex">
               <p className="shrink-0 text-sm font-semibold text-ink">관심 혜택 <span className="text-accent">{totalElements}</span></p>
             {currentItems.length > 0 && (
               <EditControls
@@ -329,6 +356,7 @@ export default function MyFavoritesPage() {
           if (event.target === event.currentTarget) void closeFavoriteDetail();
         }}
       >
+        <div data-mobile-tabbar-portal style={{ display: 'contents' }} />
         {isDetailOpen ? detailLoading ? (
           <div className="flex h-full flex-col items-center justify-center gap-3">
             <div role="status" aria-label="혜택 상세 불러오는 중"><LoadingSpinner /></div>

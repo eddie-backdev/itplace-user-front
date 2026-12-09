@@ -50,7 +50,7 @@ export default function SideMenu() {
 
       <nav
         aria-label="마이페이지 메뉴"
-        className="fixed left-0 top-[53px] z-40 w-full overflow-x-auto border-b border-warmBorder bg-warmSurface px-2 py-1.5 md:hidden"
+        className="hidden"
       >
         <div className="mx-auto flex min-w-max justify-center gap-1">
           {menuItems.map(({ to, label, exact }) => (

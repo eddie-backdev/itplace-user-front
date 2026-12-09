@@ -212,6 +212,27 @@
     padding: 26px 20px 48px;
   }
 
+  .compactMobile {
+    padding: 16px 16px 48px;
+  }
+
+  .compactMobile .sidebar {
+    display: none;
+  }
+
+  .compactMobile .header {
+    padding-bottom: 14px;
+    border: 0;
+  }
+
+  .compactMobile .description {
+    display: none;
+  }
+
+  .compactMobile .article {
+    padding-top: 0;
+  }
+
   .mobileNav {
     display: flex;
     min-height: 52px;

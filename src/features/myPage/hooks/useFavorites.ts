@@ -25,7 +25,8 @@ const isFavoriteApplicableToProfile = (
 export function useFavorites(
   itemsPerPageInit = 6,
   userCarrier?: string | null,
-  userGrade?: string | null
+  userGrade?: string | null,
+  category = '전체'
 ) {
   const { data: referenceData } = useReferenceData();
   const [allFavorites, setAllFavorites] = useState<FavoriteItem[]>([]);
@@ -62,7 +63,7 @@ export function useFavorites(
       let page = 0;
       let hasNext = true;
       while (hasNext && isCurrentRequest()) {
-        const response = await fetchFavorites(undefined, page, 100);
+        const response = await fetchFavorites(category === '전체' ? undefined : category, page, 100);
         favorites.push(...response.data.content);
         hasNext = response.data.hasNext;
         page += 1;
@@ -119,7 +120,7 @@ export function useFavorites(
     } finally {
       if (isCurrentRequest()) setLoading(false);
     }
-  }, [benefitFilter, hasMembershipProfile, referenceData, userCarrier, userGrade]);
+  }, [benefitFilter, category, hasMembershipProfile, referenceData, userCarrier, userGrade]);
 
   useEffect(() => {
     void loadFavorites();
@@ -213,7 +214,7 @@ export function useFavorites(
   // ✅ 필터나 검색 변경 시 1페이지로 초기화
   useEffect(() => {
     setCurrentPage(1);
-  }, [benefitFilter, keyword]);
+  }, [benefitFilter, category, keyword]);
 
   // ✅ 목록이 갱신될 때 첫 번째 아이템 선택
   useEffect(() => {

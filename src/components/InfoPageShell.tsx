@@ -16,6 +16,10 @@ type InfoPageShellProps = {
   children: ReactNode;
   contents?: PageContentsLink[];
   relatedLinks?: RelatedPageLink[];
+  mobileNavTo?: string;
+  mobileNavLabel?: string;
+  mobileSectionLabel?: string;
+  compactMobile?: boolean;
 };
 
 const InfoPageShell = ({
@@ -25,19 +29,23 @@ const InfoPageShell = ({
   children,
   contents,
   relatedLinks,
+  mobileNavTo = '/',
+  mobileNavLabel = '홈으로',
+  mobileSectionLabel = '도움말',
+  compactMobile = false,
 }: InfoPageShellProps) => {
   const { pathname } = useLocation();
 
   return (
     <div className={styles.page}>
       <nav className={styles.mobileNav} aria-label="서비스 탐색">
-        <Link to="/">
+        <Link to={mobileNavTo}>
           <TbArrowLeft aria-hidden="true" />
-          홈으로
+          {mobileNavLabel}
         </Link>
-        <span aria-hidden="true">도움말</span>
+        <span aria-hidden="true">{mobileSectionLabel}</span>
       </nav>
-      <div className={styles.layout}>
+      <div className={`${styles.layout} ${compactMobile ? styles.compactMobile : ''}`}>
         <nav className={styles.sidebar} aria-label="도움말 메뉴">
           {helpNavigationSections.map((section) => (
             <div className={styles.navSection} key={section.label}>

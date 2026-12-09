@@ -9,6 +9,8 @@ type Props = {
   email: string | null;
   hasLocalPassword?: boolean;
   socialAccount?: boolean;
+  membershipLabel?: string;
+  onMembershipClick?: () => void;
   onChangePasswordClick?: () => void;
   onPhoneVerificationClick?: () => void;
   onDeleteClick?: () => void;
@@ -33,6 +35,8 @@ const UserInfoForm: React.FC<Props> = ({
   email,
   hasLocalPassword,
   socialAccount,
+  membershipLabel,
+  onMembershipClick,
   onChangePasswordClick,
   onPhoneVerificationClick,
   onDeleteClick,
@@ -50,17 +54,17 @@ const UserInfoForm: React.FC<Props> = ({
   ];
 
   return (
-    <div className="flex min-w-0 flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-5 max-md:gap-0 max-md:rounded-2xl max-md:border max-md:border-warmBorder max-md:bg-warmSurface max-md:p-5">
       {showProfile && (
         <section
           aria-labelledby="account-info-heading"
-          className="rounded-2xl border border-warmBorder bg-warmSurface p-5 sm:p-6"
+          className="rounded-2xl border border-warmBorder bg-warmSurface p-5 sm:p-6 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="account-info-heading" className="text-lg font-semibold text-ink">
-              기본 회원 정보
+              <span className="md:hidden">내 정보</span><span className="hidden md:inline">기본 회원 정보</span>
             </h2>
-            <p className="text-sm text-grey05">가입 정보는 확인용으로 표시돼요.</p>
+            <p className="text-sm text-grey05 max-md:hidden">가입 정보는 확인용으로 표시돼요.</p>
           </div>
 
           <dl className="mt-3 divide-y divide-warmBorder">
@@ -69,7 +73,7 @@ const UserInfoForm: React.FC<Props> = ({
                 key={label}
                 className="grid grid-cols-[minmax(6rem,0.35fr)_minmax(0,1fr)] gap-3 py-3 sm:grid-cols-[9rem_minmax(0,1fr)]"
               >
-                <dt className="text-sm font-medium text-grey05">{label}</dt>
+                <dt className="text-sm font-medium text-grey05">{label === '닉네임' ? <><span className="md:hidden">이름</span><span className="hidden md:inline">닉네임</span></> : label}</dt>
                 <dd
                   className={`min-w-0 text-sm leading-6 text-ink ${breakAll ? 'break-all' : 'break-words'}`}
                 >
@@ -77,13 +81,23 @@ const UserInfoForm: React.FC<Props> = ({
                 </dd>
               </div>
             ))}
+            {membershipLabel && onMembershipClick ? (
+              <div className="grid grid-cols-[minmax(6rem,0.35fr)_minmax(0,1fr)] gap-3 py-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
+                <dt className="text-sm font-medium text-grey05">멤버십</dt>
+                <dd>
+                  <button type="button" onClick={onMembershipClick} className="flex min-h-11 w-full items-center justify-between text-left text-sm font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                    <span>{membershipLabel}</span><span aria-hidden="true" className="text-xl font-normal text-grey04">›</span>
+                  </button>
+                </dd>
+              </div>
+            ) : null}
           </dl>
         </section>
       )}
       {showSecurity && (
         <section
           aria-labelledby="account-security-heading"
-          className="rounded-2xl border border-warmBorder bg-warmSurface p-5 sm:p-6"
+          className="mt-0 rounded-2xl border border-warmBorder bg-warmSurface p-5 sm:p-6 max-md:mt-4 max-md:rounded-none max-md:border-0 max-md:border-t max-md:border-solid max-md:border-warmBorder max-md:bg-transparent max-md:p-0 max-md:pt-4"
         >
           <div className="mt-4 border-t border-warmBorder pt-4">
             <h2 id="account-security-heading" className="text-lg font-semibold text-ink">

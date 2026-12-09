@@ -9,6 +9,7 @@ import { getLoginHref } from '../features/loginPage/utils/returnTo.mjs';
 import { useLoginConfirmation } from '../hooks/useLoginConfirmation';
 import { TbCalendarEvent, TbHeart, TbIdBadge2 } from 'react-icons/tb';
 import styles from './MyPageLayout.module.css';
+import { useResponsive } from '@/hooks/useResponsive';
 
 const guestFeatures = [
   {
@@ -33,6 +34,7 @@ export default function MyPageLayout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { requestLogin, dialog: loginConfirmationDialog } = useLoginConfirmation();
   const promptedPath = useRef<string | null>(null);
+  const { isMobile } = useResponsive();
   const isLoggedIn = useSelector((state: RootState) => state.auth.isLoggedIn);
   const isAuthRehydrated = useSelector((state: RootState) => state._persist.rehydrated);
   const currentPath = `${pathname}${search}${hash}`;
@@ -40,6 +42,7 @@ export default function MyPageLayout({ children }: { children: ReactNode }) {
   const isActivity = pathname.endsWith('/activity');
   const isMembership = pathname.endsWith('/membership');
   const isSettings = pathname.endsWith('/settings');
+  const isMyPageDetail = pathname === '/mypage/info' || isMembership || isSettings || isActivity;
   const pageTitle = isFavorites
     ? '관심 혜택'
     : isActivity
@@ -69,29 +72,75 @@ export default function MyPageLayout({ children }: { children: ReactNode }) {
           : '회원 정보와 통신사 멤버십을 한곳에서 확인하고 관리할 수 있어요.';
 
   useEffect(() => {
-    if (!isAuthRehydrated || isLoggedIn || !isFavorites) {
+    if (!isAuthRehydrated || isLoggedIn || !isFavorites || isMobile) {
       if (isLoggedIn || !isFavorites) promptedPath.current = null;
       return;
     }
     if (promptedPath.current === currentPath) return;
     promptedPath.current = currentPath;
     requestLogin(getLoginHref(currentPath), (href) => navigate(href));
-  }, [currentPath, isAuthRehydrated, isFavorites, isLoggedIn, navigate, requestLogin]);
+  }, [currentPath, isAuthRehydrated, isFavorites, isLoggedIn, isMobile, navigate, requestLogin]);
 
   return (
-    <div className="min-h-screen bg-warmCanvas">
+    <div className="min-h-screen bg-warmCanvas max-md:bg-warmSurface">
       {loginConfirmationDialog}
-      <header className="fixed left-0 top-0 z-[9999] hidden h-[54px] w-full items-center border-b border-warmBorder bg-warmSurface px-4 max-md:flex">
-        <h1 className="text-sm font-semibold leading-none text-ink">{pageTitle}</h1>
-      </header>
+      {isMyPageDetail ? (
+        <header className="fixed left-0 top-0 z-[9999] hidden h-[54px] w-full items-center border-b border-warmBorder bg-warmSurface px-4 max-md:flex">
+          <Link to="/mypage" aria-label="마이페이지로 돌아가기" className="mr-3 inline-flex h-11 min-w-11 items-center text-2xl leading-none text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">‹</Link>
+          <h1 className="text-sm font-semibold leading-none text-ink">마이페이지</h1>
+        </header>
+      ) : null}
       {!isAuthRehydrated ? (
         <div className={`${styles.page} ${styles.loading}`}>
           <RouteLoadingFallback />
         </div>
       ) : !isLoggedIn ? (
-        <div className={styles.page}>
+        <div className={styles.page} data-mobile-page={isFavorites ? 'favorites' : undefined}>
           <SideMenu />
           <div className={styles.guestContent}>
+            <div className="hidden flex-col gap-5 max-md:flex">
+              {pathname === '/mypage' ? (
+                <>
+                  <h1 className="text-[22px] font-bold leading-tight tracking-[-0.035em] text-ink">마이페이지</h1>
+                  <Link to={getLoginHref('/mypage')} className="flex min-h-[72px] items-center gap-3 rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                    <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brandSoft text-accent">♙</span>
+                    <span className="flex-1 text-lg font-bold text-ink">로그인해 주세요</span>
+                    <span aria-hidden="true" className="text-2xl text-grey04">›</span>
+                  </Link>
+                  <Link to={getLoginHref('/mypage/membership')} className="flex min-h-[128px] items-center justify-between rounded-2xl bg-brandSoft p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                    <span><span className="block text-sm font-semibold text-grey05">내 멤버십</span><span className="mt-2 block text-xl font-bold text-ink">로그인 후 등록</span></span>
+                    <span aria-hidden="true" className="flex h-16 w-24 items-end justify-center rounded-xl bg-accent px-3 pb-3 text-xs font-bold text-white">IT·PLACE</span>
+                  </Link>
+                  <section aria-labelledby="guest-app-use" className="rounded-2xl border border-warmBorder bg-warmSurface px-5">
+                    <h2 id="guest-app-use" className="pt-4 text-sm font-bold text-grey05">앱 이용</h2>
+                    <div className="mt-2 divide-y divide-warmBorder">
+                      <div className="flex min-h-14 items-center justify-between gap-3 text-sm font-semibold text-grey06"><span>내 주변 혜택 알림</span><span className="rounded-full bg-warmCanvas px-2.5 py-1 text-xs font-medium text-grey05">Android 앱에서 설정</span></div>
+                      <Link to={getLoginHref('/contact')} className="flex min-h-14 items-center justify-between text-sm font-semibold text-grey06 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">문의 <span aria-hidden="true" className="text-xl font-normal text-grey04">›</span></Link>
+                      <Link to="/privacy" className="flex min-h-14 items-center justify-between text-sm font-semibold text-grey06 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">개인정보처리방침 <span aria-hidden="true" className="text-xl font-normal text-grey04">›</span></Link>
+                    </div>
+                  </section>
+                </>
+              ) : isFavorites ? (
+                <section aria-labelledby="saved-login-heading" className="flex min-h-[62dvh] flex-col items-center justify-center rounded-2xl border border-warmBorder bg-warmSurface px-6 py-8 text-center">
+                  <span aria-hidden="true" className="mb-5 grid h-16 w-16 place-items-center rounded-full bg-brandSoft text-accent">
+                    <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.5L6 21V4.75Z" /></svg>
+                  </span>
+                  <h1 id="saved-login-heading" className="text-lg font-bold leading-7 text-ink">로그인하고 관심 혜택을 확인하세요</h1>
+                  <p className="mt-2 max-w-[32ch] text-sm leading-6 text-grey05">저장한 혜택을 한곳에서 다시 볼 수 있어요.</p>
+                  <div className="mt-5 grid w-full max-w-[336px] gap-2">
+                    <Link to={getLoginHref(currentPath)} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-5 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">로그인하기</Link>
+                    <Link to="/benefits" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-warmBorder bg-warmSurface px-5 text-sm font-semibold text-grey06 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">혜택 둘러보기</Link>
+                  </div>
+                </section>
+              ) : (
+                <section className="rounded-2xl border border-warmBorder bg-warmSurface p-5">
+                  <h1 className="text-xl font-bold text-ink">{pageTitle}</h1>
+                  <p className="mt-2 text-sm leading-6 text-grey05">이 화면은 로그인 후 이용할 수 있어요.</p>
+                  <Link to={getLoginHref(currentPath)} className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand px-5 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">로그인하기</Link>
+                </section>
+              )}
+            </div>
+            <div className="max-md:hidden">
             <header className="mb-6 max-md:mb-4">
               <h1 className="text-balance text-[32px] font-bold leading-tight tracking-[-0.035em] text-ink max-md:text-2xl">
                 {pageTitle}
@@ -159,10 +208,11 @@ export default function MyPageLayout({ children }: { children: ReactNode }) {
                 혜택 둘러보기
               </Link>
             </div>
+            </div>
           </div>
         </div>
       ) : (
-        <div className={styles.page}>
+        <div className={styles.page} data-mobile-page={isFavorites ? 'favorites' : undefined}>
           <SideMenu />
           <div className={styles.content}>{children}</div>
         </div>

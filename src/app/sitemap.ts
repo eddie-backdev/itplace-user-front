@@ -55,7 +55,7 @@ const getCachedSitemapPartners = unstable_cache(
     if (page < totalPages) throw new Error('Sitemap partner catalog incomplete');
     return [...partners.values()];
   },
-  ['itplace-sitemap-partners-v1', apiOrigin],
+  ['itplace-sitemap-partners-v2', apiOrigin],
   { revalidate: 3600 }
 );
 

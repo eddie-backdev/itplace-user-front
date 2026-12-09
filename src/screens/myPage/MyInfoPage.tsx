@@ -4,6 +4,7 @@ import UserInfoForm from '../../features/myPage/components/MyInfo/UserInfoForm';
 import PasswordChangeModal from '../../features/myPage/components/MyInfo/PasswordChangeModal';
 import UserDeleteModal from '../../features/myPage/components/MyInfo/UserDeleteModal';
 import MembershipProfileSelector from '../../components/membership/MembershipProfileSelector';
+import MembershipSelectionDialog from '../../components/membership/MembershipSelectionDialog';
 import PhoneVerificationModal from '../../features/myPage/components/MyInfo/PhoneVerificationModal';
 import api from '../../apis/axiosInstance';
 import LoadingSpinner from '../../components/LoadingSpinner';
@@ -20,6 +21,7 @@ import {
 } from '../../utils/membership';
 import { useReferenceData } from '../../components/ReferenceDataProvider';
 import { useLogout } from '@/hooks/useLogout';
+import { useResponsive } from '@/hooks/useResponsive';
 
 interface UserInfo {
   id: number;
@@ -56,11 +58,13 @@ export default function MyInfoPage() {
   const [draftCarrier, setDraftCarrier] = useState('');
   const [draftGrade, setDraftGrade] = useState('');
   const [profileSaving, setProfileSaving] = useState(false);
+  const [membershipEditorOpen, setMembershipEditorOpen] = useState(false);
   const [phoneVerificationModalOpen, setPhoneVerificationModalOpen] = useState(false);
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { handleLogout, isLoggingOut } = useLogout();
+  const { isMobile } = useResponsive();
   const { pathname } = useLocation();
   const section = pathname.endsWith('/membership')
     ? 'membership'
@@ -104,7 +108,7 @@ export default function MyInfoPage() {
       <h1 className="text-[32px] font-bold leading-tight tracking-[-0.035em] text-ink max-md:text-2xl">
         {section === 'membership' ? '멤버십' : section === 'settings' ? '설정' : '프로필'}
       </h1>
-      <p className="mt-2 text-sm leading-6 text-grey05">
+      <p className="mt-2 text-sm leading-6 text-grey05 max-md:hidden">
         {section === 'membership'
           ? '혜택을 볼 통신사와 멤버십 등급을 설정할 수 있어요.'
           : section === 'settings'
@@ -306,7 +310,39 @@ export default function MyInfoPage() {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-5 pb-8">
       {pageHeader}
-      {section === 'membership' ? (
+      {isMobile && section === 'profile' ? (
+        <div className="flex min-h-[88px] items-center gap-3">
+          <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brandSoft text-xl font-bold text-accent">{user.nickname.slice(0, 1) || '나'}</span>
+          <div className="min-w-0">
+            <p className="truncate text-xl font-bold text-ink">안녕하세요, {user.nickname}님</p>
+            <p className="mt-1 truncate text-sm text-grey05">{user.email ?? '이메일 정보 없음'}</p>
+          </div>
+        </div>
+      ) : null}
+      {section === 'membership' && isMobile ? (
+        <section aria-labelledby="membership-profile-heading" className="rounded-2xl border border-warmBorder bg-brandSoft p-5">
+          <p className="text-sm font-semibold text-grey05">내 멤버십</p>
+          <h2 id="membership-profile-heading" className="mt-2 text-2xl font-bold text-ink">
+            {user.carrier === 'MVNO'
+              ? getCarrierLabel(user.carrier)
+              : user.carrier && (user.membershipGradeCode || user.membershipGrade)
+                ? `${getCarrierLabel(user.carrier)} ${getMembershipGradeLabel(user.membershipGradeCode ?? user.membershipGrade, referenceData)}`
+                : '멤버십 등록하기'}
+          </h2>
+          <p className="mt-2 text-sm leading-6 text-grey05">통신사와 등급을 선택해 맞춤 혜택을 확인하세요.</p>
+          <button type="button" onClick={() => setMembershipEditorOpen(true)} className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand px-5 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">
+            {user.carrier ? '멤버십 변경' : '멤버십 등록'}
+          </button>
+          <MembershipSelectionDialog
+            isOpen={membershipEditorOpen}
+            carrier={draftCarrier}
+            grade={draftGrade}
+            mobileStepper
+            onClose={() => setMembershipEditorOpen(false)}
+            onApply={(carrier, grade) => void handleMembershipProfileSave(carrier, grade)}
+          />
+        </section>
+      ) : section === 'membership' ? (
         <section
           aria-labelledby="membership-profile-heading"
           className="rounded-2xl border border-warmBorder bg-warmSurface p-6 max-md:p-5"
@@ -318,7 +354,7 @@ export default function MyInfoPage() {
             선택한 통신사와 등급을 혜택 목록에 적용합니다. 이 정보는 통신사 실인증이 아닙니다.
           </p>
           <div className="mt-6">
-            <MembershipProfileSelector
+          <MembershipProfileSelector
               carrier={draftCarrier}
               membershipGradeCode={draftGrade}
               variant="cards"
@@ -367,16 +403,40 @@ export default function MyInfoPage() {
           email={user.email}
           hasLocalPassword={user.hasLocalPassword}
           socialAccount={user.socialAccount}
+          membershipLabel={isMobile && section === 'profile'
+            ? user.carrier === 'MVNO'
+              ? getCarrierLabel(user.carrier)
+              : user.carrier && (user.membershipGradeCode || user.membershipGrade)
+                ? `${getCarrierLabel(user.carrier)} ${getMembershipGradeLabel(user.membershipGradeCode ?? user.membershipGrade, referenceData)}`
+                : '등록하기'
+            : undefined}
+          onMembershipClick={isMobile ? () => setMembershipEditorOpen(true) : undefined}
           onChangePasswordClick={() => setIsPwModalOpen(true)}
           onPhoneVerificationClick={() => setPhoneVerificationModalOpen(true)}
           onDeleteClick={() => setDeleteModalOpen(true)}
           showProfile={section === 'profile'}
-          showSecurity={section === 'settings'}
+          showSecurity={section === 'settings' || (section === 'profile' && isMobile)}
         />
       )}
+      {isMobile && section === 'profile' ? (
+        <>
+          <nav aria-label="마이페이지 더 보기" className="mt-4 rounded-2xl border border-warmBorder bg-warmSurface px-5 md:hidden">
+            <Link to="/mypage/activity" className="flex min-h-14 items-center justify-between border-b border-warmBorder text-sm font-semibold text-grey06 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">사용 기록 <span aria-hidden="true" className="text-xl font-normal text-grey04">›</span></Link>
+            <Link to="/mypage/settings" className="flex min-h-14 items-center justify-between text-sm font-semibold text-grey06 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">계정 설정 <span aria-hidden="true" className="text-xl font-normal text-grey04">›</span></Link>
+          </nav>
+          <MembershipSelectionDialog
+            isOpen={membershipEditorOpen}
+            carrier={draftCarrier}
+            grade={draftGrade}
+            mobileStepper
+            onClose={() => setMembershipEditorOpen(false)}
+            onApply={(carrier, grade) => void handleMembershipProfileSave(carrier, grade)}
+          />
+        </>
+      ) : null}
       {mobileSettingsMenu}
       {/* 비밀번호 변경 */}
-      {section === 'settings' && (
+      {(section === 'settings' || (section === 'profile' && isMobile)) && (
         <PasswordChangeModal
           isOpen={isPwModalOpen}
           submitting={passwordChanging}
@@ -391,7 +451,7 @@ export default function MyInfoPage() {
         />
       )}
       {/* 회원탈퇴 */}
-      {section === 'settings' && (
+      {(section === 'settings' || (section === 'profile' && isMobile)) && (
         <UserDeleteModal
           isOpen={deleteModalOpen}
           submitting={accountDeleting}
@@ -402,7 +462,7 @@ export default function MyInfoPage() {
           onDelete={handleUserDelete}
         />
       )}
-      {section === 'settings' && (
+      {(section === 'settings' || (section === 'profile' && isMobile)) && (
         <PhoneVerificationModal
           isOpen={phoneVerificationModalOpen}
           userId={user.id}

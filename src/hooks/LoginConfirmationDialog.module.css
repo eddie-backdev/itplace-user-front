@@ -12,6 +12,7 @@
 }
 
 .dialog::backdrop { background: rgb(23 24 32 / 42%); }
+.icon { display: none; }
 .heading { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.4; }
 .message { margin: 10px 0 0; color: var(--itplace-color-text-secondary, #686b73); font-size: 14px; line-height: 1.6; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
@@ -28,3 +29,42 @@
 .cancelButton { border: 1px solid var(--itplace-color-border, #e8e9ee); background: var(--itplace-color-surface, #fff); color: var(--itplace-color-text, #202124); }
 .loginButton { border: 1px solid var(--itplace-color-brand, #6154d9); background: var(--itplace-color-brand, #6154d9); color: var(--itplace-color-on-brand, #fff); }
 .actions button:focus-visible { outline: 2px solid var(--itplace-color-accent, #6154d9); outline-offset: 2px; }
+
+@media (max-width: 767px) {
+  .dialog {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-height: min(92dvh, 520px);
+    margin: 0;
+    border: 0;
+    border-radius: 24px 24px 0 0;
+    padding: 12px 24px calc(24px + env(safe-area-inset-bottom, 0px));
+    text-align: center;
+  }
+  .dialog::before {
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 20px;
+    border-radius: 999px;
+    background: var(--itplace-color-border, #e8e9ee);
+    content: '';
+  }
+  .icon {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 4px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--itplace-color-surface-subtle, #f5f4ff);
+    color: var(--itplace-color-brand, #6154d9);
+  }
+  .heading { font-size: 20px; }
+  .message { margin-top: 8px; font-size: 15px; }
+  .actions { display: grid; gap: 8px; margin-top: 20px; }
+  .actions button { width: 100%; min-height: 48px; border-radius: 12px; }
+  .loginButton { grid-row: 1; }
+  .cancelButton { grid-row: 2; border: 0 !important; }
+}
