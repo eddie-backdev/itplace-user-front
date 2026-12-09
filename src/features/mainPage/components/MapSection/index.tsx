@@ -22,6 +22,7 @@ interface MapSectionProps {
   useServerClusters?: boolean;
   selectedPlatform?: Platform | null;
   onPlatformSelect: (platform: Platform | null) => void;
+  onPlatformGroupSelect?: (platforms: Platform[]) => void;
   onLocationChange?: (location: MapLocation) => void;
   onMapCenterChange?: (location: MapLocation, options?: { showSearchButton?: boolean }) => void;
   onLocationMove: (latitude: number, longitude: number) => void;
@@ -57,6 +58,7 @@ const MapSection: React.FC<MapSectionProps> = ({
   useServerClusters = false,
   selectedPlatform,
   onPlatformSelect,
+  onPlatformGroupSelect,
   onLocationChange,
   onMapCenterChange,
   onLocationMove,
@@ -171,7 +173,7 @@ const MapSection: React.FC<MapSectionProps> = ({
         <div
           aria-hidden={hideMobileCategory}
           inert={hideMobileCategory}
-          className={`pointer-events-none absolute left-4 top-4 z-10 w-fit max-w-[calc(100%-2rem)] overflow-hidden rounded-xl border border-[var(--itplace-color-border)] bg-[var(--itplace-color-surface)] p-1 shadow-[var(--itplace-shadow-card)] md:max-lg:left-3 md:max-lg:top-3 md:max-lg:max-w-[calc(100%-1.5rem)] max-md:left-3 max-md:top-[64px] max-md:max-w-[calc(100%-1.5rem)] ${hideMobileCategory ? 'max-md:hidden' : ''}`}
+          className={`pointer-events-none absolute left-4 top-4 z-10 w-fit max-w-[calc(100%-2rem)] overflow-hidden rounded-xl border border-[var(--itplace-color-border)] bg-[var(--itplace-color-surface)] p-1 shadow-[var(--itplace-shadow-card)] md:max-lg:left-3 md:max-lg:top-3 md:max-lg:max-w-[calc(100%-1.5rem)] max-md:left-[calc(env(safe-area-inset-left)_+_16px)] max-md:top-[calc(env(safe-area-inset-top)_+_68px)] max-md:max-w-[calc(100%-2rem)] max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:shadow-none ${hideMobileCategory ? 'max-md:hidden' : ''}`}
         >
           <div className="pointer-events-auto min-w-0">
             <CategoryTabsSection
@@ -195,6 +197,7 @@ const MapSection: React.FC<MapSectionProps> = ({
           useServerClusters={useServerClusters}
           selectedPlatform={selectedPlatform}
           onPlatformSelect={onPlatformSelect}
+          onPlatformGroupSelect={onPlatformGroupSelect}
           searchQuery={searchQuery}
           categoryLabels={categoryLabels}
           mobileSheetBottomInset={mobileSheetBottomInset}

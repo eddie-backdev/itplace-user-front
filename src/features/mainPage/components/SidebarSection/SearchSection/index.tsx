@@ -115,12 +115,12 @@ const SearchSection: React.FC<SearchSectionProps> = React.memo(
       <div className="w-full">
         <form onSubmit={handleSearchSubmit} className="w-full">
           <SearchBar
-            placeholder="매장·혜택 검색"
+            placeholder="매장·브랜드 검색"
             value={searchQuery}
             onChange={handleSearchChange}
             onClear={handleSearchClear}
             backgroundColor="bg-warmSurface"
-            className="h-11 w-full rounded-[10px] shadow-none focus-within:!ring-[var(--itplace-color-accent)]/30 [&>input:focus]:!border-[var(--itplace-color-accent)]/40 [&>button]:right-0 [&>button]:top-0 [&>button]:h-11 [&>button]:w-11 [&>button]:translate-y-0 [&>button]:p-0 [&>button]:focus-visible:!ring-[var(--itplace-color-accent)]"
+            className="h-12 w-full rounded-xl shadow-[0_2px_4px_rgba(32,33,36,0.12)] focus-within:!ring-[var(--itplace-color-accent)]/30 [&>input]:rounded-xl [&>input]:border-0 [&>input]:shadow-none [&>button]:right-0 [&>button]:top-0 [&>button]:h-12 [&>button]:w-12 [&>button]:translate-y-0 [&>button]:p-0 [&>button]:focus-visible:!ring-[var(--itplace-color-accent)]"
             onKeyDown={handleKeyDown}
             onCompositionStart={handleCompositionStart}
             onCompositionEnd={handleCompositionEnd}

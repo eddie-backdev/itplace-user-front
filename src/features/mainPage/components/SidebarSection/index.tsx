@@ -600,12 +600,14 @@ const SidebarSection: React.FC<SidebarSectionProps> = ({
           inert={isInlineDetail}
         >
           <div className="mb-3 flex items-center justify-between gap-2 px-4 md:px-1">
-            <h2 className="text-lg font-semibold tracking-[-0.03em] text-[var(--itplace-color-text)]">
-              매장 찾기
+            <h2 className={`text-lg font-semibold tracking-[-0.03em] text-[var(--itplace-color-text)] ${isMobile ? 'text-[17px]' : ''}`}>
+              {isMobile ? currentLocation : '매장 찾기'}
             </h2>
-            <span className="max-w-[150px] truncate rounded-full bg-[var(--itplace-color-brand-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--itplace-color-accent)]">
-              {currentLocation === '위치 정보 로딩 중...' ? '주변 매장' : currentLocation}
-            </span>
+            {!isMobile ? (
+              <span className="max-w-[150px] truncate rounded-full bg-[var(--itplace-color-brand-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--itplace-color-accent)]">
+                {currentLocation === '위치 정보 로딩 중...' ? '주변 매장' : currentLocation}
+              </span>
+            ) : null}
           </div>
           {/* 검색 영역 - 데스크톱에서만 표시 */}
           <div
@@ -623,7 +625,7 @@ const SidebarSection: React.FC<SidebarSectionProps> = ({
               />
             </div>
 
-            <div className="mt-2 mb-3 max-md:mx-0 max-md:mt-2 max-md:mb-2">
+            <div className="mt-2 mb-3 hidden md:block">
               <NavigationTabsSection
                 tabs={mainTabs}
                 activeTab={activeTab}
@@ -632,7 +634,7 @@ const SidebarSection: React.FC<SidebarSectionProps> = ({
             </div>
 
             {activeTab === 'nearby' ? (
-              <div className="mb-3 min-w-0 px-4">
+              <div className="mb-3 min-w-0 px-4 max-md:hidden">
                 <p className="mb-1 text-xs font-medium text-[var(--itplace-color-text-secondary)]">
                   카테고리
                 </p>

@@ -1,4 +1,6 @@
 export interface PlatformBenefit {
+  isAll?: boolean | null;
+  usageType?: string | null;
   benefitId?: number | string | null;
   carrier?: string | null;
   grade: string;
@@ -8,6 +10,7 @@ export interface PlatformBenefit {
 }
 
 export interface Platform {
+  hasStoreTierOverride?: boolean;
   id: string;
   storeId: number;
   partnerId: number;

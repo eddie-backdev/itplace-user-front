@@ -51,7 +51,7 @@ const calculateDistanceKm = (
   const distanceMeters =
     earthRadiusMeters * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
 
-  return Math.round((distanceMeters / 1000) * 10) / 10;
+  return distanceMeters / 1000;
 };
 
 /**
@@ -74,6 +74,7 @@ export const expandMapStorePreviewBatch = (
       image: partner?.image,
       roadName: store.roadName ?? null,
       tierBenefit: store.tierBenefit ?? partner?.tierBenefit ?? [],
+      hasStoreTierOverride: store.tierBenefit != null,
       distance:
         store.distance ?? calculateDistanceKm(userLat, userLng, store.latitude, store.longitude),
     };

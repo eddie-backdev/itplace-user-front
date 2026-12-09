@@ -15,10 +15,11 @@ import {
 import CustomMarker from './CustomMarker';
 import { installCustomMarkerImageFallback } from './customMarkerFallback';
 import { CUSTOM_MARKER_METRICS, type CustomMarkerMode } from './markerMetrics';
-import { getMarkerChoicePlacement, groupPlatformsByScreenOverlap } from './markerGroups';
+import { getBuildingAddressKey, getMarkerChoicePlacement, groupPlatformsByScreenOverlap } from './markerGroups';
 import {
   getKakaoMapSdkStatus,
   KAKAO_MAP_ERROR_EVENT,
+  KAKAO_MAP_RETRY_EVENT,
   KAKAO_MAP_READY_EVENT,
 } from '@/constants/kakaoMapSdk';
 
@@ -28,6 +29,7 @@ interface KakaoMapProps {
   useServerClusters?: boolean;
   selectedPlatform?: Platform | null;
   onPlatformSelect: (platform: Platform | null) => void;
+  onPlatformGroupSelect?: (platforms: Platform[]) => void;
   onLocationChange?: (location: MapLocation) => void;
   onMapCenterChange?: (location: MapLocation, options?: { showSearchButton?: boolean }) => void;
   mobileSheetBottomInset?: number;
@@ -435,8 +437,28 @@ const toDisplayPositionMap = (
     .filter((platform) => platform.latitude && platform.longitude)
     .sort((first, second) => markerRegistryKey(first).localeCompare(markerRegistryKey(second)));
   const projection = map?.getProjection();
-  const groups = projection
-    ? groupPlatformsByScreenOverlap(
+  const groups = typeof window !== 'undefined' && window.innerWidth <= 767
+    ? (() => {
+        const groupsByAddress = new Map<string, Platform[]>();
+        const groups: Platform[][] = [];
+        validPlatforms.forEach((platform) => {
+          const addressKey = getBuildingAddressKey(platform);
+          if (!addressKey) {
+            groups.push([platform]);
+            return;
+          }
+          const group = groupsByAddress.get(addressKey);
+          if (group) group.push(platform);
+          else {
+            const nextGroup = [platform];
+            groupsByAddress.set(addressKey, nextGroup);
+            groups.push(nextGroup);
+          }
+        });
+        return groups;
+      })()
+    : projection
+      ? groupPlatformsByScreenOverlap(
         validPlatforms,
         (platform) => {
           const point = projection.containerPointFromCoords(
@@ -447,7 +469,7 @@ const toDisplayPositionMap = (
         metric.width,
         metric.height
       )
-    : validPlatforms.map((platform) => [platform]);
+      : validPlatforms.map((platform) => [platform]);
 
   groups.forEach((group) => {
     const groupKey = markerRegistryKey(group[0]);
@@ -471,6 +493,7 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
   useServerClusters = false,
   selectedPlatform,
   onPlatformSelect,
+  onPlatformGroupSelect,
   onLocationChange,
   onMapCenterChange,
   mobileSheetBottomInset,
@@ -505,6 +528,7 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
   const platformsRef = useRef(platforms);
   const selectedPlatformRef = useRef(selectedPlatform);
   const onPlatformSelectRef = useRef(onPlatformSelect);
+  const onPlatformGroupSelectRef = useRef(onPlatformGroupSelect);
   const isRoadviewModeRef = useRef(isRoadviewMode);
   const onMapClickRef = useRef(onMapClick);
   const onLocationChangeRef = useRef(onLocationChange);
@@ -520,6 +544,7 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
   platformsRef.current = platforms;
   selectedPlatformRef.current = selectedPlatform;
   onPlatformSelectRef.current = onPlatformSelect;
+  onPlatformGroupSelectRef.current = onPlatformGroupSelect;
   isRoadviewModeRef.current = isRoadviewMode;
   onMapClickRef.current = onMapClick;
   onLocationChangeRef.current = onLocationChange;
@@ -1556,6 +1581,10 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
           );
           if (!markerButton) return;
           if (entry.platforms.length > 1) {
+            if (window.innerWidth <= 767 && onPlatformGroupSelectRef.current) {
+              onPlatformGroupSelectRef.current(entry.platforms);
+              return;
+            }
             const list = entry.element.querySelector<HTMLElement>(
               '[data-marker-choice-list="true"]'
             );
@@ -1872,7 +1901,7 @@ const KakaoMap: React.FC<KakaoMapProps> = ({
               </a>
               <button
                 type="button"
-                onClick={() => window.location.reload()}
+                onClick={() => window.dispatchEvent(new Event(KAKAO_MAP_RETRY_EVENT))}
                 className="inline-flex min-h-11 items-center justify-center rounded-xl border border-warmBorder bg-warmSurface px-4 font-bold text-grey05 transition-colors hover:bg-warmCanvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
               >
                 다시 시도

@@ -78,6 +78,7 @@ export interface MapStoreClusterData {
 export type MapAdministrativeUnitType = 'LEGAL_DONG' | 'TOWN' | 'CITY' | 'GRID';
 
 export interface MapStorePreviewData {
+  hasStoreTierOverride?: boolean;
   storeId: number;
   partnerId: number;
   storeName: string;
@@ -128,6 +129,8 @@ export interface Partner {
 }
 
 export interface TierBenefit {
+  isAll?: boolean | null;
+  usageType?: string | null;
   benefitId?: number | string | null;
   carrier?: string | null;
   grade: string;
@@ -153,6 +156,13 @@ export interface BenefitDetailResponse {
 }
 
 export interface BenefitDetailData {
+  policies?: Array<{
+    benefitId: number | string;
+    carrier?: string | null;
+    usageType?: string | null;
+    active?: boolean;
+    tierBenefits?: DetailTierBenefit[];
+  }>;
   benefitId: string;
   benefitName: string;
   image?: string | null;

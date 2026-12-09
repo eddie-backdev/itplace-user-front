@@ -174,3 +174,18 @@ test('choice list placement stays inside map and visible mobile viewport', () =>
   assert.ok(placement.left + placement.width <= 382);
   assert.ok(placement.top + placement.height <= 536);
 });
+
+test('mobile markers distinguish nearby buildings, blocks and ambiguous addresses', () => {
+  const key = (roadAddress) => groupExports.getBuildingAddressKey({
+    ...platform('1', '테스트 매장', 0.1), roadAddress,
+  });
+  const address = key('경기도 화성시 동탄대로 120-3');
+  assert.ok(address);
+  assert.equal(address, key('경기 화성시 동탄대로 120-3 2층'));
+  assert.notEqual(address, key('경기 화성시 동탄대로 120'));
+  assert.notEqual(key('서울 강남구 강남대로 390 A동'), key('서울 강남구 강남대로 390 B동'));
+  assert.equal(key('서울 강남구 강남대로 지하 390'), key('서울 강남구 강남대로 390 지하'));
+  assert.notEqual(key('서울 강남구 강남대로 지하 390'), key('서울 강남구 강남대로 390'));
+  assert.equal(key(''), null);
+  assert.equal(key('강남대로 390'), null);
+});

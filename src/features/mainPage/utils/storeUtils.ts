@@ -118,6 +118,7 @@ export const convertStorePreviewToPlatform = (storeData: MapStorePreviewData): P
     carrier: storeData.carrier,
     benefits,
     benefitDetails: storeData.tierBenefit,
+    hasStoreTierOverride: storeData.hasStoreTierOverride,
     rating: 4.5,
     distance: storeData.distance,
     hasCoupon: storeData.hasCoupon,

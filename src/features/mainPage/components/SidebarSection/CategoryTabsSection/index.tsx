@@ -32,9 +32,9 @@ const getCategoryIcon = (
   isSelected: boolean
 ): React.ReactElement | undefined => {
   const iconColor = isSelected
-    ? 'text-[var(--itplace-color-accent)]'
-    : 'text-[var(--itplace-color-text-secondary)]';
-  const iconSize = 18;
+    ? 'text-[var(--itplace-color-accent-hover)]'
+    : 'text-[var(--itplace-color-accent)]';
+  const iconSize = 16;
 
   const iconMap: Record<string, React.ReactElement> = {
     엑티비티: <TbBuildingCarousel size={iconSize} className={iconColor} />,
@@ -66,7 +66,7 @@ const CategoryTabsSection: React.FC<CategoryTabsSectionProps> = ({
       button: `select-none flex-shrink-0 flex items-center justify-center gap-1.5 border font-semibold transition-colors duration-200 ${
         isSidebarMode
           ? `h-9 rounded-full px-3 text-body-3 max-md:min-h-11 max-sm:px-3 max-sm:text-body-4`
-          : `h-11 rounded-[10px] px-3 text-body-3 max-sm:px-3 max-sm:text-body-4`
+          : `h-11 rounded-[10px] px-3 text-body-3 max-sm:px-3 max-sm:text-body-4 max-md:h-9 max-md:rounded-full max-md:px-3`
       }`,
       showIcon: isMapMode, // 맵 모드에서만 아이콘 표시
     };
@@ -90,7 +90,7 @@ const CategoryTabsSection: React.FC<CategoryTabsSectionProps> = ({
       <div
         className={
           mode === 'map'
-            ? 'h-11 w-max min-w-0 max-w-full px-0 py-0'
+            ? 'h-11 w-max min-w-0 max-w-full px-0 py-0 max-md:h-9'
             : 'h-12 px-0 max-md:mx-4 max-md:h-11 max-md:w-auto max-md:overflow-visible max-sm:mx-3'
         }
       >
@@ -103,7 +103,7 @@ const CategoryTabsSection: React.FC<CategoryTabsSectionProps> = ({
           slidesPerView="auto"
           freeMode={true}
           grabCursor={true}
-          className={`category-tabs-swiper min-w-0 ${mode === 'map' ? 'h-11 w-max max-w-full' : 'h-11 max-md:h-11'}`}
+          className={`category-tabs-swiper min-w-0 ${mode === 'map' ? 'h-11 w-max max-w-full max-md:h-9' : 'h-11 max-md:h-11'}`}
         >
           {categories.map((category) => (
             <SwiperSlide key={category.id} style={{ width: 'auto' }}>
@@ -114,7 +114,7 @@ const CategoryTabsSection: React.FC<CategoryTabsSectionProps> = ({
                 className={`${styles.button} ${
                   selectedCategory === category.id
                     ? mode === 'map'
-                      ? 'border-[var(--itplace-color-border)] bg-[var(--itplace-color-brand-subtle)] text-[var(--itplace-color-accent)] dark:border-[rgb(var(--itplace-rgb-brand-border))]'
+                      ? 'border-[var(--itplace-color-brand-border)] bg-[var(--itplace-color-brand-subtle)] text-[var(--itplace-color-accent-hover)] dark:border-[rgb(var(--itplace-rgb-brand-border))]'
                       : 'border-brand bg-brand text-[var(--itplace-color-on-brand)] dark:border-[rgb(var(--itplace-rgb-brand-border))] dark:bg-[var(--itplace-color-brand-subtle)] dark:text-[var(--itplace-color-accent)]'
                     : mode === 'map'
                       ? 'border-transparent bg-[var(--itplace-color-surface)] text-[var(--itplace-color-text-secondary)] hover:bg-[var(--itplace-color-surface-raised)] hover:text-[var(--itplace-color-text)]'

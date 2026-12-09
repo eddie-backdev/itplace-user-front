@@ -1,3 +1,5 @@
+import type { Platform } from '../../../types';
+
 interface ScreenPoint {
   x: number;
   y: number;
@@ -11,6 +13,23 @@ interface Rect {
   width: number;
   height: number;
 }
+
+export const getBuildingAddressKey = (platform: Platform): string | null => {
+  const normalize = (value: string) => value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ko-KR').replace(/(^|\s)경기(?=\s|$)/g, '$1경기도');
+  const roadAddress = platform.roadAddress ? normalize(platform.roadAddress) : '';
+  if (!roadAddress) return null;
+  const match = roadAddress.match(/^(.*?)([가-힣a-z0-9·.-]+(?:대로|로|길)(?:\s+\d+번길)?)\s+(?:(지하)\s*)?(\d+(?:-\d+)?)(?=$|\s|,)/i);
+  if (!match) return null;
+  const structuredLocality = [platform.city, platform.town, platform.legalDong]
+    .map((part) => part ? normalize(part) : '')
+    .filter(Boolean);
+  const locality = normalize(match[1]) || (structuredLocality.length >= 2 ? structuredLocality.join(' ') : '');
+  if (!locality) return null;
+  const remainder = roadAddress.slice(match[0].length);
+  const basement = Boolean(match[3]) || /^\s*지하(?=$|[\s,])/i.test(remainder);
+  const buildingBlock = remainder.match(/(?:^|[\s,])((?:\d{1,4}|[a-z가-힣])동)(?=$|[\s,])/i)?.[1] ?? '';
+  return JSON.stringify([locality, normalize(match[2]), match[4], basement, buildingBlock]);
+};
 
 export const getMarkerChoicePlacement = (
   anchor: Rect,
