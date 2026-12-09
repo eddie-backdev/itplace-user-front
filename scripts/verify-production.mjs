@@ -918,17 +918,21 @@ const runChecks = async (origin, mockApi) => {
   for (const legacy of [
     '/benefits/partners/5/' + encodeURIComponent('굽네치킨'),
     '/benefits/partners/5/' + encodeURIComponent('굽네치킨 리뉴얼'),
+    '/benefits/partners/5',
     '/benefits/partners/005/wrong',
   ]) {
-    const destination = await assertRedirect(origin, legacy, 308, '/benefits');
-    assert.equal(destination.search, '?partner=5');
+    const response = await fetch(`${origin}${legacy}`, {
+      redirect: 'manual',
+      headers: { 'user-agent': 'Googlebot' },
+    });
+    assert.equal(response.status, 404, `${legacy}는 404여야 합니다`);
+    assert.match(await response.text(), /페이지를 찾을 수 없습니다/);
   }
-  const filteredRedirect = await assertRedirect(origin,
-    '/benefits/partners/0284/wrong?carrier=SKT&grade=SKT_VIP&membership=mine', 308, '/benefits');
-  assert.equal(filteredRedirect.searchParams.get('partner'), '284');
-  assert.equal(filteredRedirect.searchParams.get('carrier'), 'SKT');
-  assert.equal(filteredRedirect.searchParams.get('membership'), 'mine');
-  assert.equal(filteredRedirect.hash, '');
+  const filteredLegacy = await fetch(
+    `${origin}/benefits/partners/0284/wrong?carrier=SKT&grade=SKT_VIP&membership=mine`,
+    { redirect: 'manual', headers: { 'user-agent': 'Googlebot' } }
+  );
+  assert.equal(filteredLegacy.status, 404, 'query가 붙은 사용 중단 경로도 404여야 합니다');
 
   const renamedResponse = await fetch(origin + '/benefits?partner=5', { redirect: 'manual' });
   assert.equal(renamedResponse.status, 200);
