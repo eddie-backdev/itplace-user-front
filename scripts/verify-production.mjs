@@ -421,7 +421,7 @@ const assertManualAdSlot = (html, context, afterText) => {
   const unitId = slot.match(/(?:^|\s)data-ad-slot=["']([^"']+)["']/i)?.[1] ?? '';
   assert.equal(client, publisher, `${context}: 슬롯 publisher가 meta와 일치해야 합니다`);
   assert.match(unitId, /^\d{10}$/, `${context}: 광고 단위 ID는 10자리여야 합니다`);
-  assert.equal(unitId, '3836132097', `${context}: 메인 광고 단위 ID`);
+  assert.equal(unitId, '5123472659', `${context}: 메인 광고 단위 ID`);
   if (afterText) {
     const body = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? '';
     const renderedBody = withoutScripts(body);
