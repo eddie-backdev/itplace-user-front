@@ -65,7 +65,6 @@ const getPublicPartnerBenefitsCached = cache(
     const url = new URL('/api/v1/benefits/partners', USER_API_BASE_URL);
     const hasValidGrade = Boolean(grade && getBenefitMembershipFilter(carrier, grade, referenceData));
     if (grade && !hasValidGrade) return null;
-    if (!hasValidGrade) url.searchParams.set('mainCategory', 'BASIC_BENEFIT');
     url.searchParams.set('page', String(page));
     url.searchParams.set('size', String(size));
     url.searchParams.set('sort', 'POPULARITY');

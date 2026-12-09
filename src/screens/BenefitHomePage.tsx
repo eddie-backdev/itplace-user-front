@@ -17,11 +17,13 @@ import {
 import MembershipSelectionDialog from '@/components/membership/MembershipSelectionDialog';
 import GoogleAdsense from '@/components/GoogleAdsense';
 import MobileAppEntryLink from '@/components/MobileAppEntryLink';
+import MobileOfflineBoundary from '@/components/MobileOfflineBoundary';
 import SafeImage from '@/components/SafeImage';
 import { addFavorite, removeFavorite } from '@/features/mainPage/api/favoriteApi';
 import { getFavoritesList } from '@/features/mainPage/api/favoritesListApi';
 import type { PartnerBenefitItem } from '@/features/allBenefitsPage/apis/allBenefitsApi';
 import { useNavigate, useSearchParams } from '@/lib/navigation';
+import { useResponsive } from '@/hooks/useResponsive';
 import { RootState } from '@/store';
 import { getPartnerBenefitPreview, isPreviewSummaryEligible } from '@/utils/benefitPreview';
 import { getPartnerBenefitPath } from '@/utils/partnerSeo';
@@ -48,6 +50,7 @@ const categoryIcons: Record<string, typeof PiCoffeeDuotone> = {
   '문화/여가': PiFilmSlateDuotone, 엑티비티: PiTicketDuotone, '여행/교통': PiAirplaneTiltDuotone,
   쇼핑: PiShoppingBagDuotone, 교육: PiBookOpenDuotone,
 };
+const homeCategoryOrder = ['푸드', '생활/편의', '뷰티/건강', '문화/여가', '엑티비티', '여행/교통', '쇼핑', '교육'];
 const emptyPartners: PartnerBenefitItem[] = [];
 const focus =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2';
@@ -145,9 +148,11 @@ export default function BenefitHomePage({
 }) {
   const { data: referenceData } = useReferenceData();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const auth = useSelector((state: RootState) => state.auth);
   const isRehydrated = useSelector((state: RootState) => state._persist.rehydrated);
   const [membershipOpen, setMembershipOpen] = useState(false);
+  const { isMobile } = useResponsive();
   const [favoriteIds, setFavoriteIds] = useState<Set<number>>(() => new Set());
   const [favoritesReady, setFavoritesReady] = useState(false);
   const isLoggedIn = auth.isLoggedIn && isRehydrated;
@@ -233,8 +238,8 @@ export default function BenefitHomePage({
         <section className={styles.intro} aria-labelledby="home-title">
           <div className={styles.introCopy}>
             <div className={styles.titleLine}>
-              <h1 id="home-title">통신사 멤버십 혜택, 어디에서 쓰고 싶으세요?</h1>
-              <MobileAppEntryLink />
+              <h1 id="home-title" className={styles.mobileHeading}>통신사 멤버십 혜택, 어디에서 쓰고 싶으세요?</h1>
+              <span className={styles.mobileAppEntry}><MobileAppEntryLink /></span>
             </div>
             <p>잇플레이스(ITPLACE)에서 SKT·KT·LG U+ 멤버십 할인과 내 주변 제휴 매장을 찾아보세요.</p>
           </div>
@@ -248,7 +253,7 @@ export default function BenefitHomePage({
               name="q"
               type="search"
               maxLength={100}
-              placeholder="브랜드나 필요한 혜택을 검색해 보세요"
+              placeholder="브랜드·혜택 검색"
             />
             <input type="hidden" name="carrier" value={selectedCarrier} />
             <input type="hidden" name="grade" value={selectedGrade} />
@@ -259,28 +264,38 @@ export default function BenefitHomePage({
           </form>
         </section>
 
-        <nav aria-label="혜택 카테고리" className={styles.categoryPanel}>
-          <h2 className="sr-only">혜택 카테고리</h2>
-          <div className={styles.categoryGrid}>
-            {toCategoryOptions(referenceData).filter(({ id }) => id !== '전체').map(({ id, name }) => {
-              const Icon = categoryIcons[id] ?? PiSparkleDuotone;
-              return (
-                <Link
-                  key={id}
-                  href={`/benefits?category=${encodeURIComponent(id)}`}
-                  className={`${styles.categoryLink} ${focus}`}
-                >
-                  <span className={styles.categoryIcon}>
-                    <Icon aria-hidden="true" size={32} />
-                  </span>
-                  <span>{name}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </nav>
+        <MobileOfflineBoundary description="인터넷에 연결되면 혜택을 다시 보여드릴게요.">
+          <nav aria-label="혜택 카테고리" className={styles.categoryPanel}>
+            <h2 className="sr-only">혜택 카테고리</h2>
+            <div className={styles.categoryGrid}>
+              {toCategoryOptions(referenceData)
+                .filter(({ id }) => id !== '전체')
+                .map(({ id, name }) => {
+                  const Icon = categoryIcons[id] ?? PiSparkleDuotone;
+                  const mobileOrder = homeCategoryOrder.indexOf(id);
+                  return (
+                    <Link
+                      key={id}
+                      href={isMobile ? `/map?category=${encodeURIComponent(id)}` : `/benefits?category=${encodeURIComponent(id)}`}
+                      onClick={(event) => {
+                        if (window.matchMedia('(max-width: 767px)').matches) {
+                          event.preventDefault();
+                          navigate(`/map?category=${encodeURIComponent(id)}`);
+                        }
+                      }}
+                      className={`${styles.categoryLink} ${mobileOrder >= 0 ? styles[`categoryOrder${mobileOrder}`] : ''} ${focus}`}
+                    >
+                      <span className={styles.categoryIcon}>
+                        <Icon aria-hidden="true" size={32} />
+                      </span>
+                      <span>{name}</span>
+                    </Link>
+                  );
+              })}
+            </div>
+          </nav>
 
-        <section className={styles.featureSection} aria-labelledby="feature-heading">
+          <section className={styles.featureSection} aria-labelledby="feature-heading">
           <div className={styles.sectionHeading}>
             <h2 id="feature-heading">받을 수 있는 혜택</h2>
             <Link href={`/benefits?${selectionQuery}`} className={`${styles.moreLink} ${focus}`}>
@@ -303,7 +318,7 @@ export default function BenefitHomePage({
                   />
                   <div className={styles.primaryBrand}>
                     <strong>{topOffers[0].partner.partnerName}</strong>
-                    <span>{selectedLabel} 멤버십</span>
+                    <span>{isLoggedIn ? `${selectedLabel} 멤버십` : `${getCarrierLabel(selectedCarrier)} 멤버십`}</span>
                   </div>
                   <OfferSaveButton
                     benefitId={topOffers[0].raw.benefitId}
@@ -317,13 +332,15 @@ export default function BenefitHomePage({
                   />
                 </div>
                 <h3>{topOffers[0].preview.title}</h3>
-                <p className={styles.primaryCondition}>
-                  {getPreviewDetails(
-                    topOffers[0].preview.condition,
-                    topOffers[0].preview.limit,
-                    selectedLabel
-                  )}
-                </p>
+                {topOffers[0].preview.condition.trim() || isLoggedIn ? (
+                  <p className={styles.primaryCondition}>
+                    {getPreviewDetails(
+                      topOffers[0].preview.condition,
+                      topOffers[0].preview.limit,
+                      isLoggedIn ? selectedLabel : undefined
+                    )}
+                  </p>
+                ) : null}
                 <div className={styles.primaryActions}>
                   <Link
                     href={getOfferPath(topOffers[0].partner, selectedCarrier)}
@@ -338,40 +355,50 @@ export default function BenefitHomePage({
                 <div className={styles.secondaryOffers}>
                   {topOffers.slice(1).map(({ partner, raw, preview }) => (
                     <article key={partner.partnerId} className={styles.secondaryOffer}>
-                      <div className={styles.cardTop}>
-                        <div className={styles.brandLockup}>
-                          <SafeImage
-                            src={partner.image}
-                            alt=""
-                            width={44}
-                            height={44}
-                            fallbackLabel={partner.partnerName}
-                            className={styles.brandLogo}
-                          />
-                          <strong>{partner.partnerName}</strong>
-                        </div>
-                        <OfferSaveButton
-                          benefitId={raw.benefitId}
-                          partnerName={partner.partnerName}
-                          isSaved={favoriteIds.has(raw.benefitId)}
-                          isLoggedIn={isLoggedIn}
-                          isReady={isAuthReady}
-                          favoritesReady={favoritesReady}
-                          onChange={updateFavorite}
-                          returnTo={returnTo}
-                        />
-                      </div>
-                      <h3>{preview.title}</h3>
-                      <p className={styles.offerCondition}>
-                        {getPreviewDetails(preview.condition, preview.limit, selectedLabel)}
-                      </p>
                       <Link
                         href={getOfferPath(partner, selectedCarrier)}
-                        className={`${styles.offerLink} ${focus}`}
+                        className={`${styles.secondaryOfferLink} ${focus}`}
                         aria-label={`${partner.partnerName} 이용 조건 보기`}
                       >
-                        이용 조건 보기
+                        <div className={styles.cardTop}>
+                          <div className={styles.brandLockup}>
+                            <SafeImage
+                              src={partner.image}
+                              alt=""
+                              width={44}
+                              height={44}
+                              fallbackLabel={partner.partnerName}
+                              className={styles.brandLogo}
+                            />
+                            <span className={styles.brandCopy}>
+                              <strong>{partner.partnerName}</strong>
+                              <small>
+                                {getCarrierLabel(selectedCarrier)} 멤버십
+                              </small>
+                            </span>
+                          </div>
+                        </div>
+                        <h3>{preview.title}</h3>
+                        {isLoggedIn ? (
+                          <p className={styles.offerAudience}>현재 선택한 {selectedLabel} 기준</p>
+                        ) : null}
+                        {preview.condition.trim() ? (
+                          <p className={styles.offerCondition}>
+                            {getPreviewDetails(preview.condition, preview.limit)}
+                          </p>
+                        ) : null}
+                        <span className={styles.offerLink}>이용 조건 보기</span>
                       </Link>
+                      <OfferSaveButton
+                        benefitId={raw.benefitId}
+                        partnerName={partner.partnerName}
+                        isSaved={favoriteIds.has(raw.benefitId)}
+                        isLoggedIn={isLoggedIn}
+                        isReady={isAuthReady}
+                        favoritesReady={favoritesReady}
+                        onChange={updateFavorite}
+                        returnTo={returnTo}
+                      />
                     </article>
                   ))}
                 </div>
@@ -390,9 +417,9 @@ export default function BenefitHomePage({
               </button>
             </div>
           )}
-        </section>
+          </section>
 
-        <section className={styles.shelfSection} aria-labelledby="shelf-heading">
+          <section className={styles.shelfSection} aria-labelledby="shelf-heading">
           <div className={styles.sectionHeading}>
             <h2 id="shelf-heading">브랜드별로 둘러보기</h2>
           </div>
@@ -415,7 +442,9 @@ export default function BenefitHomePage({
                   <span className={styles.shelfCopy}>
                     <strong>{partner.partnerName}</strong>
                     <span>{preview.title}</span>
-                    <small>{getPreviewDetails(preview.condition, preview.limit, selectedLabel)}</small>
+                    {getPreviewDetails(preview.condition, preview.limit, isLoggedIn ? selectedLabel : undefined) ? (
+                      <small>{getPreviewDetails(preview.condition, preview.limit, isLoggedIn ? selectedLabel : undefined)}</small>
+                    ) : null}
                   </span>
                 </Link>
               ))}
@@ -423,12 +452,13 @@ export default function BenefitHomePage({
           ) : (
             <p className={styles.emptyNote}>더 많은 혜택은 전체 혜택에서 확인할 수 있어요.</p>
           )}
-        </section>
+          </section>
 
-        <p className={styles.serviceNote}>
-          혜택은 변경될 수 있어요. 이용 전에 상세 조건을 확인해 주세요.
-        </p>
-        {partnerOffers.length > 0 && !isLoadError ? <GoogleAdsense /> : null}
+          <p className={styles.serviceNote}>
+            혜택은 변경될 수 있어요. 이용 전에 상세 조건을 확인해 주세요.
+          </p>
+          {partnerOffers.length > 0 && !isLoadError ? <div className={styles.mobileAd}><GoogleAdsense /></div> : null}
+        </MobileOfflineBoundary>
       </div>
 
       <MembershipSelectionDialog

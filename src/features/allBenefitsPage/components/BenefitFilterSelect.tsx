@@ -63,7 +63,7 @@ export default function BenefitFilterSelect({
 
   useEffect(() => {
     if (!open || !keyboardNavigationRef.current || activeIndex < 0 || !listRef.current) return;
-    const option = listRef.current.children[activeIndex] as HTMLElement | undefined;
+    const option = listRef.current.querySelectorAll<HTMLElement>('[role="option"]')[activeIndex];
     if (!option) return;
     const list = listRef.current;
     if (option.offsetTop < list.scrollTop) list.scrollTop = option.offsetTop;
@@ -159,6 +159,7 @@ export default function BenefitFilterSelect({
           aria-label={ariaLabel}
           className={styles.listbox}
         >
+          <div role="presentation" className={styles.mobileHeading}>{label}</div>
           {options.map((option, index) => (
             <div
               key={option.value}

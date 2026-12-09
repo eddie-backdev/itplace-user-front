@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-04T17:13:19.874Z",
+  "generatedAt": "2026-12-08T15:24:35.812Z",
   "source": "http://localhost:8080/api/v1/benefits/partners",
   "partners": [
     {
@@ -14,6 +14,117 @@
       ]
     },
     {
+      "partnerId": 285,
+      "partnerName": "이마트24",
+      "category": "생활/편의",
+      "image": "https://images.itplace.click/img/%EC%9D%B4%EB%A7%88%ED%8A%B824.png",
+      "carriers": [
+        "KT",
+        "LGU"
+      ]
+    },
+    {
+      "partnerId": 93,
+      "partnerName": "파리바게뜨",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/parisbaguette.jpg",
+      "carriers": [
+        "SKT",
+        "KT",
+        "LGU"
+      ]
+    },
+    {
+      "partnerId": 335,
+      "partnerName": "오붓",
+      "category": "엑티비티",
+      "image": "https://images.itplace.click/img/%EC%98%A4%EB%B6%93.png",
+      "carriers": [
+        "SKT",
+        "KT"
+      ]
+    },
+    {
+      "partnerId": 139,
+      "partnerName": "멕시카나",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/%EB%A9%95%EC%8B%9C%EC%B9%B4%EB%82%98.png",
+      "carriers": [
+        "SKT"
+      ]
+    },
+    {
+      "partnerId": 14,
+      "partnerName": "도미노피자",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/domino.png",
+      "carriers": [
+        "SKT",
+        "KT",
+        "LGU"
+      ]
+    },
+    {
+      "partnerId": 19,
+      "partnerName": "롯데렌터카",
+      "category": "여행/교통",
+      "image": "https://images.itplace.click/img/lotteRentalcar.png",
+      "carriers": [
+        "SKT",
+        "KT",
+        "LGU"
+      ]
+    },
+    {
+      "partnerId": 29,
+      "partnerName": "반올림피자",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/banolim.png",
+      "carriers": [
+        "SKT",
+        "KT",
+        "LGU"
+      ]
+    },
+    {
+      "partnerId": 132,
+      "partnerName": "엔제리너스",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/%EC%97%94%EC%A0%9C%EB%A6%AC%EB%84%88%EC%8A%A4.png",
+      "carriers": [
+        "SKT"
+      ]
+    },
+    {
+      "partnerId": 364,
+      "partnerName": "오피스디포",
+      "category": "쇼핑",
+      "image": "https://images.itplace.click/img/%EC%98%A4%ED%94%BC%EC%8A%A4%EB%94%94%ED%8F%AC.ico",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
+      "partnerId": 30,
+      "partnerName": "배스킨라빈스",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/%EB%B0%B0%EC%8A%A4%ED%82%A8%EB%9D%BC%EB%B9%88%EC%8A%A4%EA%B3%A0%EA%B0%9D%EB%B3%B4%EB%8B%B5.png",
+      "carriers": [
+        "SKT",
+        "KT",
+        "LGU"
+      ]
+    },
+    {
+      "partnerId": 134,
+      "partnerName": "bhc",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/bhc.png",
+      "carriers": [
+        "SKT"
+      ]
+    },
+    {
       "partnerId": 5,
       "partnerName": "굽네치킨",
       "category": "푸드",
@@ -23,9 +134,29 @@
       ]
     },
     {
+      "partnerId": 145,
+      "partnerName": "이니스프리",
+      "category": "뷰티/건강",
+      "image": "https://images.itplace.click/img/%EC%9D%B4%EB%8B%88%EC%8A%A4%ED%94%84%EB%A6%AC.png",
+      "carriers": [
+        "SKT",
+        "KT"
+      ]
+    },
+    {
+      "partnerId": 78,
+      "partnerName": "초심스터디카페",
+      "category": "교육",
+      "image": "https://images.itplace.click/img/chosim.png",
+      "carriers": [
+        "KT",
+        "LGU"
+      ]
+    },
+    {
       "partnerId": 287,
       "partnerName": "공차",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%EA%B3%B5%EC%B0%A8.png",
       "carriers": [
         "SKT",
@@ -33,9 +164,18 @@
       ]
     },
     {
+      "partnerId": 481,
+      "partnerName": "까망",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-36a86e9a9ae09c6b/logo-f17bbaf92f9608a2.png",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
       "partnerId": 286,
       "partnerName": "꾸까",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%EA%BE%B8%EA%B9%8C.png",
       "carriers": [
         "KT"
@@ -53,7 +193,7 @@
     {
       "partnerId": 309,
       "partnerName": "달콤",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%EB%8B%AC%EC%BD%A4.png",
       "carriers": [
         "KT"
@@ -62,7 +202,7 @@
     {
       "partnerId": 290,
       "partnerName": "던킨",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%EB%8D%98%ED%82%A8.png",
       "carriers": [
         "SKT",
@@ -70,13 +210,11 @@
       ]
     },
     {
-      "partnerId": 183,
-      "partnerName": "미니창고 다락",
-      "category": "생활/편의",
-      "image": "https://images.itplace.click/img/dalock.png",
+      "partnerId": 454,
+      "partnerName": "도성",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-2c71498fc28e335c/logo-00ebd42846bbac0f.png",
       "carriers": [
-        "SKT",
-        "KT",
         "LGU"
       ]
     },
@@ -112,20 +250,10 @@
     {
       "partnerId": 226,
       "partnerName": "아떼",
-      "category": null,
+      "category": "뷰티/건강",
       "image": "https://images.itplace.click/img/%EC%95%84%EB%96%BC.png",
       "carriers": [
         "SKT"
-      ]
-    },
-    {
-      "partnerId": 335,
-      "partnerName": "오붓",
-      "category": null,
-      "image": "https://images.itplace.click/img/%EC%98%A4%EB%B6%93.png",
-      "carriers": [
-        "SKT",
-        "KT"
       ]
     },
     {
@@ -159,7 +287,7 @@
     {
       "partnerId": 158,
       "partnerName": "핏펫",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/%ED%95%8F%ED%8E%AB.png",
       "carriers": [
         "SKT",
@@ -167,18 +295,9 @@
       ]
     },
     {
-      "partnerId": 310,
-      "partnerName": "핫딜",
-      "category": null,
-      "image": "https://images.itplace.click/img/%ED%95%AB%EB%94%9C.png",
-      "carriers": [
-        "KT"
-      ]
-    },
-    {
       "partnerId": 201,
       "partnerName": "허닭",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%ED%97%88%EB%8B%AD.png",
       "carriers": [
         "SKT",
@@ -199,7 +318,7 @@
     {
       "partnerId": 334,
       "partnerName": "김캐디",
-      "category": null,
+      "category": "엑티비티",
       "image": "https://images.itplace.click/img/%EA%B9%80%EC%BA%90%EB%94%94.png",
       "carriers": [
         "KT"
@@ -208,7 +327,7 @@
     {
       "partnerId": 260,
       "partnerName": "노트미",
-      "category": null,
+      "category": "교육",
       "image": "https://images.itplace.click/img/%EB%85%B8%ED%8A%B8%EB%AF%B8.png",
       "carriers": [
         "SKT",
@@ -218,7 +337,7 @@
     {
       "partnerId": 206,
       "partnerName": "더벤티",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%EB%8D%94%EB%B2%A4%ED%8B%B0.png",
       "carriers": [
         "SKT"
@@ -227,7 +346,7 @@
     {
       "partnerId": 349,
       "partnerName": "데이팩",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%EB%8D%B0%EC%9D%B4%ED%8C%A9.png",
       "carriers": [
         "KT"
@@ -236,7 +355,7 @@
     {
       "partnerId": 171,
       "partnerName": "동구밭",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%EB%8F%99%EA%B5%AC%EB%B0%AD.png",
       "carriers": [
         "SKT"
@@ -245,7 +364,7 @@
     {
       "partnerId": 191,
       "partnerName": "동원몰",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%EB%8F%99%EC%9B%90%EB%AA%B0.png",
       "carriers": [
         "SKT"
@@ -254,7 +373,7 @@
     {
       "partnerId": 144,
       "partnerName": "드롭탑",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%EB%93%9C%EB%A1%AD%ED%83%91.png",
       "carriers": [
         "SKT"
@@ -263,10 +382,19 @@
     {
       "partnerId": 203,
       "partnerName": "로렌츠",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/%EB%A1%9C%EB%A0%8C%EC%B8%A0.png",
       "carriers": [
         "SKT"
+      ]
+    },
+    {
+      "partnerId": 475,
+      "partnerName": "로메이",
+      "category": "쇼핑",
+      "image": "https://images.itplace.click/img/partner-1020ff7d4946461d/logo-2244580cf4df28ea.png",
+      "carriers": [
+        "LGU"
       ]
     },
     {
@@ -274,6 +402,15 @@
       "partnerName": "무브제",
       "category": "생활/편의",
       "image": "https://images.itplace.click/img/%EB%AC%B4%EB%B8%8C%EC%A0%9C.png",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
+      "partnerId": 461,
+      "partnerName": "밀파네",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-47803d9aa1255a78/logo-21ac44ef2b00b2d2.png",
       "carriers": [
         "LGU"
       ]
@@ -298,36 +435,27 @@
       ]
     },
     {
-      "partnerId": 415,
-      "partnerName": "버거킹",
-      "category": null,
-      "image": "https://images.itplace.click/img/partner-beae1759542d129b/logo-b15f3982ca4f691a.png",
-      "carriers": [
-        "KT"
-      ]
-    },
-    {
-      "partnerId": 31,
-      "partnerName": "베베쿡",
-      "category": "푸드",
-      "image": "https://images.itplace.click/img/bebecook.png",
-      "carriers": [
-        "LGU"
-      ]
-    },
-    {
       "partnerId": 331,
       "partnerName": "볼록북",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%EB%B3%BC%EB%A1%9D%EB%B6%81.png",
       "carriers": [
         "KT"
       ]
     },
     {
+      "partnerId": 483,
+      "partnerName": "볼트업",
+      "category": "여행/교통",
+      "image": "https://images.itplace.click/img/partner-ff6819bfdd8bbac2/logo-f26b510127c6eb19.svg",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
       "partnerId": 160,
       "partnerName": "빌리카",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%EB%B9%8C%EB%A6%AC%EC%B9%B4.png",
       "carriers": [
         "SKT",
@@ -337,7 +465,7 @@
     {
       "partnerId": 182,
       "partnerName": "사보텐",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%EC%82%AC%EB%B3%B4%ED%85%90.png",
       "carriers": [
         "SKT"
@@ -346,7 +474,7 @@
     {
       "partnerId": 275,
       "partnerName": "샐러디",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%EC%83%90%EB%9F%AC%EB%94%94.png",
       "carriers": [
         "SKT",
@@ -374,7 +502,7 @@
     {
       "partnerId": 294,
       "partnerName": "스노우",
-      "category": null,
+      "category": "문화/여가",
       "image": "https://images.itplace.click/img/%EC%8A%A4%EB%85%B8%EC%9A%B0.png",
       "carriers": [
         "KT"
@@ -383,7 +511,7 @@
     {
       "partnerId": 230,
       "partnerName": "스코피",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/%EC%8A%A4%EC%BD%94%ED%94%BC.png",
       "carriers": [
         "SKT"
@@ -401,7 +529,7 @@
     {
       "partnerId": 304,
       "partnerName": "아고다",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%EC%95%84%EA%B3%A0%EB%8B%A4.png",
       "carriers": [
         "KT"
@@ -410,7 +538,7 @@
     {
       "partnerId": 288,
       "partnerName": "아웃백",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%EC%95%84%EC%9B%83%EB%B0%B1.png",
       "carriers": [
         "SKT",
@@ -420,7 +548,7 @@
     {
       "partnerId": 152,
       "partnerName": "아티제",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%EC%95%84%ED%8B%B0%EC%A0%9C.png",
       "carriers": [
         "SKT"
@@ -429,7 +557,7 @@
     {
       "partnerId": 325,
       "partnerName": "에듀윌",
-      "category": null,
+      "category": "교육",
       "image": "https://images.itplace.click/img/%EC%97%90%EB%93%80%EC%9C%8C.png",
       "carriers": [
         "KT"
@@ -438,7 +566,7 @@
     {
       "partnerId": 161,
       "partnerName": "에버온",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%EC%97%90%EB%B2%84%EC%98%A8.png",
       "carriers": [
         "SKT"
@@ -447,7 +575,7 @@
     {
       "partnerId": 233,
       "partnerName": "위미트",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%EC%9C%84%EB%AF%B8%ED%8A%B8.png",
       "carriers": [
         "SKT"
@@ -456,7 +584,7 @@
     {
       "partnerId": 430,
       "partnerName": "이마트",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/partner-d62bbcc4cb70deaf/logo-781c9785db514a51.png",
       "carriers": [
         "SKT"
@@ -486,7 +614,7 @@
     {
       "partnerId": 344,
       "partnerName": "지니팩",
-      "category": null,
+      "category": "문화/여가",
       "image": "https://images.itplace.click/img/%EC%A7%80%EB%8B%88%ED%8C%A9.png",
       "carriers": [
         "KT"
@@ -495,17 +623,8 @@
     {
       "partnerId": 315,
       "partnerName": "차방정",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%EC%B0%A8%EB%B0%A9%EC%A0%95.png",
-      "carriers": [
-        "KT"
-      ]
-    },
-    {
-      "partnerId": 328,
-      "partnerName": "차일디",
-      "category": null,
-      "image": "https://images.itplace.click/img/%EC%B0%A8%EC%9D%BC%EB%94%94.png",
       "carriers": [
         "KT"
       ]
@@ -523,7 +642,7 @@
     {
       "partnerId": 231,
       "partnerName": "컨티뉴",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%EC%BB%A8%ED%8B%B0%EB%89%B4.png",
       "carriers": [
         "SKT"
@@ -541,7 +660,7 @@
     {
       "partnerId": 193,
       "partnerName": "타코벨",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%ED%83%80%EC%BD%94%EB%B2%A8.png",
       "carriers": [
         "SKT"
@@ -559,7 +678,7 @@
     {
       "partnerId": 409,
       "partnerName": "파고다",
-      "category": null,
+      "category": "교육",
       "image": "https://images.itplace.click/img/partner-570adfb198ee5b7d/logo-e7ca62e28cb3b521.png",
       "carriers": [
         "SKT"
@@ -577,11 +696,10 @@
     {
       "partnerId": 400,
       "partnerName": "폴바셋",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/partner-962d56c61f5592be/logo-6992ba854655f0a9.png",
       "carriers": [
-        "SKT",
-        "KT"
+        "SKT"
       ]
     },
     {
@@ -609,7 +727,7 @@
     {
       "partnerId": 306,
       "partnerName": "필수팩",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/%ED%95%84%EC%88%98%ED%8C%A9.png",
       "carriers": [
         "KT"
@@ -621,13 +739,14 @@
       "category": "푸드",
       "image": "https://images.itplace.click/img/hollys.png",
       "carriers": [
-        "KT"
+        "KT",
+        "LGU"
       ]
     },
     {
       "partnerId": 426,
       "partnerName": "해커스",
-      "category": null,
+      "category": "교육",
       "image": "https://images.itplace.click/img/partner-c6751adc72e5d739/logo-8811ce1757c468f5.png",
       "carriers": [
         "SKT"
@@ -636,7 +755,7 @@
     {
       "partnerId": 216,
       "partnerName": "헉슬리",
-      "category": null,
+      "category": "뷰티/건강",
       "image": "https://images.itplace.click/img/%ED%97%89%EC%8A%AC%EB%A6%AC.png",
       "carriers": [
         "SKT"
@@ -645,7 +764,7 @@
     {
       "partnerId": 241,
       "partnerName": "히바린",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%ED%9E%88%EB%B0%94%EB%A6%B0.png",
       "carriers": [
         "SKT"
@@ -665,7 +784,7 @@
     {
       "partnerId": 242,
       "partnerName": "국개대표",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/%EA%B5%AD%EA%B0%9C%EB%8C%80%ED%91%9C.png",
       "carriers": [
         "SKT"
@@ -674,7 +793,7 @@
     {
       "partnerId": 317,
       "partnerName": "기프티쇼",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%EA%B8%B0%ED%94%84%ED%8B%B0%EC%87%BC.png",
       "carriers": [
         "KT"
@@ -683,7 +802,7 @@
     {
       "partnerId": 136,
       "partnerName": "기프티콘",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%EA%B8%B0%ED%94%84%ED%8B%B0%EC%BD%98.png",
       "carriers": [
         "SKT"
@@ -692,10 +811,19 @@
     {
       "partnerId": 189,
       "partnerName": "뉴퍼마켓",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%EB%89%B4%ED%8D%BC%EB%A7%88%EC%BC%93.png",
       "carriers": [
         "SKT"
+      ]
+    },
+    {
+      "partnerId": 464,
+      "partnerName": "늘봄카페",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-6f731fad84843cd8/logo-81bf3264afcab459.png",
+      "carriers": [
+        "LGU"
       ]
     },
     {
@@ -708,9 +836,18 @@
       ]
     },
     {
+      "partnerId": 466,
+      "partnerName": "달콤이네",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-958d5bf93cae45b4/logo-513c684328743471.jpg",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
       "partnerId": 254,
       "partnerName": "더라운지",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%EB%8D%94%EB%9D%BC%EC%9A%B4%EC%A7%80.png",
       "carriers": [
         "SKT",
@@ -718,9 +855,18 @@
       ]
     },
     {
+      "partnerId": 484,
+      "partnerName": "도그마루",
+      "category": "생활/편의",
+      "image": "https://images.itplace.click/img/partner-d1377b6d90e7ef82/logo-8553b560f7c46626.png",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
       "partnerId": 213,
       "partnerName": "디자인밀",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%EB%94%94%EC%9E%90%EC%9D%B8%EB%B0%80.png",
       "carriers": [
         "SKT"
@@ -740,7 +886,7 @@
     {
       "partnerId": 249,
       "partnerName": "런드리고",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/%EB%9F%B0%EB%93%9C%EB%A6%AC%EA%B3%A0.png",
       "carriers": [
         "SKT",
@@ -750,7 +896,7 @@
     {
       "partnerId": 222,
       "partnerName": "로봇랜드",
-      "category": null,
+      "category": "엑티비티",
       "image": "https://images.itplace.click/img/%EB%A1%9C%EB%B4%87%EB%9E%9C%EB%93%9C.png",
       "carriers": [
         "SKT"
@@ -759,11 +905,10 @@
     {
       "partnerId": 431,
       "partnerName": "롯데리아",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/partner-cf8b448ab4e9382c/logo-29f736b0210bf473.png",
       "carriers": [
-        "SKT",
-        "KT"
+        "SKT"
       ]
     },
     {
@@ -773,13 +918,14 @@
       "image": "https://images.itplace.click/img/lotteworldadventure.jpg",
       "carriers": [
         "SKT",
-        "KT"
+        "KT",
+        "LGU"
       ]
     },
     {
       "partnerId": 232,
       "partnerName": "리바이북",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/%EB%A6%AC%EB%B0%94%EC%9D%B4%EB%B6%81.png",
       "carriers": [
         "SKT"
@@ -788,7 +934,7 @@
     {
       "partnerId": 341,
       "partnerName": "리뷰노트",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/%EB%A6%AC%EB%B7%B0%EB%85%B8%ED%8A%B8.png",
       "carriers": [
         "KT"
@@ -802,15 +948,6 @@
       "carriers": [
         "SKT",
         "KT"
-      ]
-    },
-    {
-      "partnerId": 139,
-      "partnerName": "멕시카나",
-      "category": null,
-      "image": "https://images.itplace.click/img/%EB%A9%95%EC%8B%9C%EC%B9%B4%EB%82%98.png",
-      "carriers": [
-        "SKT"
       ]
     },
     {
@@ -855,18 +992,18 @@
       ]
     },
     {
-      "partnerId": 318,
-      "partnerName": "블루보틀",
-      "category": null,
-      "image": "https://images.itplace.click/img/%EB%B8%94%EB%A3%A8%EB%B3%B4%ED%8B%80.png",
+      "partnerId": 459,
+      "partnerName": "브레드디",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-d3f28cd11c3769c4/logo-8615999ffa75145e.png",
       "carriers": [
-        "KT"
+        "LGU"
       ]
     },
     {
       "partnerId": 314,
       "partnerName": "비트커피",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%EB%B9%84%ED%8A%B8%EC%BB%A4%ED%94%BC.png",
       "carriers": [
         "KT"
@@ -884,7 +1021,7 @@
     {
       "partnerId": 156,
       "partnerName": "빌리엔젤",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%EB%B9%8C%EB%A6%AC%EC%97%94%EC%A0%A4.png",
       "carriers": [
         "SKT"
@@ -922,7 +1059,7 @@
     {
       "partnerId": 219,
       "partnerName": "셀퓨전씨",
-      "category": null,
+      "category": "뷰티/건강",
       "image": "https://images.itplace.click/img/%EC%85%80%ED%93%A8%EC%A0%84%EC%94%A8.png",
       "carriers": [
         "SKT"
@@ -931,7 +1068,7 @@
     {
       "partnerId": 210,
       "partnerName": "슈퍼키친",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%EC%8A%88%ED%8D%BC%ED%82%A4%EC%B9%9C.png",
       "carriers": [
         "SKT"
@@ -943,7 +1080,8 @@
       "category": "푸드",
       "image": "https://images.itplace.click/img/%EC%8A%A4%ED%83%80%EB%B2%85%EC%8A%A4.png",
       "carriers": [
-        "KT"
+        "KT",
+        "LGU"
       ]
     },
     {
@@ -986,7 +1124,7 @@
     {
       "partnerId": 248,
       "partnerName": "아이피아",
-      "category": null,
+      "category": "뷰티/건강",
       "image": "https://images.itplace.click/img/%EC%95%84%EC%9D%B4%ED%94%BC%EC%95%84.png",
       "carriers": [
         "SKT"
@@ -995,7 +1133,7 @@
     {
       "partnerId": 252,
       "partnerName": "어떠케어",
-      "category": null,
+      "category": "뷰티/건강",
       "image": "https://images.itplace.click/img/%EC%96%B4%EB%96%A0%EC%BC%80%EC%96%B4.png",
       "carriers": [
         "SKT"
@@ -1019,13 +1157,14 @@
       "image": "https://images.itplace.click/img/everland.png",
       "carriers": [
         "SKT",
-        "KT"
+        "KT",
+        "LGU"
       ]
     },
     {
       "partnerId": 215,
       "partnerName": "에필로우",
-      "category": null,
+      "category": "뷰티/건강",
       "image": "https://images.itplace.click/img/%EC%97%90%ED%95%84%EB%A1%9C%EC%9A%B0.png",
       "carriers": [
         "SKT"
@@ -1052,7 +1191,7 @@
     {
       "partnerId": 319,
       "partnerName": "여기어때",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%EC%97%AC%EA%B8%B0%EC%96%B4%EB%95%8C.png",
       "carriers": [
         "KT"
@@ -1070,7 +1209,7 @@
     {
       "partnerId": 247,
       "partnerName": "오토카지",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%EC%98%A4%ED%86%A0%EC%B9%B4%EC%A7%80.png",
       "carriers": [
         "SKT"
@@ -1099,7 +1238,7 @@
     {
       "partnerId": 169,
       "partnerName": "원스토리",
-      "category": null,
+      "category": "문화/여가",
       "image": "https://images.itplace.click/img/%EC%9B%90%EC%8A%A4%ED%86%A0%EB%A6%AC.png",
       "carriers": [
         "SKT"
@@ -1119,7 +1258,7 @@
     {
       "partnerId": 142,
       "partnerName": "이랜드몰",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%EC%9D%B4%EB%9E%9C%EB%93%9C%EB%AA%B0.png",
       "carriers": [
         "SKT",
@@ -1127,18 +1266,9 @@
       ]
     },
     {
-      "partnerId": 72,
-      "partnerName": "전자랜드",
-      "category": "쇼핑",
-      "image": "https://images.itplace.click/img/eletricland.png",
-      "carriers": [
-        "LGU"
-      ]
-    },
-    {
       "partnerId": 172,
       "partnerName": "제오헤어",
-      "category": null,
+      "category": "뷰티/건강",
       "image": "https://images.itplace.click/img/%EC%A0%9C%EC%98%A4%ED%97%A4%EC%96%B4.png",
       "carriers": [
         "SKT"
@@ -1147,7 +1277,7 @@
     {
       "partnerId": 135,
       "partnerName": "제주항공",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%EC%A0%9C%EC%A3%BC%ED%95%AD%EA%B3%B5.png",
       "carriers": [
         "SKT"
@@ -1167,7 +1297,7 @@
     {
       "partnerId": 351,
       "partnerName": "집업페이",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/%EC%A7%91%EC%97%85%ED%8E%98%EC%9D%B4.png",
       "carriers": [
         "KT"
@@ -1186,7 +1316,7 @@
     {
       "partnerId": 308,
       "partnerName": "카페베네",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%EC%B9%B4%ED%8E%98%EB%B2%A0%EB%84%A4.png",
       "carriers": [
         "KT"
@@ -1195,7 +1325,7 @@
     {
       "partnerId": 150,
       "partnerName": "컬쳐랜드",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%EC%BB%AC%EC%B3%90%EB%9E%9C%EB%93%9C.png",
       "carriers": [
         "SKT"
@@ -1204,7 +1334,7 @@
     {
       "partnerId": 263,
       "partnerName": "코드모스",
-      "category": null,
+      "category": "교육",
       "image": "https://images.itplace.click/img/%EC%BD%94%EB%93%9C%EB%AA%A8%EC%8A%A4.png",
       "carriers": [
         "SKT"
@@ -1213,7 +1343,7 @@
     {
       "partnerId": 297,
       "partnerName": "퀴즈노스",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%ED%80%B4%EC%A6%88%EB%85%B8%EC%8A%A4.png",
       "carriers": [
         "KT"
@@ -1232,7 +1362,7 @@
     {
       "partnerId": 148,
       "partnerName": "키자니아",
-      "category": null,
+      "category": "엑티비티",
       "image": "https://images.itplace.click/img/%ED%82%A4%EC%9E%90%EB%8B%88%EC%95%84.png",
       "carriers": [
         "SKT",
@@ -1242,7 +1372,7 @@
     {
       "partnerId": 146,
       "partnerName": "텐바이텐",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%ED%85%90%EB%B0%94%EC%9D%B4%ED%85%90.png",
       "carriers": [
         "SKT",
@@ -1252,7 +1382,7 @@
     {
       "partnerId": 205,
       "partnerName": "투어비스",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%ED%88%AC%EC%96%B4%EB%B9%84%EC%8A%A4.png",
       "carriers": [
         "SKT"
@@ -1281,7 +1411,7 @@
     {
       "partnerId": 173,
       "partnerName": "파스쿠찌",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%ED%8C%8C%EC%8A%A4%EC%BF%A0%EC%B0%8C.png",
       "carriers": [
         "SKT"
@@ -1301,7 +1431,7 @@
     {
       "partnerId": 153,
       "partnerName": "퍼블로그",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/%ED%8D%BC%EB%B8%94%EB%A1%9C%EA%B7%B8.png",
       "carriers": [
         "SKT"
@@ -1357,7 +1487,7 @@
     {
       "partnerId": 200,
       "partnerName": "해피오더",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%ED%95%B4%ED%94%BC%EC%98%A4%EB%8D%94.png",
       "carriers": [
         "SKT"
@@ -1366,16 +1496,25 @@
     {
       "partnerId": 280,
       "partnerName": "핸들대리",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%ED%95%B8%EB%93%A4%EB%8C%80%EB%A6%AC.png",
       "carriers": [
         "KT"
       ]
     },
     {
+      "partnerId": 471,
+      "partnerName": "호밀호두",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-cd1fd0e0ffa5f9b5/logo-dfa1e33ad01c4caa.jpg",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
       "partnerId": 214,
       "partnerName": "후디스몰",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%ED%9B%84%EB%94%94%EC%8A%A4%EB%AA%B0.png",
       "carriers": [
         "SKT",
@@ -1385,10 +1524,19 @@
     {
       "partnerId": 324,
       "partnerName": "히트조명",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%ED%9E%88%ED%8A%B8%EC%A1%B0%EB%AA%85.png",
       "carriers": [
         "KT"
+      ]
+    },
+    {
+      "partnerId": 474,
+      "partnerName": "공병득쉐프",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-5a9caace78b27395/logo-f4b23ab4c75cef6a.jpg",
+      "carriers": [
+        "LGU"
       ]
     },
     {
@@ -1410,20 +1558,9 @@
       ]
     },
     {
-      "partnerId": 14,
-      "partnerName": "도미노피자",
-      "category": "푸드",
-      "image": "https://images.itplace.click/img/domino.png",
-      "carriers": [
-        "SKT",
-        "KT",
-        "LGU"
-      ]
-    },
-    {
       "partnerId": 253,
       "partnerName": "도원스타일",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%EB%8F%84%EC%9B%90%EC%8A%A4%ED%83%80%EC%9D%BC.png",
       "carriers": [
         "SKT"
@@ -1434,17 +1571,6 @@
       "partnerName": "라그릴리아",
       "category": "푸드",
       "image": "https://images.itplace.click/img/lagrillia.png",
-      "carriers": [
-        "SKT",
-        "KT",
-        "LGU"
-      ]
-    },
-    {
-      "partnerId": 19,
-      "partnerName": "롯데렌터카",
-      "category": "여행/교통",
-      "image": "https://images.itplace.click/img/lotteRentalcar.png",
       "carriers": [
         "SKT",
         "KT",
@@ -1485,7 +1611,7 @@
     {
       "partnerId": 239,
       "partnerName": "멍타냥택시",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/%EB%A9%8D%ED%83%80%EB%83%A5%ED%83%9D%EC%8B%9C.png",
       "carriers": [
         "SKT"
@@ -1497,16 +1623,26 @@
       "category": "생활/편의",
       "image": "https://images.itplace.click/img/partner-22b9f76c7b554269/logo-e195b60b57166c5b.png",
       "carriers": [
+        "KT",
         "LGU"
       ]
     },
     {
       "partnerId": 301,
       "partnerName": "모두의충전",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%EB%AA%A8%EB%91%90%EC%9D%98%EC%B6%A9%EC%A0%84.png",
       "carriers": [
         "KT"
+      ]
+    },
+    {
+      "partnerId": 452,
+      "partnerName": "뮬랭듀몽드",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-3fb7fcf38a9ebcc4/logo-88c96155d0f900ee.png",
+      "carriers": [
+        "LGU"
       ]
     },
     {
@@ -1523,7 +1659,7 @@
     {
       "partnerId": 168,
       "partnerName": "미스터힐링",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%EB%AF%B8%EC%8A%A4%ED%84%B0%ED%9E%90%EB%A7%81.png",
       "carriers": [
         "SKT",
@@ -1531,23 +1667,21 @@
       ]
     },
     {
-      "partnerId": 29,
-      "partnerName": "반올림피자",
+      "partnerId": 479,
+      "partnerName": "바른정육점",
       "category": "푸드",
-      "image": "https://images.itplace.click/img/banolim.png",
+      "image": "https://images.itplace.click/img/partner-47c59a96418f81e7/logo-d808614cd013e86c.ico",
       "carriers": [
-        "SKT",
-        "KT",
         "LGU"
       ]
     },
     {
-      "partnerId": 272,
-      "partnerName": "배달의민족",
-      "category": null,
-      "image": "https://images.itplace.click/img/%EB%B0%B0%EB%8B%AC%EC%9D%98%EB%AF%BC%EC%A1%B1.png",
+      "partnerId": 486,
+      "partnerName": "북앤라이프",
+      "category": "쇼핑",
+      "image": "https://images.itplace.click/img/partner-827df91d2f764e12/logo-d3bdb3228350ee7a.png",
       "carriers": [
-        "KT"
+        "SKT"
       ]
     },
     {
@@ -1570,30 +1704,12 @@
       ]
     },
     {
-      "partnerId": 337,
-      "partnerName": "서울스카이",
-      "category": "엑티비티",
-      "image": "https://images.itplace.click/img/seoulsky.png",
-      "carriers": [
-        "KT"
-      ]
-    },
-    {
       "partnerId": 432,
       "partnerName": "세븐일레븐",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/partner-703dd89d74b27b9f/logo-1540632e82ce374e.png",
       "carriers": [
         "SKT"
-      ]
-    },
-    {
-      "partnerId": 296,
-      "partnerName": "쇼핑라운지",
-      "category": null,
-      "image": "https://images.itplace.click/img/%EC%87%BC%ED%95%91%EB%9D%BC%EC%9A%B4%EC%A7%80.png",
-      "carriers": [
-        "KT"
       ]
     },
     {
@@ -1610,16 +1726,25 @@
     {
       "partnerId": 225,
       "partnerName": "아로마티카",
-      "category": null,
+      "category": "뷰티/건강",
       "image": "https://images.itplace.click/img/%EC%95%84%EB%A1%9C%EB%A7%88%ED%8B%B0%EC%B9%B4.png",
       "carriers": [
         "SKT"
       ]
     },
     {
+      "partnerId": 488,
+      "partnerName": "아이디어스",
+      "category": "쇼핑",
+      "image": "https://images.itplace.click/img/partner-9415a7fd1e87b9c4/logo-77508781bc665ebd.png",
+      "carriers": [
+        "KT"
+      ]
+    },
+    {
       "partnerId": 262,
       "partnerName": "아이러브탠",
-      "category": null,
+      "category": "뷰티/건강",
       "image": "https://images.itplace.click/img/%EC%95%84%EC%9D%B4%EB%9F%AC%EB%B8%8C%ED%83%A0.png",
       "carriers": [
         "SKT"
@@ -1648,7 +1773,7 @@
     {
       "partnerId": 177,
       "partnerName": "안경매니저",
-      "category": null,
+      "category": "뷰티/건강",
       "image": "https://images.itplace.click/img/%EC%95%88%EA%B2%BD%EB%A7%A4%EB%8B%88%EC%A0%80.png",
       "carriers": [
         "SKT"
@@ -1656,8 +1781,8 @@
     },
     {
       "partnerId": 278,
-      "partnerName": "래디오비즈",
-      "category": null,
+      "partnerName": "어플레이즈",
+      "category": "문화/여가",
       "image": "https://images.itplace.click/img/%EC%96%B4%ED%94%8C%EB%A0%88%EC%9D%B4%EC%A6%88.png",
       "carriers": [
         "KT"
@@ -1666,37 +1791,19 @@
     {
       "partnerId": 323,
       "partnerName": "에어클래스",
-      "category": null,
+      "category": "교육",
       "image": "https://images.itplace.click/img/%EC%97%90%EC%96%B4%ED%81%B4%EB%9E%98%EC%8A%A4.png",
       "carriers": [
         "KT"
       ]
     },
     {
-      "partnerId": 132,
-      "partnerName": "엔제리너스",
-      "category": null,
-      "image": "https://images.itplace.click/img/%EC%97%94%EC%A0%9C%EB%A6%AC%EB%84%88%EC%8A%A4.png",
-      "carriers": [
-        "SKT"
-      ]
-    },
-    {
       "partnerId": 208,
       "partnerName": "여행가자고",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%EC%97%AC%ED%96%89%EA%B0%80%EC%9E%90%EA%B3%A0.png",
       "carriers": [
         "SKT"
-      ]
-    },
-    {
-      "partnerId": 364,
-      "partnerName": "오피스디포",
-      "category": "쇼핑",
-      "image": "https://images.itplace.click/img/%EC%98%A4%ED%94%BC%EC%8A%A4%EB%94%94%ED%8F%AC.ico",
-      "carriers": [
-        "LGU"
       ]
     },
     {
@@ -1719,19 +1826,18 @@
       ]
     },
     {
-      "partnerId": 145,
-      "partnerName": "이니스프리",
-      "category": null,
-      "image": "https://images.itplace.click/img/%EC%9D%B4%EB%8B%88%EC%8A%A4%ED%94%84%EB%A6%AC.png",
+      "partnerId": 455,
+      "partnerName": "이든케이크",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-6a066375499fdac7/logo-724ea5496de55783.png",
       "carriers": [
-        "SKT",
-        "KT"
+        "LGU"
       ]
     },
     {
       "partnerId": 227,
       "partnerName": "인터뷰박스",
-      "category": null,
+      "category": "교육",
       "image": "https://images.itplace.click/img/%EC%9D%B8%ED%84%B0%EB%B7%B0%EB%B0%95%EC%8A%A4.png",
       "carriers": [
         "SKT"
@@ -1758,7 +1864,7 @@
     {
       "partnerId": 175,
       "partnerName": "제주삼다수",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%EC%A0%9C%EC%A3%BC%EC%82%BC%EB%8B%A4%EC%88%98.png",
       "carriers": [
         "SKT"
@@ -1776,8 +1882,17 @@
       ]
     },
     {
+      "partnerId": 476,
+      "partnerName": "카라블로썸",
+      "category": "쇼핑",
+      "image": "https://images.itplace.click/img/partner-524a6078d5dd8b00/logo-647b0e9fd209b14b.png",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
       "partnerId": 92,
-      "partnerName": "트리니티항공",
+      "partnerName": "티웨이항공",
       "category": "여행/교통",
       "image": "https://images.itplace.click/img/tway.png",
       "carriers": [
@@ -1806,17 +1921,6 @@
       ]
     },
     {
-      "partnerId": 93,
-      "partnerName": "파리바게뜨",
-      "category": "푸드",
-      "image": "https://images.itplace.click/img/parisbaguette.jpg",
-      "carriers": [
-        "SKT",
-        "KT",
-        "LGU"
-      ]
-    },
-    {
       "partnerId": 94,
       "partnerName": "파리크라상",
       "category": "푸드",
@@ -1828,9 +1932,18 @@
       ]
     },
     {
+      "partnerId": 480,
+      "partnerName": "포레스트휴",
+      "category": "뷰티/건강",
+      "image": "https://images.itplace.click/img/partner-6b743b3916fbc399/logo-d808614cd013e86c.ico",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
       "partnerId": 436,
       "partnerName": "포케올데이",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/partner-daef7c84f1643943/logo-5ba7e816d82d34c2.png",
       "carriers": [
         "KT"
@@ -1839,7 +1952,7 @@
     {
       "partnerId": 179,
       "partnerName": "피자알볼로",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%ED%94%BC%EC%9E%90%EC%95%8C%EB%B3%BC%EB%A1%9C.png",
       "carriers": [
         "SKT",
@@ -1849,7 +1962,7 @@
     {
       "partnerId": 346,
       "partnerName": "한화리조트",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%ED%95%9C%ED%99%94%EB%A6%AC%EC%A1%B0%ED%8A%B8.png",
       "carriers": [
         "KT"
@@ -1869,7 +1982,7 @@
     {
       "partnerId": 418,
       "partnerName": "후지필름몰",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/partner-31bf6e5438d07522/logo-9af95d36581fa6ea.png",
       "carriers": [
         "SKT"
@@ -1912,20 +2025,27 @@
       ]
     },
     {
-      "partnerId": 30,
-      "partnerName": "배스킨라빈스",
+      "partnerId": 451,
+      "partnerName": "멜로우모먼트",
       "category": "푸드",
-      "image": "https://images.itplace.click/img/%EB%B0%B0%EC%8A%A4%ED%82%A8%EB%9D%BC%EB%B9%88%EC%8A%A4%EA%B3%A0%EA%B0%9D%EB%B3%B4%EB%8B%B5.png",
+      "image": "https://images.itplace.click/img/partner-23dd0da6740cf097/logo-8615999ffa75145e.png",
       "carriers": [
-        "SKT",
-        "KT",
+        "LGU"
+      ]
+    },
+    {
+      "partnerId": 468,
+      "partnerName": "빵뜨락제과점",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-70d1ab659addaad6/logo-8615999ffa75145e.png",
+      "carriers": [
         "LGU"
       ]
     },
     {
       "partnerId": 159,
       "partnerName": "설악워터피아",
-      "category": null,
+      "category": "엑티비티",
       "image": "https://images.itplace.click/img/%EC%84%A4%EC%95%85%EC%9B%8C%ED%84%B0%ED%94%BC%EC%95%84.png",
       "carriers": [
         "SKT",
@@ -1966,7 +2086,7 @@
     {
       "partnerId": 316,
       "partnerName": "아르떼뮤지엄",
-      "category": null,
+      "category": "문화/여가",
       "image": "https://images.itplace.click/img/arte.png",
       "carriers": [
         "KT"
@@ -1986,7 +2106,7 @@
     {
       "partnerId": 199,
       "partnerName": "열린베이커리",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%EC%97%B4%EB%A6%B0%EB%B2%A0%EC%9D%B4%EC%BB%A4%EB%A6%AC.png",
       "carriers": [
         "SKT"
@@ -2013,9 +2133,18 @@
       ]
     },
     {
+      "partnerId": 453,
+      "partnerName": "정성베이커리",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-254f6ff31f212b8f/logo-59bd6019004d87d3.png",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
       "partnerId": 157,
       "partnerName": "제주신화월드",
-      "category": null,
+      "category": "엑티비티",
       "image": "https://images.itplace.click/img/%EC%A0%9C%EC%A3%BC%EC%8B%A0%ED%99%94%EC%9B%94%EB%93%9C.png",
       "carriers": [
         "SKT"
@@ -2028,23 +2157,40 @@
       "image": "https://images.itplace.click/img/caribbeanbay.jpg",
       "carriers": [
         "SKT",
-        "KT",
+        "LGU"
+      ]
+    },
+    {
+      "partnerId": 470,
+      "partnerName": "크롬베이커리",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-a71650861a87711a/logo-8615999ffa75145e.png",
+      "carriers": [
         "LGU"
       ]
     },
     {
       "partnerId": 178,
       "partnerName": "타요키즈카페",
-      "category": null,
+      "category": "엑티비티",
       "image": "https://images.itplace.click/img/%ED%83%80%EC%9A%94%ED%82%A4%EC%A6%88%EC%B9%B4%ED%8E%98.png",
       "carriers": [
         "SKT"
       ]
     },
     {
+      "partnerId": 463,
+      "partnerName": "토모루과자점",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-15751d44a7a9a06b/logo-d10f1484a4cb7695.jpg",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
       "partnerId": 155,
       "partnerName": "티맵모빌리티",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%ED%8B%B0%EB%A7%B5%EB%AA%A8%EB%B9%8C%EB%A6%AC%ED%8B%B0.png",
       "carriers": [
         "SKT"
@@ -2061,21 +2207,12 @@
       ]
     },
     {
-      "partnerId": 289,
-      "partnerName": "파파존스피자",
-      "category": null,
-      "image": "https://images.itplace.click/img/papajohns.png",
+      "partnerId": 472,
+      "partnerName": "파티세리소나",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-ab6d9c9bb76759c5/logo-05683af1805e226a.jpg",
       "carriers": [
-        "KT"
-      ]
-    },
-    {
-      "partnerId": 435,
-      "partnerName": "패스트캠퍼스",
-      "category": null,
-      "image": "https://images.itplace.click/img/partner-3ef63554a0efa9bd/logo-65ce335f98cf40a2.png",
-      "carriers": [
-        "KT"
+        "LGU"
       ]
     },
     {
@@ -2090,7 +2227,7 @@
     {
       "partnerId": 276,
       "partnerName": "핑크퐁플러스",
-      "category": null,
+      "category": "교육",
       "image": "https://images.itplace.click/img/%ED%95%91%ED%81%AC%ED%90%81%ED%94%8C%EB%9F%AC%EC%8A%A4.png",
       "carriers": [
         "KT"
@@ -2107,6 +2244,15 @@
       ]
     },
     {
+      "partnerId": 450,
+      "partnerName": "까레몽베이커리",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-21ce5e2e66d212bc/logo-5fb0f644b55bef30.png",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
       "partnerId": 10,
       "partnerName": "대구아쿠아리움",
       "category": "엑티비티",
@@ -2117,9 +2263,27 @@
       ]
     },
     {
+      "partnerId": 457,
+      "partnerName": "마르메종과자점",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-acce25750913560d/logo-2f6ba37763875b61.png",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
+      "partnerId": 477,
+      "partnerName": "서촌금상고로케",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-bdd052053fbc438f/logo-a9945e34cd632c60.png",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
       "partnerId": 274,
       "partnerName": "어니스트플라워",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%EC%96%B4%EB%8B%88%EC%8A%A4%ED%8A%B8%ED%94%8C%EB%9D%BC%EC%9B%8C.png",
       "carriers": [
         "KT"
@@ -2136,16 +2300,6 @@
       ]
     },
     {
-      "partnerId": 78,
-      "partnerName": "초심스터디카페",
-      "category": "교육",
-      "image": "https://images.itplace.click/img/chosim.png",
-      "carriers": [
-        "KT",
-        "LGU"
-      ]
-    },
-    {
       "partnerId": 81,
       "partnerName": "컬리너리스퀘어",
       "category": "푸드",
@@ -2157,7 +2311,7 @@
     {
       "partnerId": 185,
       "partnerName": "크래버대게나라",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%ED%81%AC%EB%9E%98%EB%B2%84%EB%8C%80%EA%B2%8C%EB%82%98%EB%9D%BC.png",
       "carriers": [
         "SKT"
@@ -2182,6 +2336,24 @@
       ]
     },
     {
+      "partnerId": 448,
+      "partnerName": "하베스트과자점",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-f1abb2f504251ec6/logo-8615999ffa75145e.png",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
+      "partnerId": 456,
+      "partnerName": "베어스덴베이커리",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-61ff21fbfa5effdc/logo-09d04b44fd09b778.png",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
       "partnerId": 33,
       "partnerName": "부산엑스더스카이",
       "category": "엑티비티",
@@ -2197,15 +2369,6 @@
       "image": "https://images.itplace.click/img/theShillaDutyfree.png",
       "carriers": [
         "LGU"
-      ]
-    },
-    {
-      "partnerId": 322,
-      "partnerName": "제주인터넷면세점",
-      "category": null,
-      "image": "https://images.itplace.click/img/%EC%A0%9C%EC%A3%BC%EC%9D%B8%ED%84%B0%EB%84%B7%EB%A9%B4%EC%84%B8%EC%A0%90.png",
-      "carriers": [
-        "KT"
       ]
     },
     {
@@ -2232,7 +2395,7 @@
     {
       "partnerId": 151,
       "partnerName": "워커힐호텔앤리조트",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%EC%9B%8C%EC%BB%A4%ED%9E%90%ED%98%B8%ED%85%94%EC%95%A4%EB%A6%AC%EC%A1%B0%ED%8A%B8.png",
       "carriers": [
         "SKT"
@@ -2250,10 +2413,28 @@
     {
       "partnerId": 164,
       "partnerName": "파라다이스스파도고",
-      "category": null,
+      "category": "엑티비티",
       "image": "https://images.itplace.click/img/%ED%8C%8C%EB%9D%BC%EB%8B%A4%EC%9D%B4%EC%8A%A4%EC%8A%A4%ED%8C%8C%EB%8F%84%EA%B3%A0.png",
       "carriers": [
         "SKT"
+      ]
+    },
+    {
+      "partnerId": 460,
+      "partnerName": "에꼴드쉐프과자점(로겐하임점)",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-aedb76ccc5abd48b/logo-8615999ffa75145e.png",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
+      "partnerId": 462,
+      "partnerName": "망원동티라미수 본점",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-552eae020ea629da/logo-1dab899d1cd7b1c1.png",
+      "carriers": [
+        "LGU"
       ]
     },
     {
@@ -2268,7 +2449,7 @@
     {
       "partnerId": 202,
       "partnerName": "네이처스케이프 플러스",
-      "category": null,
+      "category": "엑티비티",
       "image": "https://images.itplace.click/img/%EB%84%A4%EC%9D%B4%EC%B2%98%EC%8A%A4%EC%BC%80%EC%9D%B4%ED%94%84%ED%94%8C%EB%9F%AC%EC%8A%A4.png",
       "carriers": [
         "SKT"
@@ -2277,7 +2458,7 @@
     {
       "partnerId": 195,
       "partnerName": "파라다이스시티 씨메르",
-      "category": null,
+      "category": "엑티비티",
       "image": "https://images.itplace.click/img/%ED%8C%8C%EB%9D%BC%EB%8B%A4%EC%9D%B4%EC%8A%A4%EC%8B%9C%ED%8B%B0%EC%94%A8%EB%A9%94%EB%A5%B4.png",
       "carriers": [
         "SKT"
@@ -2286,16 +2467,25 @@
     {
       "partnerId": 223,
       "partnerName": "파라다이스시티 원더박스",
-      "category": null,
+      "category": "엑티비티",
       "image": "https://images.itplace.click/img/%ED%8C%8C%EB%9D%BC%EB%8B%A4%EC%9D%B4%EC%8A%A4%EC%8B%9C%ED%8B%B0%EC%9B%90%EB%8D%94%EB%B0%95%EC%8A%A4.png",
       "carriers": [
         "SKT"
       ]
     },
     {
+      "partnerId": 445,
+      "partnerName": "네이버플러스 멤버십",
+      "category": "쇼핑",
+      "image": "https://images.itplace.click/img/partner-162ea0e25f66cbbc/logo-01438b4324e0f32f.png",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
       "partnerId": 194,
       "partnerName": "제주관광공사 인터넷면세점",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%EC%A0%9C%EC%A3%BC%EA%B4%80%EA%B4%91%EA%B3%B5%EC%82%AC%EC%9D%B8%ED%84%B0%EB%84%B7%EB%A9%B4%EC%84%B8%EC%A0%90.png",
       "carriers": [
         "SKT",
@@ -2312,12 +2502,12 @@
       ]
     },
     {
-      "partnerId": 267,
-      "partnerName": "배스킨라빈스(고객 보답)",
-      "category": null,
-      "image": "https://images.itplace.click/img/%EB%B0%B0%EC%8A%A4%ED%82%A8%EB%9D%BC%EB%B9%88%EC%8A%A4%EA%B3%A0%EA%B0%9D%EB%B3%B4%EB%8B%B5.png",
+      "partnerId": 469,
+      "partnerName": "퐁듀베이커리(본점)",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-4be920ce8368bbdd/logo-8615999ffa75145e.png",
       "carriers": [
-        "KT"
+        "LGU"
       ]
     },
     {
@@ -2351,7 +2541,7 @@
     {
       "partnerId": 277,
       "partnerName": "롯데면세점 동경긴자점",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/lottedfs.jpg",
       "carriers": [
         "KT"
@@ -2360,7 +2550,7 @@
     {
       "partnerId": 192,
       "partnerName": "티니핑월드 인 판교",
-      "category": null,
+      "category": "엑티비티",
       "image": "https://images.itplace.click/img/%ED%8B%B0%EB%8B%88%ED%95%91%EC%9B%94%EB%93%9C%EC%9D%B8%ED%8C%90%EA%B5%90.png",
       "carriers": [
         "SKT"
@@ -2369,7 +2559,7 @@
     {
       "partnerId": 302,
       "partnerName": "플레이타임(키즈카페)",
-      "category": null,
+      "category": "엑티비티",
       "image": "https://images.itplace.click/img/%ED%94%8C%EB%A0%88%EC%9D%B4%ED%83%80%EC%9E%84%ED%82%A4%EC%A6%88%EC%B9%B4%ED%8E%98.png",
       "carriers": [
         "KT"
@@ -2387,7 +2577,7 @@
     {
       "partnerId": 266,
       "partnerName": "쇼핑라운지(고객 보답)",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%EC%87%BC%ED%95%91%EB%9D%BC%EC%9A%B4%EC%A7%80%EA%B3%A0%EA%B0%9D%EB%B3%B4%EB%8B%B5.png",
       "carriers": [
         "KT"
@@ -2396,7 +2586,7 @@
     {
       "partnerId": 281,
       "partnerName": "온누리시장(몰)",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%EC%98%A8%EB%88%84%EB%A6%AC%EC%8B%9C%EC%9E%A5%EB%AA%B0.png",
       "carriers": [
         "KT"
@@ -2414,10 +2604,21 @@
     {
       "partnerId": 326,
       "partnerName": "리프레쉬 골프",
-      "category": null,
+      "category": "엑티비티",
       "image": "https://images.itplace.click/img/%EB%A6%AC%ED%94%84%EB%A0%88%EC%89%AC%EA%B3%A8%ED%94%84.png",
       "carriers": [
         "KT"
+      ]
+    },
+    {
+      "partnerId": 183,
+      "partnerName": "미니창고 다락",
+      "category": "생활/편의",
+      "image": "https://images.itplace.click/img/dalock.png",
+      "carriers": [
+        "SKT",
+        "KT",
+        "LGU"
       ]
     },
     {
@@ -2432,25 +2633,34 @@
     {
       "partnerId": 427,
       "partnerName": "플래시백 계림",
-      "category": null,
+      "category": "문화/여가",
       "image": "https://images.itplace.click/img/partner-1f6b3db7703bf3f4/logo-4fc2c129806f055f.png",
       "carriers": [
         "SKT"
       ]
     },
     {
-      "partnerId": 429,
-      "partnerName": "크리스탈 제이드",
-      "category": null,
-      "image": "https://images.itplace.click/img/partner-a114433407ffbf94/logo-23bbe05d012e167e.png",
+      "partnerId": 465,
+      "partnerName": "마망갸또 신사점",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-9c570501a36be883/logo-d2aa22aa337c8fda.jpg",
       "carriers": [
-        "KT"
+        "LGU"
+      ]
+    },
+    {
+      "partnerId": 467,
+      "partnerName": "보나세라 오가닉",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-81869c50a05142e6/logo-1cd1736345aa47ac.jpg",
+      "carriers": [
+        "LGU"
       ]
     },
     {
       "partnerId": 176,
       "partnerName": "노랑풍선 시티버스",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%EB%85%B8%EB%9E%91%ED%92%8D%EC%84%A0%EC%8B%9C%ED%8B%B0%EB%B2%84%EC%8A%A4.png",
       "carriers": [
         "SKT"
@@ -2553,15 +2763,6 @@
       ]
     },
     {
-      "partnerId": 439,
-      "partnerName": "롯데마트&슈퍼",
-      "category": null,
-      "image": "https://images.itplace.click/img/partner-626da1db4dcf92a1/logo-d6bbc8e4183815d6.png",
-      "carriers": [
-        "KT"
-      ]
-    },
-    {
       "partnerId": 421,
       "partnerName": "설성목장(온라인)",
       "category": "푸드",
@@ -2571,9 +2772,18 @@
       ]
     },
     {
+      "partnerId": 478,
+      "partnerName": "일리커피(캡슐 배송비 무료)",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-c9b3ea55d33f2ba1/logo-f61c05cdcaf73151.ico",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
       "partnerId": 256,
       "partnerName": "엘리하이/엠베스트",
-      "category": null,
+      "category": "교육",
       "image": "https://images.itplace.click/img/%EC%97%98%EB%A6%AC%ED%95%98%EC%9D%B4%EC%97%A0%EB%B2%A0%EC%8A%A4%ED%8A%B8.png",
       "carriers": [
         "SKT"
@@ -2582,7 +2792,7 @@
     {
       "partnerId": 244,
       "partnerName": "원더파크/원더빌리지",
-      "category": null,
+      "category": "엑티비티",
       "image": "https://images.itplace.click/img/wondervillage.png",
       "carriers": [
         "SKT"
@@ -2601,34 +2811,25 @@
     {
       "partnerId": 342,
       "partnerName": "밀리의 서재",
-      "category": null,
+      "category": "문화/여가",
       "image": "https://images.itplace.click/img/%EB%B0%80%EB%A6%AC%EC%9D%98%EC%84%9C%EC%9E%AC.png",
       "carriers": [
         "KT"
       ]
     },
     {
-      "partnerId": 170,
-      "partnerName": "여행자 보험",
-      "category": null,
-      "image": "https://images.itplace.click/img/%EC%97%AC%ED%96%89%EC%9E%90%EB%B3%B4%ED%97%98.png",
+      "partnerId": 447,
+      "partnerName": "까레몽 계산점",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-d52b9a25d49d462f/logo-8615999ffa75145e.png",
       "carriers": [
-        "SKT"
-      ]
-    },
-    {
-      "partnerId": 279,
-      "partnerName": "와플랫 체크",
-      "category": null,
-      "image": "https://images.itplace.click/img/%EC%99%80%ED%94%8C%EB%9E%AB%EC%B2%B4%ED%81%AC.png",
-      "carriers": [
-        "KT"
+        "LGU"
       ]
     },
     {
       "partnerId": 140,
       "partnerName": "마티나 라운지",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%EB%A7%88%ED%8B%B0%EB%82%98%EB%9D%BC%EC%9A%B4%EC%A7%80.png",
       "carriers": [
         "SKT"
@@ -2646,7 +2847,7 @@
     {
       "partnerId": 293,
       "partnerName": "서울형 키즈카페",
-      "category": null,
+      "category": "엑티비티",
       "image": "https://images.itplace.click/img/%EC%84%9C%EC%9A%B8%ED%98%95%ED%82%A4%EC%A6%88%EC%B9%B4%ED%8E%98.png",
       "carriers": [
         "KT"
@@ -2674,7 +2875,7 @@
     {
       "partnerId": 212,
       "partnerName": "사람인 멘토링매치",
-      "category": null,
+      "category": "교육",
       "image": "https://images.itplace.click/img/%EC%82%AC%EB%9E%8C%EC%9D%B8%EB%A9%98%ED%86%A0%EB%A7%81%EB%A7%A4%EC%B9%98.png",
       "carriers": [
         "SKT"
@@ -2692,7 +2893,7 @@
     {
       "partnerId": 332,
       "partnerName": "노보텔 앰배서더 동대문",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%EB%85%B8%EB%B3%B4%ED%85%94%EC%95%B0%EB%B0%B0%EC%84%9C%EB%8D%94%EB%8F%99%EB%8C%80%EB%AC%B8.png",
       "carriers": [
         "KT"
@@ -2701,17 +2902,8 @@
     {
       "partnerId": 330,
       "partnerName": "추억의 국민학교 떡볶이",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%EC%B6%94%EC%96%B5%EC%9D%98%EA%B5%AD%EB%AF%BC%ED%95%99%EA%B5%90%EB%96%A1%EB%B3%B6%EC%9D%B4.png",
-      "carriers": [
-        "KT"
-      ]
-    },
-    {
-      "partnerId": 442,
-      "partnerName": "초대 혜택",
-      "category": null,
-      "image": "https://images.itplace.click/img/partner-cca97e57e8f828e7/logo-90a3a4483d5ad0db.png",
       "carriers": [
         "KT"
       ]
@@ -2719,7 +2911,7 @@
     {
       "partnerId": 240,
       "partnerName": "여수 유월드",
-      "category": null,
+      "category": "엑티비티",
       "image": "https://images.itplace.click/img/%EC%97%AC%EC%88%98%EC%9C%A0%EC%9B%94%EB%93%9C.png",
       "carriers": [
         "SKT"
@@ -2728,17 +2920,8 @@
     {
       "partnerId": 347,
       "partnerName": "공항 스카이허브 라운지",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/%EA%B3%B5%ED%95%AD%EC%8A%A4%EC%B9%B4%EC%9D%B4%ED%97%88%EB%B8%8C%EB%9D%BC%EC%9A%B4%EC%A7%80.png",
-      "carriers": [
-        "KT"
-      ]
-    },
-    {
-      "partnerId": 392,
-      "partnerName": "청연(구.청소연구소)",
-      "category": null,
-      "image": "https://images.itplace.click/img/cleaninglab.png",
       "carriers": [
         "KT"
       ]
@@ -2746,62 +2929,79 @@
     {
       "partnerId": 236,
       "partnerName": "르 스페이스",
-      "category": null,
+      "category": "문화/여가",
       "image": "https://images.itplace.click/img/%EB%A5%B4%EC%8A%A4%ED%8E%98%EC%9D%B4%EC%8A%A4.png",
       "carriers": [
         "SKT"
       ]
     },
     {
-      "partnerId": 428,
-      "partnerName": "더 키친 일뽀르노",
-      "category": null,
-      "image": "https://images.itplace.click/img/partner-120c337c90577829/logo-1fe19b0f9b56c585.png",
+      "partnerId": 473,
+      "partnerName": "빵 굽는 곰",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/partner-62a0617a9a10fef2/logo-8339442c7cab2b67.jpg",
       "carriers": [
-        "KT"
+        "LGU"
       ]
     },
     {
       "partnerId": 433,
       "partnerName": "11번가",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/11-4fe3399128001aee/logo-7a757cde4c314b5e.png",
       "carriers": [
         "SKT"
       ]
     },
     {
+      "partnerId": 446,
+      "partnerName": "데이터 1GB 선물하기",
+      "category": "생활/편의",
+      "image": "https://images.itplace.click/img/1gb-d19eaef38a90362b/logo-b2336882b203e766.jpg",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
       "partnerId": 246,
       "partnerName": "21그램",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/21%EA%B7%B8%EB%9E%A8.png",
       "carriers": [
         "SKT"
       ]
     },
     {
-      "partnerId": 285,
-      "partnerName": "이마트24",
-      "category": "생활/편의",
-      "image": "https://images.itplace.click/img/%EC%9D%B4%EB%A7%88%ED%8A%B824.png",
-      "carriers": [
-        "KT",
-        "LGU"
-      ]
-    },
-    {
       "partnerId": 165,
       "partnerName": "톤28",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%ED%86%A428.png",
       "carriers": [
         "SKT"
       ]
     },
     {
+      "partnerId": 482,
+      "partnerName": "롱브르378",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/378-6555f154b6201fd6/logo-d808614cd013e86c.ico",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
+      "partnerId": 449,
+      "partnerName": "경리단578",
+      "category": "푸드",
+      "image": "https://images.itplace.click/img/578-26ebf7c29cc56996/logo-788e07e0360e63a1.png",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
       "partnerId": 295,
       "partnerName": "5G 데이터충전",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/5g%EB%8D%B0%EC%9D%B4%ED%84%B0%EC%B6%A9%EC%A0%84.png",
       "carriers": [
         "KT"
@@ -2810,7 +3010,7 @@
     {
       "partnerId": 320,
       "partnerName": "AICE",
-      "category": null,
+      "category": "교육",
       "image": "https://images.itplace.click/img/aice.png",
       "carriers": [
         "KT"
@@ -2819,7 +3019,7 @@
     {
       "partnerId": 327,
       "partnerName": "A/S수리비 할인",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/as%EC%88%98%EB%A6%AC%EB%B9%84%ED%95%A0%EC%9D%B8.png",
       "carriers": [
         "KT"
@@ -2835,18 +3035,9 @@
       ]
     },
     {
-      "partnerId": 134,
-      "partnerName": "bhc",
-      "category": null,
-      "image": "https://images.itplace.click/img/bhc.png",
-      "carriers": [
-        "SKT"
-      ]
-    },
-    {
       "partnerId": 181,
       "partnerName": "B tv cable",
-      "category": null,
+      "category": "문화/여가",
       "image": "https://images.itplace.click/img/btvcable.png",
       "carriers": [
         "SKT"
@@ -2866,7 +3057,7 @@
     {
       "partnerId": 305,
       "partnerName": "CJ더마켓",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/cj%EB%8D%94%EB%A7%88%EC%BC%93.png",
       "carriers": [
         "KT"
@@ -2875,7 +3066,7 @@
     {
       "partnerId": 291,
       "partnerName": "CU",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/cu.png",
       "carriers": [
         "SKT",
@@ -2894,7 +3085,7 @@
     {
       "partnerId": 313,
       "partnerName": "정원e샵",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%EC%A0%95%EC%9B%90e%EC%83%B5.png",
       "carriers": [
         "KT"
@@ -2903,45 +3094,28 @@
     {
       "partnerId": 131,
       "partnerName": "FLO",
-      "category": null,
+      "category": "문화/여가",
       "image": "https://images.itplace.click/img/flo.png",
       "carriers": [
         "SKT"
       ]
     },
     {
-      "partnerId": 298,
-      "partnerName": "롯데렌터카 G car",
-      "category": null,
-      "image": "https://images.itplace.click/img/lotteRentalcar.png",
-      "carriers": [
-        "KT"
-      ]
-    },
-    {
       "partnerId": 138,
       "partnerName": "G car",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/lotteRentalcar.png",
       "carriers": [
         "SKT",
-        "KT"
+        "KT",
+        "LGU"
       ]
     },
     {
       "partnerId": 307,
       "partnerName": "genie",
-      "category": null,
+      "category": "문화/여가",
       "image": "https://images.itplace.click/img/genie.png",
-      "carriers": [
-        "KT"
-      ]
-    },
-    {
-      "partnerId": 414,
-      "partnerName": "GS칼텍스",
-      "category": null,
-      "image": "https://images.itplace.click/img/gs-aca083736df6692f/logo-f4d3942304ad70e8.png",
       "carriers": [
         "KT"
       ]
@@ -2949,7 +3123,7 @@
     {
       "partnerId": 312,
       "partnerName": "GS25편의점택배",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/gspostbox.png",
       "carriers": [
         "KT"
@@ -2966,6 +3140,15 @@
       ]
     },
     {
+      "partnerId": 458,
+      "partnerName": "H콜렉션",
+      "category": "쇼핑",
+      "image": "https://images.itplace.click/img/h-6d17ee2e60a26ac8/logo-973d1cbe43a4d0b2.png",
+      "carriers": [
+        "LGU"
+      ]
+    },
+    {
       "partnerId": 113,
       "partnerName": "HBR하버드비즈니스리뷰",
       "category": "교육",
@@ -2977,7 +3160,7 @@
     {
       "partnerId": 348,
       "partnerName": "현대Hmall",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/%ED%98%84%EB%8C%80hmall.png",
       "carriers": [
         "KT"
@@ -2995,17 +3178,8 @@
     {
       "partnerId": 333,
       "partnerName": "KKday",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/kkday.png",
-      "carriers": [
-        "KT"
-      ]
-    },
-    {
-      "partnerId": 345,
-      "partnerName": "클룩(KLOOK)",
-      "category": null,
-      "image": "https://images.itplace.click/img/klook.png",
       "carriers": [
         "KT"
       ]
@@ -3013,17 +3187,17 @@
     {
       "partnerId": 300,
       "partnerName": "KT멤버십 공연예매",
-      "category": null,
+      "category": "문화/여가",
       "image": "https://images.itplace.click/img/kt%EB%A9%A4%EB%B2%84%EC%8B%AD%EA%B3%B5%EC%97%B0%EC%98%88%EB%A7%A4.png",
       "carriers": [
         "KT"
       ]
     },
     {
-      "partnerId": 311,
-      "partnerName": "KT닷컴 액세서리 할인",
-      "category": null,
-      "image": "https://images.itplace.click/img/kt%EB%8B%B7%EC%BB%B4%EC%95%A1%EC%84%B8%EC%84%9C%EB%A6%AC%ED%95%A0%EC%9D%B8.png",
+      "partnerId": 444,
+      "partnerName": "KT 다이렉트샵",
+      "category": "쇼핑",
+      "image": "https://images.itplace.click/img/t%EB%8B%A4%EC%9D%B4%EB%A0%89%ED%8A%B8%EC%83%B5.png",
       "carriers": [
         "KT"
       ]
@@ -3031,7 +3205,7 @@
     {
       "partnerId": 292,
       "partnerName": "KT알파 쇼핑(구. K쇼핑)",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/kt%EC%95%8C%ED%8C%8C%EC%87%BC%ED%95%91%EA%B5%ACk%EC%87%BC%ED%95%91.png",
       "carriers": [
         "KT"
@@ -3040,7 +3214,7 @@
     {
       "partnerId": 336,
       "partnerName": "kt wiz 프로야구",
-      "category": null,
+      "category": "문화/여가",
       "image": "https://images.itplace.click/img/ktwiz%ED%94%84%EB%A1%9C%EC%95%BC%EA%B5%AC.png",
       "carriers": [
         "KT"
@@ -3067,7 +3241,7 @@
     {
       "partnerId": 299,
       "partnerName": "LTE데이터 룰렛",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/lte%EB%8D%B0%EC%9D%B4%ED%84%B0%EB%A3%B0%EB%A0%9B.png",
       "carriers": [
         "KT"
@@ -3076,7 +3250,7 @@
     {
       "partnerId": 303,
       "partnerName": "LTE 데이터충전",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/lte%EB%8D%B0%EC%9D%B4%ED%84%B0%EC%B6%A9%EC%A0%84.png",
       "carriers": [
         "KT"
@@ -3085,7 +3259,7 @@
     {
       "partnerId": 282,
       "partnerName": "메가MGC커피",
-      "category": null,
+      "category": "푸드",
       "image": "https://images.itplace.click/img/%EB%A9%94%EA%B0%80mgc%EC%BB%A4%ED%94%BC.png",
       "carriers": [
         "SKT",
@@ -3095,7 +3269,7 @@
     {
       "partnerId": 343,
       "partnerName": "MOVV",
-      "category": null,
+      "category": "여행/교통",
       "image": "https://images.itplace.click/img/movv.png",
       "carriers": [
         "KT"
@@ -3124,7 +3298,7 @@
     {
       "partnerId": 166,
       "partnerName": "SEA LIFE 부산아쿠아리움",
-      "category": null,
+      "category": "엑티비티",
       "image": "https://images.itplace.click/img/busanAquarium.jpg",
       "carriers": [
         "SKT"
@@ -3133,8 +3307,17 @@
     {
       "partnerId": 221,
       "partnerName": "SK매직",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/sk%EB%A7%A4%EC%A7%81.png",
+      "carriers": [
+        "SKT"
+      ]
+    },
+    {
+      "partnerId": 485,
+      "partnerName": "SK나이츠",
+      "category": "문화/여가",
+      "image": "https://images.itplace.click/img/sk-1a697331a715f550/logo-7db6a0928581d49b.png",
       "carriers": [
         "SKT"
       ]
@@ -3153,7 +3336,7 @@
     {
       "partnerId": 154,
       "partnerName": "SK스토아",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/sk%EC%8A%A4%ED%86%A0%EC%95%84.png",
       "carriers": [
         "SKT"
@@ -3162,7 +3345,7 @@
     {
       "partnerId": 235,
       "partnerName": "SK국제전화 00700",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/sk%EA%B5%AD%EC%A0%9C%EC%A0%84%ED%99%9400700.png",
       "carriers": [
         "SKT"
@@ -3171,7 +3354,7 @@
     {
       "partnerId": 137,
       "partnerName": "SK브로드밴드 B tv",
-      "category": null,
+      "category": "문화/여가",
       "image": "https://images.itplace.click/img/sk%EB%B8%8C%EB%A1%9C%EB%93%9C%EB%B0%B4%EB%93%9Cbtv.png",
       "carriers": [
         "SKT"
@@ -3190,7 +3373,7 @@
     {
       "partnerId": 265,
       "partnerName": "T 다이렉트 샵",
-      "category": null,
+      "category": "쇼핑",
       "image": "https://images.itplace.click/img/t%EB%8B%A4%EC%9D%B4%EB%A0%89%ED%8A%B8%EC%83%B5.png",
       "carriers": [
         "SKT"
@@ -3199,7 +3382,7 @@
     {
       "partnerId": 224,
       "partnerName": "T 멤버십 라이프 신한카드",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/t%EB%A9%A4%EB%B2%84%EC%8B%AD%EB%9D%BC%EC%9D%B4%ED%94%84%EC%8B%A0%ED%95%9C%EC%B9%B4%EB%93%9C.png",
       "carriers": [
         "SKT"
@@ -3208,7 +3391,7 @@
     {
       "partnerId": 197,
       "partnerName": "T 멤버십 더블 체크카드(하나)",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/t%EB%A9%A4%EB%B2%84%EC%8B%AD%EB%8D%94%EB%B8%94%EC%B2%B4%ED%81%AC%EC%B9%B4%EB%93%9C%ED%95%98%EB%82%98.png",
       "carriers": [
         "SKT"
@@ -3217,7 +3400,7 @@
     {
       "partnerId": 234,
       "partnerName": "T 멤버십 더블 롯데 카드",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/t%EB%A9%A4%EB%B2%84%EC%8B%AD%EB%8D%94%EB%B8%94%EB%A1%AF%EB%8D%B0%EC%B9%B4%EB%93%9C.png",
       "carriers": [
         "SKT"
@@ -3226,7 +3409,7 @@
     {
       "partnerId": 251,
       "partnerName": "T 멤버십 더블 롯데 체크카드",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/t%EB%A9%A4%EB%B2%84%EC%8B%AD%EB%8D%94%EB%B8%94%EB%A1%AF%EB%8D%B0%EC%B2%B4%ED%81%AC%EC%B9%B4%EB%93%9C.png",
       "carriers": [
         "SKT"
@@ -3235,7 +3418,7 @@
     {
       "partnerId": 188,
       "partnerName": "T 우주 신한카드",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/t%EC%9A%B0%EC%A3%BC%EC%8B%A0%ED%95%9C%EC%B9%B4%EB%93%9C.png",
       "carriers": [
         "SKT"
@@ -3244,7 +3427,7 @@
     {
       "partnerId": 228,
       "partnerName": "Touch1카드(하나)",
-      "category": null,
+      "category": "생활/편의",
       "image": "https://images.itplace.click/img/touch1%EC%B9%B4%EB%93%9C%ED%95%98%EB%82%98.png",
       "carriers": [
         "SKT"
@@ -3253,7 +3436,7 @@
     {
       "partnerId": 283,
       "partnerName": "지니 TV",
-      "category": null,
+      "category": "문화/여가",
       "image": "https://images.itplace.click/img/%EC%A7%80%EB%8B%88tv.png",
       "carriers": [
         "KT"
@@ -3283,19 +3466,10 @@
     {
       "partnerId": 217,
       "partnerName": "VOG Hair",
-      "category": null,
+      "category": "뷰티/건강",
       "image": "https://images.itplace.click/img/voghair.png",
       "carriers": [
         "SKT",
-        "KT"
-      ]
-    },
-    {
-      "partnerId": 321,
-      "partnerName": "VOG Hair(보그헤어)",
-      "category": null,
-      "image": "https://images.itplace.click/img/voghair%EB%B3%B4%EA%B7%B8%ED%97%A4%EC%96%B4.png",
-      "carriers": [
         "KT"
       ]
     },
@@ -3311,7 +3485,7 @@
     {
       "partnerId": 204,
       "partnerName": "YBM 전화화상",
-      "category": null,
+      "category": "교육",
       "image": "https://images.itplace.click/img/ybmnet.png",
       "carriers": [
         "SKT"

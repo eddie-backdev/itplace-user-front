@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { TbExternalLink, TbMapPin, TbX } from 'react-icons/tb';
+import { TbChevronLeft, TbExternalLink, TbMapPin, TbX } from 'react-icons/tb';
 import SafeImage from '@/components/SafeImage';
+import MobileOfflineBoundary from '@/components/MobileOfflineBoundary';
 import benefitDisplay from '@/content/benefit-display.json';
 import { Link, useNavigate } from '@/lib/navigation';
 import NearbyStoresButton from './NearbyStoresButton';
 import BenefitConditions from './BenefitConditions';
-import { PartnerBenefitActions } from '@/screens/PartnerBenefitControls';
+import { PartnerBenefitActions, PartnerBenefitShare } from '@/screens/PartnerBenefitControls';
 import { getPartnerTermRows, getProgramWindowTermRow, omitDuplicateBenefitNotice } from '@/screens/partnerTermRows';
 import { getPartnerOfferRows } from '@/screens/partnerOfferRows';
 import type { RootState } from '@/store';
@@ -64,6 +65,16 @@ const getBenefitIdFromHash = () => {
   return match ? Number(match[1]) : null;
 };
 
+const isHttpUrl = (value?: string | null): value is string => {
+  if (!value) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
 const rememberBenefit = (partnerId: number, benefitId: number | null, consumeLink = false) => {
   const state = { ...window.history.state, itplaceBenefitSelection: { partnerId, benefitId } };
   const url = consumeLink ? window.location.pathname + window.location.search : window.location.href;
@@ -117,6 +128,13 @@ export default function BenefitExplorerDetail({
   const appliedInitialBenefitId = useRef<number | null>(null);
 
   const retry = useCallback(() => setRetryCount((count) => count + 1), []);
+
+  useEffect(() => {
+    if (status !== 'error') return;
+    const retryWhenOnline = () => setRetryCount((count) => count + 1);
+    window.addEventListener('online', retryWhenOnline);
+    return () => window.removeEventListener('online', retryWhenOnline);
+  }, [status]);
 
   useEffect(() => {
     if (!isAuthRehydrated) return;
@@ -413,6 +431,7 @@ export default function BenefitExplorerDetail({
       carrier: benefitCarrier,
       programCode: program?.code,
     }) ?? benefitDisplay.carrierSources[benefitCarrier].url;
+    const benefitPageUrl = isHttpUrl(benefit.url) && benefit.url !== officialUrl ? benefit.url : null;
     const offerKeys = program?.items.find((item) => item.benefitId === benefit.benefitId)?.offerKeys;
     const offerRows = getPartnerOfferRows(benefit, benefitCarrier, referenceData, offerKeys, grade);
     const baseTermRows = getPartnerTermRows(benefit, benefitCarrier, referenceData, offerRows, offerKeys);
@@ -492,17 +511,19 @@ export default function BenefitExplorerDetail({
               )
             ) : null}
           </div>
-          <div className={styles.offerCard}>
+          <div className={`${styles.offerCard} ${styles.offerCardList}`}>
             {sharedBasis ? <p className={styles.offerBasis}>{sharedBasis}</p> : null}
             <ul className={styles.offerList}>
               {offerRows.map((row) => {
                 const showLabel = row.campaign || row.label !== name;
                 const scope = [...row.grades, !sharedBasis && row.basis].filter(Boolean).join(' · ');
                 return (
-                  <li className={styles.offerRow} key={row.key}>
+                  <li className={`${styles.offerRow} ${styles.offerItem}`} key={row.key}>
                     <div className={styles.offerText}>
                       {showLabel ? <span className={styles.offerLabel}>{row.label}</span> : null}
+                      {row.grades.length ? <span className={styles.gradeLabel}>적용 등급</span> : null}
                       {scope ? <span className={styles.offerScope}>{scope}</span> : null}
+                      {row.grades.length ? <span className={styles.mobileGradeScope}>{row.grades.join(', ')}</span> : null}
                       {!row.campaign && row.detailNote ? (
                         <span className={styles.offerQualifier}>{row.detailNote}</span>
                       ) : null}
@@ -510,9 +531,26 @@ export default function BenefitExplorerDetail({
                     {row.kind === 'other' ? (
                       <span className={styles.offerNote}>{row.value}</span>
                     ) : (
-                      <strong className={styles.offerValue}>{row.value} <small>{row.verb}</small></strong>
+                      <strong className={styles.offerValue}><span className={styles.mobileOfferBasis}>{sharedBasis || ''}</span>{row.value} <small>{row.verb}</small></strong>
                     )}
                     {row.campaign && row.detailNote ? <span className={styles.offerNote}>{row.detailNote}</span> : null}
+                    {(termGroups.size || row.sourceFacts.some((fact) => fact.sourceText?.trim())) ? (
+                      <details className={styles.offerDetails}>
+                        <summary>상세 조건 보기</summary>
+                        <div className={styles.offerDetailsBody}>
+                          {[...termGroups].flatMap(([termScope, rows]) => rows
+                            .filter((term) => !['혜택', '혜택 안내', '적용 등급'].includes(term.label))
+                            .map((term) => <p key={`${termScope}-${term.label}-${term.value}`}><strong>{term.label}</strong>{term.value}</p>))}
+                          {termRows.filter((term) => term.supplementary && !['혜택', '혜택 안내', '적용 등급'].includes(term.label)).map((term) => (
+                            <p key={`supplementary-${term.scope}-${term.label}-${term.value}`}><strong>{term.label}</strong>{term.value}</p>
+                          ))}
+                          {legacyLimit ? <p><strong>이용 한도·예외</strong>{legacyLimit}</p> : null}
+                          {[...new Set(row.sourceFacts.map((fact) => fact.sourceText?.trim()).filter(Boolean))].map((text) => (
+                            <p key={text}>{text}</p>
+                          ))}
+                        </div>
+                      </details>
+                    ) : null}
                   </li>
                 );
               })}
@@ -547,6 +585,12 @@ export default function BenefitExplorerDetail({
           ) : null}
         </section>
 
+        {benefitPageUrl ? (
+          <a className={styles.benefitPageLink} href={benefitPageUrl} target="_blank" rel="noreferrer">
+            혜택 페이지 <TbExternalLink aria-hidden="true" />
+          </a>
+        ) : null}
+
         <BenefitConditions
           conditions={isOfferScoped && benefit.conditions ? {
             ...benefit.conditions,
@@ -568,7 +612,7 @@ export default function BenefitExplorerDetail({
           {hasKnownStores(activeDetail?.hasStores) ? (
             <NearbyStoresButton
               partner={{ partnerId: partner.partnerId, partnerName: activeDetail?.partnerName ?? partner.partnerName, image: activeDetail?.image ?? partner.image }}
-              className={styles.primaryAction}
+              className={`${styles.primaryAction} ${styles.inlineNearby}`}
             >
               <TbMapPin aria-hidden="true" /> 주변 매장 찾기
             </NearbyStoresButton>
@@ -699,10 +743,13 @@ export default function BenefitExplorerDetail({
       {!onRequestLogin ? loginConfirmationDialog : null}
       {onClose ? (
         <button type="button" className={styles.closeButton} onClick={onClose} aria-label="혜택 상세 닫기">
-          <TbX aria-hidden="true" />
+          <TbX className={styles.desktopCloseIcon} aria-hidden="true" />
+          <TbChevronLeft className={styles.mobileBackIcon} aria-hidden="true" />
+          <span className={styles.mobileDetailTitle}>혜택 상세</span>
         </button>
       ) : null}
-      <aside className={styles.panel} aria-labelledby="benefit-explorer-heading">
+      <MobileOfflineBoundary description="인터넷에 연결되면 혜택 정보를 다시 보여드릴게요.">
+      <aside className={`${styles.panel} ${status === 'loading' && !activeDetail ? styles.initialLoading : ''}`} aria-labelledby="benefit-explorer-heading">
       <header className={styles.panelHeader}>
         <div className={styles.headerIdentity}>
           <SafeImage
@@ -712,7 +759,10 @@ export default function BenefitExplorerDetail({
             width={44} height={44} className={styles.headerLogo} fallbackClassName={styles.headerLogoFallback}
           />
           <div className={styles.headerText}>
-            <h1 id="benefit-explorer-heading" tabIndex={-1}>{activeDetail?.partnerName ?? partner.partnerName}</h1>
+            <div className={styles.partnerNameRow}>
+              <h1 id="benefit-explorer-heading" tabIndex={-1}>{activeDetail?.partnerName ?? partner.partnerName}</h1>
+              <PartnerBenefitShare sharePath={sharePath} />
+            </div>
             {(activeDetail?.category ?? partner.category) ? <p>{getCategoryLabel(activeDetail?.category ?? partner.category, referenceData)}</p> : null}
           </div>
         </div>
@@ -735,7 +785,10 @@ export default function BenefitExplorerDetail({
       </header>
 
       {status === 'loading' && !activeDetail ? (
-        <p className={styles.message} role="status">혜택 정보를 불러오는 중입니다.</p>
+        <>
+          <p className={styles.message} role="status">혜택 정보를 불러오는 중입니다.</p>
+          <div className={styles.mobileLoading} role="status" aria-label="혜택 정보를 불러오는 중"><span /></div>
+        </>
       ) : status === 'error' && !activeDetail ? (
         <div className={styles.messageBlock} role="alert">
           <p>혜택 정보를 불러오지 못했습니다.</p>
@@ -832,12 +885,19 @@ export default function BenefitExplorerDetail({
                 onFavorite={() => void toggleFavorite(selectedBenefit)}
                 sharePath={sharePath}
               />
+              <NearbyStoresButton
+                partner={{ partnerId: partner.partnerId, partnerName: activeDetail.partnerName ?? partner.partnerName, image: activeDetail.image ?? partner.image }}
+                className={`${styles.primaryAction} ${styles.footerNearby} ${hasKnownStores(activeDetail.hasStores) ? '' : styles.unknownNearby}`}
+              >
+                <TbMapPin aria-hidden="true" /> 주변 매장 찾기
+              </NearbyStoresButton>
               {showUsageLink ? <Link className={styles.textButton} to={`/mypage/activity?benefitId=${selectedBenefit.benefitId}`}>사용 기록 남기기</Link> : null}
             </footer>
           ) : null}
         </>
       ) : null}
       </aside>
+      </MobileOfflineBoundary>
     </div>
   );
 }

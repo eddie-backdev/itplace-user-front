@@ -16,7 +16,6 @@ let totalPages = 1;
 
 while (page < totalPages && page < maximumPages) {
   const url = new URL('/api/v1/benefits/partners', configuredBaseUrl);
-  url.searchParams.set('mainCategory', 'BASIC_BENEFIT');
   url.searchParams.set('page', String(page));
   url.searchParams.set('size', String(pageSize));
   url.searchParams.set('sort', 'POPULARITY');

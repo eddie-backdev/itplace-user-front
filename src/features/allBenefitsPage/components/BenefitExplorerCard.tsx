@@ -2,8 +2,9 @@ import Link from 'next/link';
 import { TbBookmark, TbBookmarkFilled } from 'react-icons/tb';
 import SafeImage from '@/components/SafeImage';
 import type { PartnerBenefitItem } from '@/features/allBenefitsPage/apis/allBenefitsApi';
-import { CARRIER_OPTIONS, type CarrierCode } from '@/utils/membership';
-import { getPartnerBenefitPreview } from '@/utils/benefitPreview';
+import { CARRIER_OPTIONS, getMembershipGradeLabel, type CarrierCode } from '@/utils/membership';
+import { getPartnerBenefitPreview, getPartnerBenefitPreviews } from '@/utils/benefitPreview';
+import { getCarrierLabel } from '@/utils/membership';
 import styles from './BenefitExplorerCard.module.css';
 import { useReferenceData } from '@/components/ReferenceDataProvider';
 import { getCategoryLabel } from '@/utils/referenceData';
@@ -34,6 +35,37 @@ export default function BenefitExplorerCard({
 }: BenefitExplorerCardProps) {
   const { data: referenceData } = useReferenceData();
   const preview = getPartnerBenefitPreview(partner, carrier, grade, referenceData);
+  const summaryPreviews = carrier
+    ? preview ? [preview] : []
+    : getPartnerBenefitPreviews(partner, referenceData);
+  const tierGroups = new Map<string, { carrier: CarrierCode; context: string; grades: Set<string>; all: boolean }>();
+  if (!grade) {
+    for (const source of (partner.previews ?? []).filter((item) => !carrier || item.carrier === carrier)) {
+      for (const tier of source.tierBenefits ?? []) {
+        const context = tier.context.trim();
+        if (!context) continue;
+        const key = `${source.carrier}\u0000${context}`;
+        const group = tierGroups.get(key) ?? { carrier: source.carrier, context, grades: new Set<string>(), all: false };
+        group.all ||= Boolean(tier.isAll);
+        if (!tier.isAll && tier.grade && tier.grade !== '미선택') {
+          group.grades.add(getMembershipGradeLabel(tier.grade, referenceData));
+        }
+        tierGroups.set(key, group);
+      }
+    }
+  }
+  const summaryGroup = [...tierGroups.values()][0];
+  const tierLabels = summaryGroup
+    ? summaryGroup.all ? '전체 등급' : [...summaryGroup.grades].join('·') || '등급 확인 필요'
+    : grade && preview?.grades ? preview.grades : summaryPreviews[0]?.grades ?? '';
+  const representativeSummary = summaryGroup
+    ? `${getCarrierLabel(summaryGroup.carrier)} ${tierLabels} · ${summaryGroup.context}`
+    : summaryPreviews[0]
+      ? `${getCarrierLabel(summaryPreviews[0].carrier)}${tierLabels ? ` ${tierLabels.replace(/\s*·\s*/gu, '·')}` : ''} · ${summaryPreviews[0].title}`
+      : preview?.title ?? '혜택 정보 확인';
+  const additionalTierCount = grade
+    ? 0
+    : Math.max(0, tierGroups.size - 1);
   const sourcePreview = partner.previews?.find((item) => item.carrier === preview?.carrier);
   const supportedCarriers = CARRIER_OPTIONS.filter(({ code }) => partner.carriers.includes(code));
   const categoryLabel = getCategoryLabel(partner.category, referenceData) || '카테고리 미분류';
@@ -76,10 +108,12 @@ export default function BenefitExplorerCard({
         </span>
         <span className={styles.benefitCopy}>
           <span className={styles.headline} title={preview?.title ?? '혜택 정보 확인'}>
-            {preview?.title ?? '혜택 정보 확인'}
+            <span className={styles.desktopHeadline}>{preview?.title || '혜택 정보 확인'}</span>
+            <span className={styles.mobileHeadline}>{representativeSummary}</span>
           </span>
           <span className={styles.condition}>
-            {preview?.condition || preview?.grades || '혜택 조건 확인'}
+            {carrier ? preview?.condition || preview?.grades || '혜택 조건 확인' : ''}
+            {additionalTierCount ? <span className={styles.mobileTierMore}>등급별 혜택 {additionalTierCount}가지 더</span> : null}
           </span>
         </span>
         <span className={styles.mobileDetails}>자세히</span>

@@ -95,6 +95,8 @@
   width: 100%;
   min-width: 0;
 }
+.mobileSearchEntry { display: none; }
+.desktopSearch { display: block; }
 .brandSuggestionPanel {
   position: absolute;
   z-index: 1;
@@ -261,6 +263,7 @@
   font-size: 13px;
   line-height: 1.5;
 }
+.mobileCount { display: none; }
 .refreshRetry {
   min-height: 40px;
   flex: none;
@@ -327,6 +330,20 @@
   border-color: var(--explorer-border);
   background: var(--itplace-color-surface, #fff);
   animation: pulse 1.6s ease-in-out infinite;
+}
+.initialLoader {
+  display: none;
+}
+.initialLoaderSpinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--itplace-color-border, #e8e9ee);
+  border-top-color: var(--explorer-accent);
+  border-radius: 50%;
+  animation: initialLoaderSpin 800ms linear infinite;
+}
+@keyframes initialLoaderSpin {
+  to { transform: rotate(360deg); }
 }
 @keyframes pulse {
   50% {
@@ -454,6 +471,208 @@
 }
 
 @media (max-width: 767px) {
+  .mobileSearchEntry {
+    display: flex;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 56px;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+    border: 1px solid var(--explorer-border);
+    border-radius: 20px;
+    background: var(--itplace-color-surface, #fff);
+    color: var(--explorer-secondary);
+    font: inherit;
+    font-size: 15px;
+    text-align: left;
+    box-shadow: 0 2px 10px rgb(30 32 44 / 12%);
+  }
+  .desktopSearch { display: none; }
+  .mobileSearch {
+    position: fixed;
+    z-index: 1000;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-sizing: border-box;
+    width: auto;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 16px);
+    border: 0;
+    background: var(--itplace-color-surface, #fff);
+    color: var(--explorer-ink);
+  }
+  .mobileSearch::backdrop { background: transparent; }
+  .mobileSearchHeader {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+  .mobileSearchBack {
+    display: grid;
+    width: 36px;
+    height: 44px;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    color: inherit;
+  }
+  .mobileSearchForm {
+    display: flex;
+    min-width: 0;
+    height: 44px;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: var(--itplace-color-surface-subtle, var(--explorer-canvas));
+    color: var(--explorer-secondary);
+  }
+  .mobileSearchForm input {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--explorer-ink);
+    font: inherit;
+    font-size: 16px;
+  }
+  .mobileSearchForm button {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(120 120 130 / 18%);
+    color: inherit;
+    font-size: 20px;
+    line-height: 1;
+  }
+  .mobileSearchHeader :global([class*='root']) { width: auto; }
+  .mobileSearchHeader :global([class*='trigger']) {
+    min-height: 40px;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
+  }
+  .mobileSearchHeader :global([class*='text']) { display: none; }
+  .mobileSearchHeader :global([class*='trigger'])::before {
+    content: '통신사';
+    color: var(--explorer-secondary);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .mobileSearchCategories {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    margin: 18px -16px 0;
+    padding: 0 16px 10px;
+    scrollbar-width: none;
+  }
+  .mobileSearchCategories::-webkit-scrollbar { display: none; }
+  .mobileSearchCategories button {
+    flex: none;
+    min-height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--explorer-border);
+    border-radius: 20px;
+    background: var(--itplace-color-surface, #fff);
+    color: var(--explorer-secondary);
+    font: inherit;
+    font-size: 13px;
+  }
+  .mobileSearchCategories .mobileSearchCategorySelected {
+    border-color: var(--explorer-accent);
+    background: var(--itplace-color-brand-subtle, #f0edfc);
+    color: var(--explorer-accent);
+    font-weight: 700;
+  }
+  .mobileSearchResults {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    margin: 10px -16px 0;
+    padding: 12px 16px;
+    border-top: 1px solid var(--explorer-border);
+  }
+  .mobileSearchMessage {
+    margin: 18px 0;
+    color: var(--explorer-secondary);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .mobileSearchResultCount {
+    margin: 2px 0 10px;
+    color: var(--explorer-secondary);
+    font-size: 13px;
+  }
+  .mobileSearchResultList {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mobileSearchResultList button {
+    display: flex;
+    width: 100%;
+    min-height: 60px;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 2px;
+    border: 0;
+    border-bottom: 1px solid var(--explorer-border);
+    background: transparent;
+    color: var(--explorer-ink);
+    font: inherit;
+    text-align: left;
+  }
+  .mobileSearchResultList button > span:nth-child(2) {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+  }
+  .mobileSearchResultList strong { font-size: 14px; }
+  .mobileSearchResultList small { color: var(--explorer-secondary); font-size: 12px; }
+  .mobileSearchResultAction {
+    margin-left: auto;
+    color: var(--explorer-accent);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .mobileSearchApply {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 12px;
+    border: 1px solid var(--explorer-border);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--explorer-accent);
+    font: inherit;
+    font-weight: 700;
+  }
+  .initialLoading {
+    min-height: max(280px, calc(100dvh - 390px));
+  }
+  .initialLoading .resultsHeading,
+  .initialLoading .favoriteStatusMessage,
+  .initialLoading .cardGrid {
+    display: none;
+  }
+  .initialLoading .initialLoader {
+    display: grid;
+    min-height: inherit;
+    place-items: center;
+  }
   :global(html[data-theme='dark']) .favoriteStatusMessage {
     color: var(--itplace-color-text-secondary);
   }
@@ -473,29 +692,19 @@
     padding: 18px 16px 32px;
   }
   .header {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 10px;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
-  .title {
-    font-size: 24px;
-  }
-  .titleGroup {
-    width: 100%;
-  }
-  .titleLine {
-    display: grid;
-    width: 100%;
-    grid-template-columns: minmax(0, 1fr) 44px;
-    align-items: start;
-    gap: 4px;
-  }
-  .pageDescription {
-    font-size: 13px;
-  }
+  .header .titleLine :global(a) { display: none; }
   .filters {
-    padding: 12px;
-    border-radius: 14px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
   }
   .filterToolbar {
     grid-template-columns: minmax(0, 1fr);
@@ -504,6 +713,14 @@
   .searchInput {
     font-size: 16px;
   }
+  .searchForm {
+    min-height: 64px;
+    border-radius: 20px;
+    box-shadow: 0 2px 10px rgb(30 32 44 / 12%);
+  }
+  .resultsSection { padding-top: 16px; }
+  .desktopCount { display: none; }
+  .mobileCount { display: inline; }
   .resultSummary {
     align-items: flex-start;
     flex-direction: column;
@@ -512,6 +729,14 @@
   .activeFilters {
     justify-content: flex-start;
   }
+  .cardGrid {
+    gap: 12px;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .activeFilters > span { display: none; }
 }
 @media (max-width: 640px) {
   :global(html):has(.page[data-preview-open='true'], .previewDialog[open]) {
@@ -538,7 +763,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .searchForm,
-  .skeletonCard {
+  .skeletonCard,
+  .initialLoaderSpinner {
     animation: none;
     transition: none;
   }

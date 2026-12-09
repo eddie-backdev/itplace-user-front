@@ -1,6 +1,6 @@
 'use client';
 
-import { TbSearch } from 'react-icons/tb';
+import { TbArrowLeft, TbSearch } from 'react-icons/tb';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSelector } from 'react-redux';
@@ -10,8 +10,10 @@ import { useClientReady } from '@/hooks/useClientReady';
 import { useLoginConfirmation } from '@/hooks/useLoginConfirmation';
 import SafeImage from '@/components/SafeImage';
 import MobileHeader from '@/components/MobileHeader';
+import MobileOfflineBoundary from '@/components/MobileOfflineBoundary';
 import GoogleAdsense from '@/components/GoogleAdsense';
 import MobileAppEntryLink from '@/components/MobileAppEntryLink';
+import { useResponsive } from '@/hooks/useResponsive';
 import BenefitExplorerCard from './components/BenefitExplorerCard';
 import BenefitExplorerDetail from './components/BenefitExplorerDetail';
 import BenefitFilterSelect from './components/BenefitFilterSelect';
@@ -57,6 +59,7 @@ export default function AllBenefitsLayout({
   initialRelatedStores = [],
 }: AllBenefitsLayoutProps) {
   const { data: referenceData } = useReferenceData();
+  const { isMobile } = useResponsive();
   const searchParams = useSearchParams();
   const navigate = useNavigate();
   const router = useRouter();
@@ -125,8 +128,17 @@ export default function AllBenefitsLayout({
   const [brandSuggestionStatus, setBrandSuggestionStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [isBrandSuggestionsOpen, setIsBrandSuggestionsOpen] = useState(false);
   const [activeBrandSuggestion, setActiveBrandSuggestion] = useState(-1);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+  const [searchDraftCarrier, setSearchDraftCarrier] = useState(selectedCarrier ?? '');
+  const [searchDraftGrade, setSearchDraftGrade] = useState(selectedGrade ?? '');
+  const [searchDraftCategory, setSearchDraftCategory] = useState(selectedCategory);
+  const [searchResultTotal, setSearchResultTotal] = useState(0);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null);
+  const mobileSearchDialogRef = useRef<HTMLDialogElement>(null);
+  const searchEntryRef = useRef<HTMLButtonElement>(null);
+  const mobileSearchHistoryRef = useRef(false);
   const brandSuggestionPanelRef = useRef<HTMLDivElement>(null);
   const isSearchComposingRef = useRef(false);
   const previewDialogRef = useRef<HTMLDialogElement>(null);
@@ -214,9 +226,15 @@ export default function AllBenefitsLayout({
 
   useEffect(() => {
     const query = searchDraft.trim().slice(0, 100);
-    if (!isBrandSuggestionsOpen || waitingForMembership || !query) {
+    const category = isMobileSearchOpen ? searchDraftCategory : selectedCategory;
+    const carrier = isMobileSearchOpen ? searchDraftCarrier : effectiveCarrier;
+    const shouldSearch = isMobileSearchOpen
+      ? Boolean(query || carrier || category !== '전체')
+      : Boolean(isBrandSuggestionsOpen && query);
+    if (!shouldSearch || waitingForMembership) {
       setBrandSuggestions([]);
       setBrandSuggestionStatus('idle');
+      setSearchResultTotal(0);
       setActiveBrandSuggestion(-1);
       return;
     }
@@ -228,24 +246,28 @@ export default function AllBenefitsLayout({
     setActiveBrandSuggestion(-1);
     const timeout = window.setTimeout(() => {
       void getPartnerBenefits({
-        mainCategory: effectiveGrade ? undefined : 'BASIC_BENEFIT',
+        mainCategory: undefined,
         page: 0,
         size: 8,
         keyword: query,
-        searchScope: 'BRAND',
-        category: selectedCategory !== '전체' ? selectedCategory : undefined,
-        carriers: effectiveCarrier ? [effectiveCarrier] : undefined,
-        grade: effectiveGrade,
+        searchScope: query ? 'BRAND' : undefined,
+        category: category !== '전체' ? category : undefined,
+        carriers: carrier ? [carrier] : undefined,
+        ...(isMobileSearchOpen
+          ? { grade: searchDraftGrade || undefined }
+          : { grade: effectiveGrade }),
         signal: controller.signal,
       }).then(
         (response) => {
           if (isStale) return;
           setBrandSuggestions(response.content.slice(0, 8));
+          setSearchResultTotal(response.totalElements);
           setBrandSuggestionStatus('ready');
         },
         () => {
           if (!isStale) {
             setBrandSuggestions([]);
+            setSearchResultTotal(0);
             setBrandSuggestionStatus('error');
           }
         }
@@ -260,11 +282,45 @@ export default function AllBenefitsLayout({
   }, [
     searchDraft,
     isBrandSuggestionsOpen,
+    isMobileSearchOpen,
+    searchDraftCarrier,
+    searchDraftGrade,
+    searchDraftCategory,
     waitingForMembership,
     effectiveGrade,
     effectiveCarrier,
     selectedCategory,
   ]);
+
+  useEffect(() => {
+    if (!isMobileSearchOpen) return;
+    const dialog = mobileSearchDialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    const frame = window.requestAnimationFrame(() => mobileSearchInputRef.current?.focus({ preventScroll: true }));
+    return () => {
+      window.cancelAnimationFrame(frame);
+      if (dialog?.open) dialog.close();
+    };
+  }, [isMobileSearchOpen]);
+
+  useEffect(() => {
+    if (!isMobileSearchOpen) return;
+    const onBack = () => {
+      if (!mobileSearchHistoryRef.current) return;
+      mobileSearchHistoryRef.current = false;
+      setIsMobileSearchOpen(false);
+      setIsBrandSuggestionsOpen(false);
+      setActiveBrandSuggestion(-1);
+      setSearchDraft(keyword);
+      setSearchDraftCarrier(effectiveCarrier ?? '');
+      setSearchDraftGrade(effectiveGrade ?? '');
+      setSearchDraftCategory(selectedCategory);
+      setBrandSuggestions([]);
+      requestAnimationFrame(() => searchEntryRef.current?.focus({ preventScroll: true }));
+    };
+    window.addEventListener('popstate', onBack);
+    return () => window.removeEventListener('popstate', onBack);
+  }, [isMobileSearchOpen, keyword, effectiveCarrier, effectiveGrade, selectedCategory]);
 
   useEffect(() => {
     if (activeBrandSuggestion < 0) return;
@@ -351,7 +407,7 @@ export default function AllBenefitsLayout({
     setResult((current) => ({ ...current, status: 'loading' }));
 
     void getPartnerBenefits({
-      mainCategory: effectiveGrade ? undefined : 'BASIC_BENEFIT',
+      mainCategory: undefined,
       page: currentPage - 1,
       size: ITEMS_PER_PAGE,
       keyword: keyword || undefined,
@@ -403,17 +459,82 @@ export default function AllBenefitsLayout({
     router.push(href, { scroll: false });
   };
 
-  const openPreview = (partner: PartnerBenefitItem, trigger?: HTMLElement | null) => {
+  const openPreview = (
+    partner: PartnerBenefitItem,
+    trigger?: HTMLElement | null,
+    historyMode: 'push' | 'replace' = 'push'
+  ) => {
     if (trigger) previewTriggerRef.current = { element: trigger, partnerId: partner.partnerId };
-    openedViaPushRef.current = true;
-    router.push(hrefFor({ partner: String(partner.partnerId) }), { scroll: false });
+    openedViaPushRef.current = historyMode === 'push';
+    router[historyMode](hrefFor({ partner: String(partner.partnerId) }), { scroll: false });
   };
 
   const selectBrandSuggestion = (partner: PartnerBenefitItem) => {
     setIsBrandSuggestionsOpen(false);
     setActiveBrandSuggestion(-1);
-    searchInputRef.current?.focus({ preventScroll: true });
-    openPreview(partner, searchInputRef.current);
+    if (mobileSearchHistoryRef.current) {
+      const state = window.history.state && typeof window.history.state === 'object' ? window.history.state : {};
+      window.history.replaceState({ ...state, itplaceBenefitSearch: false }, '', window.location.href);
+      mobileSearchHistoryRef.current = false;
+    }
+    setIsMobileSearchOpen(false);
+    const trigger = isMobileSearchOpen ? searchEntryRef.current : searchInputRef.current;
+    trigger?.focus({ preventScroll: true });
+    openPreview(partner, trigger, isMobileSearchOpen ? 'replace' : 'push');
+  };
+
+  const openMobileSearch = () => {
+    setSearchDraft(keyword);
+    setSearchDraftCarrier(effectiveCarrier ?? '');
+    setSearchDraftGrade(effectiveGrade ?? '');
+    setSearchDraftCategory(selectedCategory);
+    setBrandSuggestions([]);
+    setBrandSuggestionStatus('idle');
+    setSearchResultTotal(0);
+    setIsBrandSuggestionsOpen(false);
+    const state = window.history.state && typeof window.history.state === 'object' ? window.history.state : {};
+    window.history.pushState({ ...state, itplaceBenefitSearch: true }, '', window.location.href);
+    mobileSearchHistoryRef.current = true;
+    setIsMobileSearchOpen(true);
+  };
+
+  const closeMobileSearch = () => {
+    if (mobileSearchHistoryRef.current) {
+      window.history.back();
+      return;
+    }
+    setIsMobileSearchOpen(false);
+    setIsBrandSuggestionsOpen(false);
+    setActiveBrandSuggestion(-1);
+    setSearchDraft(keyword);
+    setSearchDraftCarrier(effectiveCarrier ?? '');
+    setSearchDraftGrade(effectiveGrade ?? '');
+    setSearchDraftCategory(selectedCategory);
+    setBrandSuggestions([]);
+    searchEntryRef.current?.focus({ preventScroll: true });
+  };
+
+  const applyMobileSearch = () => {
+    if (mobileSearchHistoryRef.current) {
+      const state = window.history.state && typeof window.history.state === 'object' ? window.history.state : {};
+      window.history.replaceState({ ...state, itplaceBenefitSearch: false }, '', window.location.href);
+      mobileSearchHistoryRef.current = false;
+    }
+    setIsMobileSearchOpen(false);
+    setIsBrandSuggestionsOpen(false);
+    setActiveBrandSuggestion(-1);
+    const changes = {
+      q: searchDraft.trim().slice(0, 100) || null,
+      carrier: searchDraftCarrier || null,
+      grade: searchDraftGrade || null,
+      category: searchDraftCategory === '전체' ? null : searchDraftCategory,
+      membership: null,
+      page: null,
+    };
+    const href = hrefFor(changes);
+    if (`${window.location.pathname}${window.location.search}` !== href) {
+      router.replace(href, { scroll: false });
+    }
   };
 
   const closePreview = () => {
@@ -479,6 +600,16 @@ export default function AllBenefitsLayout({
     setResult((current) => ({ ...current, status: 'loading' }));
     setRetry((value) => value + 1);
   };
+
+  useEffect(() => {
+    if (result.status !== 'error') return;
+    const retryWhenOnline = () => {
+      setResult((current) => current.status === 'error' ? { ...current, status: 'loading' } : current);
+      setRetry((value) => value + 1);
+    };
+    window.addEventListener('online', retryWhenOnline);
+    return () => window.removeEventListener('online', retryWhenOnline);
+  }, [result.status]);
   const totalElements = result.data?.totalElements ?? 0;
   const totalPages = result.data?.totalPages ?? Math.ceil(totalElements / ITEMS_PER_PAGE);
   const { hasStaleResults, isRefreshing, resultsLocked: staleResultsLocked } =
@@ -509,6 +640,7 @@ export default function AllBenefitsLayout({
       : null,
   ].filter(Boolean).join(' · ');
   const refreshMessage = `${refreshCondition ? `${refreshCondition} ` : '전체 '}혜택 갱신 중 · 이전 결과 ${numberFormatter.format(result.data?.totalElements ?? 0)}개`;
+  const totalCountLabel = `${numberFormatter.format(totalElements)}개`;
   const pageLink = (page: number, label: string, disabled = false) =>
     disabled ? (
       <span aria-disabled="true" className={styles.pageNumber}>
@@ -530,7 +662,7 @@ export default function AllBenefitsLayout({
   const ResultsHeading = previewPartner ? 'h2' : 'h1';
 
   return (
-    <div className={styles.page} data-preview-open={previewPartner ? 'true' : undefined}>
+    <div className={styles.page} data-benefit-list data-preview-open={previewPartner ? 'true' : undefined}>
       <dialog
         ref={previewDialogRef}
         className={styles.previewDialog}
@@ -544,6 +676,7 @@ export default function AllBenefitsLayout({
           if (event.target === event.currentTarget) closePreview();
         }}
       >
+        <div data-mobile-tabbar-portal style={{ display: 'contents' }} />
         {previewPartner ? (
           <>
             <BenefitExplorerDetail
@@ -560,6 +693,117 @@ export default function AllBenefitsLayout({
           </>
         ) : null}
       </dialog>
+      {isMobileSearchOpen ? (
+        <dialog
+          ref={mobileSearchDialogRef}
+          className={styles.mobileSearch}
+          aria-labelledby="benefits-mobile-search-title"
+          onCancel={(event) => { event.preventDefault(); closeMobileSearch(); }}
+        >
+          <header className={styles.mobileSearchHeader}>
+            <button
+              type="button"
+              className={styles.mobileSearchBack}
+              aria-label="혜택 검색 닫기"
+              onClick={closeMobileSearch}
+            >
+              <TbArrowLeft size={22} aria-hidden="true" />
+            </button>
+            <h1 id="benefits-mobile-search-title" className="sr-only">혜택 검색</h1>
+            <form
+              className={styles.mobileSearchForm}
+              role="search"
+              onSubmit={(event) => { event.preventDefault(); applyMobileSearch(); }}
+            >
+              <TbSearch size={18} aria-hidden="true" />
+              <input
+                ref={mobileSearchInputRef}
+                type="search"
+                aria-label="브랜드·혜택 검색"
+                placeholder="브랜드·혜택 검색"
+                value={searchDraft}
+                maxLength={100}
+                autoComplete="off"
+                onChange={(event) => setSearchDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeMobileSearch();
+                  }
+                }}
+              />
+            </form>
+            <BenefitFilterSelect
+              label="통신사"
+              ariaLabel="검색 통신사 필터"
+              value={searchDraftCarrier}
+              options={[
+                { value: '', label: '전체' },
+                ...CARRIER_OPTIONS.map((carrier) => ({ value: carrier.code, label: carrier.label })),
+              ]}
+              onChange={(value) => {
+                setSearchDraftCarrier(value);
+                if (!value || !isValidBenefitCarrierGradePair(value, searchDraftGrade, referenceData)) {
+                  setSearchDraftGrade('');
+                }
+              }}
+            />
+          </header>
+          <nav className={styles.mobileSearchCategories} aria-label="혜택 카테고리">
+            {toCategoryOptions(referenceData).map((category) => (
+              <button
+                key={category.id}
+                type="button"
+                aria-pressed={searchDraftCategory === category.id}
+                className={searchDraftCategory === category.id ? styles.mobileSearchCategorySelected : ''}
+                onClick={() => setSearchDraftCategory(category.id)}
+              >
+                {category.name}
+              </button>
+            ))}
+          </nav>
+          <div className={styles.mobileSearchResults} aria-live="polite">
+            {brandSuggestionStatus === 'loading' ? (
+              <p className={styles.mobileSearchMessage} role="status">혜택을 찾고 있어요…</p>
+            ) : brandSuggestionStatus === 'error' ? (
+              <p className={styles.mobileSearchMessage} role="status">검색 결과를 불러오지 못했어요. 연결 상태를 확인해 주세요.</p>
+            ) : brandSuggestionStatus === 'ready' && brandSuggestions.length === 0 ? (
+              <p className={styles.mobileSearchMessage} role="status">일치하는 혜택이 없어요.</p>
+            ) : brandSuggestionStatus === 'ready' ? (
+              <>
+                <p className={styles.mobileSearchResultCount}>{numberFormatter.format(searchResultTotal)}개 제휴처</p>
+                <ul className={styles.mobileSearchResultList}>
+                  {brandSuggestions.map((partner) => (
+                    <li key={partner.partnerId}>
+                      <button type="button" onClick={() => selectBrandSuggestion(partner)}>
+                        <SafeImage
+                          src={partner.image}
+                          alt=""
+                          width={40}
+                          height={40}
+                          fallbackLabel={partner.partnerName}
+                          loading="lazy"
+                          className={styles.brandSuggestionImage}
+                          fallbackClassName={styles.brandSuggestionImageFallback}
+                        />
+                        <span><strong>{partner.partnerName}</strong><small>{partner.category}</small></span>
+                        <span className={styles.mobileSearchResultAction}>자세히</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {searchResultTotal > brandSuggestions.length ? (
+                  <button type="button" className={styles.mobileSearchApply} onClick={applyMobileSearch}>
+                    검색 결과 모두 보기
+                  </button>
+                ) : null}
+              </>
+            ) : (
+              <p className={styles.mobileSearchMessage}>브랜드·혜택을 검색하거나 카테고리를 선택해 보세요.</p>
+            )}
+          </div>
+        </dialog>
+      ) : null}
       <div className={styles.mobileHeader}>
         <MobileHeader title="혜택찾기" />
       </div>
@@ -579,6 +823,17 @@ export default function AllBenefitsLayout({
         <section aria-label="혜택 필터" className={styles.filters}>
           <div className={styles.filterToolbar}>
             <div className={styles.searchContainer} ref={searchContainerRef}>
+              <button
+                ref={searchEntryRef}
+                type="button"
+                className={styles.mobileSearchEntry}
+                aria-label={keyword ? `혜택 검색: ${keyword}` : '브랜드·혜택 검색'}
+                onClick={openMobileSearch}
+              >
+                <TbSearch size={18} aria-hidden="true" />
+                <span>{keyword || '브랜드·혜택 검색'}</span>
+              </button>
+              <div className={styles.desktopSearch}>
               <form
                 action="/benefits"
                 method="get"
@@ -609,7 +864,7 @@ export default function AllBenefitsLayout({
                 value={searchDraft}
                 maxLength={100}
                 autoComplete="off"
-                placeholder="혜택 검색"
+                placeholder={isMobile ? '브랜드·혜택 검색' : '혜택 검색'}
                 className={styles.searchInput}
                 role="combobox"
                 aria-autocomplete="list"
@@ -724,6 +979,7 @@ export default function AllBenefitsLayout({
                   </ul> : null}
                 </div>
               ) : null}
+              </div>
             </div>
             <div className={styles.selectFilters}>
               <BenefitFilterSelect
@@ -731,7 +987,7 @@ export default function AllBenefitsLayout({
                 ariaLabel="통신사 필터"
                 value={effectiveCarrier ?? ''}
                 options={[
-                  { value: '', label: '전체 통신사' },
+                  { value: '', label: '전체' },
                   ...CARRIER_OPTIONS.map((carrier) => ({ value: carrier.code, label: carrier.label })),
                 ]}
                 onChange={(value) =>
@@ -749,7 +1005,7 @@ export default function AllBenefitsLayout({
                 value={effectiveGrade ?? ''}
                 disabled={!effectiveCarrier}
                 options={[
-                  { value: '', label: '모든 등급' },
+                  { value: '', label: '전체' },
                   ...(effectiveCarrier
                     ? getBenefitMembershipGradeOptions(effectiveCarrier, referenceData).map((grade) => ({
                         value: grade.code,
@@ -782,7 +1038,11 @@ export default function AllBenefitsLayout({
           </div>
         </section>
 
-        <section aria-labelledby="benefit-results-title" className={styles.resultsSection}>
+      <MobileOfflineBoundary description="인터넷에 연결되면 혜택 목록을 다시 보여드릴게요.">
+      <section
+          aria-labelledby="benefit-results-title"
+          className={`${styles.resultsSection} ${isFirstLoad ? styles.initialLoading : ''}`}
+        >
           <div className={styles.resultsHeading}>
             <h2 id="benefit-results-title" className="sr-only">
               {membershipOnly
@@ -805,7 +1065,10 @@ export default function AllBenefitsLayout({
                       ? `새 조건의 혜택을 불러오지 못했어요. 이전 조건 결과 ${numberFormatter.format(result.data.totalElements)}개를 보여드려요.`
                       : queryStatus === 'error'
                       ? '목록을 불러오지 못했어요.'
-                      : `${numberFormatter.format(totalElements)}개 브랜드 · 현재 ${partners.length}개 제휴처`}
+                      : <>
+                          <span className={styles.desktopCount}>{totalCountLabel} 브랜드 · 현재 {partners.length}개 제휴처</span>
+                          <span className={styles.mobileCount}>{totalCountLabel} 제휴처</span>
+                        </>}
               </p>
               {queryStatus === 'error' && result.data && !dataIsForCurrentQuery ? (
                 <button className={styles.refreshRetry} type="button" onClick={retryLoad}>다시 시도</button>
@@ -839,16 +1102,21 @@ export default function AllBenefitsLayout({
           <div className={styles.explorer}>
             <div className={styles.listColumn}>
               {isFirstLoad ? (
-                <div
-                  aria-busy="true"
-                  aria-label="혜택 목록 불러오는 중"
-                  id="benefit-card-scroll"
-                  className={styles.cardGrid}
-                >
-                  {Array.from({ length: 6 }, (_, index) => (
-                    <div key={index} aria-hidden="true" className={styles.skeletonCard} />
-                  ))}
-                </div>
+                <>
+                  <div
+                    aria-busy="true"
+                    aria-label="혜택 목록 불러오는 중"
+                    id="benefit-card-scroll"
+                    className={styles.cardGrid}
+                  >
+                    {Array.from({ length: 6 }, (_, index) => (
+                      <div key={index} aria-hidden="true" className={styles.skeletonCard} />
+                    ))}
+                  </div>
+                  <div role="status" aria-label="혜택 목록 불러오는 중" className={styles.initialLoader}>
+                    <span aria-hidden="true" className={styles.initialLoaderSpinner} />
+                  </div>
+                </>
               ) : queryStatus === 'error' && !result.data ? (
                 <div className={styles.emptyState}>
                   <h3>혜택을 불러오지 못했어요</h3>
@@ -954,13 +1222,14 @@ export default function AllBenefitsLayout({
               ) : null}
             </div>
           </div>
-        </section>
+      </section>
         {dataIsForCurrentQuery &&
         queryStatus === 'ready' &&
         partners.length > 0 &&
         !membershipOnly ? (
           <GoogleAdsense />
         ) : null}
+      </MobileOfflineBoundary>
       </div>
       {loginConfirmationDialog}
     </div>

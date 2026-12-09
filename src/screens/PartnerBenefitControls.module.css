@@ -60,6 +60,10 @@
   text-align: right;
 }
 
+.shareControl { display: none; }
+.headerShare { display: grid; width: 48px; height: 48px; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--itplace-color-text-secondary, #686b73); cursor: pointer; }
+.headerShare:focus-visible { outline: 2px solid var(--itplace-color-accent, #6154d9); outline-offset: 2px; }
+
 .fallbackField {
   display: grid;
   width: min(320px, 100%);

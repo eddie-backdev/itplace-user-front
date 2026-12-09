@@ -1132,7 +1132,7 @@ test('compact 지도 응답은 지점 순서·서버 거리·지점별 혜택을
           tierBenefit: ['store'],
         },
         { storeId: 1, partnerId: 10, storeName: '1호점', latitude: 37, longitude: 127 },
-        { storeId: 3, partnerId: 99, storeName: '독립점', latitude: 37, longitude: 127 },
+        { storeId: 3, partnerId: 99, storeName: '독립점', latitude: 37.00025, longitude: 127 },
       ],
     },
     37,
@@ -1143,9 +1143,10 @@ test('compact 지도 응답은 지점 순서·서버 거리·지점별 혜택을
     [2, 1, 3]
   );
   assert.deepEqual(
-    result.map((store) => store.distance),
-    [8.2, 0, 0]
+    result.map((store) => Math.round(store.distance * 1000)),
+    [8200, 0, 28]
   );
+  assert.deepEqual(result.map(store => store.hasStoreTierOverride), [true, false, false]);
   assert.deepEqual(result[0].tierBenefit, ['store']);
   assert.deepEqual(result[1].tierBenefit, ['partner']);
   assert.equal(result[2].partnerName, '독립점');

@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import { TbMapPin } from 'react-icons/tb';
+import { useNavigate } from '@/lib/navigation';
 
 interface NearbyStoresButtonProps {
   partner: { partnerId: number; partnerName: string; image?: string | null };
@@ -28,15 +29,19 @@ export default function NearbyStoresButton({
   children,
 }: NearbyStoresButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const navigate = useNavigate();
 
   return (
     <>
       <button
         type="button"
         className={className}
-        aria-haspopup="dialog"
         onClick={(event) => {
           event.currentTarget.focus();
+          if (window.matchMedia('(max-width: 767px)').matches) {
+            navigate(`/map?search=${encodeURIComponent(partner.partnerName)}`);
+            return;
+          }
           setIsOpen(true);
         }}
         style={{ border: 0, fontFamily: 'inherit', cursor: 'pointer' }}
